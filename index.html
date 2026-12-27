@@ -41,6 +41,7 @@
 <div id="predani" hidden></div>
 <div id="zablesk"></div>
 <div id="hlasatel" class="skryt" aria-live="assertive"></div>
+<script>addEventListener('error', function (e) { var t = e.target; if (document.body.classList.contains('nacitam') && (!t.tagName || t.type === 'module')) { document.body.classList.add('neslo'); document.querySelector('#zavora p').textContent = 'Kryt se neotevřel. Načtěte prosím stránku znovu.'; } }, true);</script>
 <script type="module" src="js/main.js?v=1"></script>
 </body>
 </html>
