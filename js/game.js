@@ -1,6 +1,6 @@
 // Pravidla Studené války nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, N, B, R, Q, JOB, KJ, RAY, mv, CASTLE, PROMO, STRIKE, LOAD, name } from './pos.js?v=2';
+import { Pos, P, N, B, R, Q, JOB, KJ, RAY, mv, CASTLE, PROMO, STRIKE, LOAD, name } from './pos.js?v=3';
 
 export const RULES = {
   enr: 1,       // kolik obohaceného uranu potřebuje hlavice

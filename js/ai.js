@@ -1,8 +1,8 @@
 // Počítačový velitel. Vidí jen to, co by viděl člověk na jeho místě: desku, veřejná hlášení a vlastní tajný list.
 // Skládá tři pohledy: šachy (alfa-beta), zbrojení (kolik tahů chybí k hlavici) a úsudek o soupeři (belief.js).
-import { P, N, B, R, Q, K, JOB, ROLL, ROLL2, STEP, BACK, RIGHT, LEFT, FWD, CASTLE, PROMO, STRIKE, LOAD, MINE, REF, LAB, Pos } from './pos.js?v=2';
-import { RULES, zone, inZone, corners, near, work, fits } from './game.js?v=2';
-import { Belief, TUNE } from './belief.js?v=2';
+import { P, N, B, R, Q, K, JOB, ROLL, ROLL2, STEP, BACK, RIGHT, LEFT, FWD, CASTLE, PROMO, STRIKE, LOAD, MINE, REF, LAB, Pos } from './pos.js?v=3';
+import { RULES, zone, inZone, corners, near, work, fits } from './game.js?v=3';
+import { Belief, TUNE } from './belief.js?v=3';
 
 // ---------- vzdálenost kostky k práci ----------
 const ST = 64 * 24;

@@ -1,10 +1,10 @@
 // Telefon a rádio: sluchátko se zvedne k hráči a všechno ostatní se nastavuje přímo na přístroji.
 // Klávesy volí stranu (obě vyskočené = los), knoflík ladí stanice: přítel (odkaz), kdokoli (ústředna), případně rozehraná partie.
-import { Wire } from './online.js?v=2';
-import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=2';
-import { RADIO } from './room.js?v=2';
-import { trans, rot, mul, chain, sub, norm, cross } from './mat.js?v=2';
-import * as store from './store.js?v=2';
+import { Wire } from './online.js?v=3';
+import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=3';
+import { RADIO } from './room.js?v=3';
+import { trans, rot, mul, chain, sub, norm, cross } from './mat.js?v=3';
+import * as store from './store.js?v=3';
 
 const K = 140, X = (x) => (RADIO.w / 2 + x) * K, Y = (y) => (RADIO.h / 2 - y) * K; // souřadnice přístroje → px listu
 const area = ({ x, y, w, h }) => `left:${X(x - w / 2)}px;top:${Y(y + h / 2)}px;width:${w * K}px;height:${h * K}px`;

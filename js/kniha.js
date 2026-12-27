@@ -1,9 +1,9 @@
 // Předpis ŠCH–1: kniha, která přiletí z poličky, otevře se a listuje se v ní opravdovými listy.
 // Text je z PRAVIDLA.md, stránky se zalomí podle velikosti knihy; psací stroj je předpis, pero jsou poznámky předchozí služby.
-import { ICONS } from './icons.js?v=2';
-import { cover } from './signs.js?v=2';
-import { line, path } from './ink.js?v=2';
-import { mul, trans } from './mat.js?v=2';
+import { ICONS } from './icons.js?v=3';
+import { cover } from './signs.js?v=3';
+import { line, path } from './ink.js?v=3';
+import { mul, trans } from './mat.js?v=3';
 
 // ---------- obrázky ----------
 const paths = (n) => ICONS[n].map((d) => `<path d="${d}"/>`).join('');
@@ -38,7 +38,7 @@ function md(src) {
   return out.join('');
 }
 let book = null;
-const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=2')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
+const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=3')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
 
 // ---------- poznámky perem: jen to, co z předpisu plyne ----------
 const NOTE = { 0: 'Tak hlavně neotočit dřív, než vím, co má on!', 1: 'rohem ano, hranou NE', 3: 'krok = Výzkum, skok = Těžba, úkrok = Obohacení. Naučit nazpaměť!', 4: 'dřív než pátým tahem ostrou nikdo nemá', 5: 'dáma vedle sila vidí dovnitř → hlídat si ji', 6: 'počítá se tah toho, kdo hodiny NEspustil', 7: 'mám maketu → tvářit se klidně', 8: 'pozor na mrtvou ruku!!!', 9: 'propiska zase zmizela' };

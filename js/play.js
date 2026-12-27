@@ -1,13 +1,13 @@
 // Řízení partie: kdo je na tahu, co smí kdo vidět, co se odehraje na stole a co se napíše na pultu.
-import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, CASTLE, PROMO, STRIKE, LOAD, Pos, name } from './pos.js?v=2';
-import { Game, RULES, zone, inZone, corners, near, fits } from './game.js?v=2';
-import { Belief } from './belief.js?v=2';
-import { Brain, tempi, dice } from './ai.js?v=2';
-import { MARK } from './table.js?v=2';
-import { MARK_ICON, JOBS, svgIcon } from './icons.js?v=2';
-import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=2';
-import { person, telegram } from './people.js?v=2';
-import * as store from './store.js?v=2';
+import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, CASTLE, PROMO, STRIKE, LOAD, Pos, name } from './pos.js?v=3';
+import { Game, RULES, zone, inZone, corners, near, fits } from './game.js?v=3';
+import { Belief } from './belief.js?v=3';
+import { Brain, tempi, dice } from './ai.js?v=3';
+import { MARK } from './table.js?v=3';
+import { MARK_ICON, JOBS, svgIcon } from './icons.js?v=3';
+import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=3';
+import { person, telegram } from './people.js?v=3';
+import * as store from './store.js?v=3';
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,13 +113,13 @@ export class Match {
     if (k === STRIKE) { S.play('strela'); setTimeout(() => S.play('vybuch'), 850 * D); await T.strike(id, t); return; }
     if (k === LOAD) { S.play('silo'); if (!b.fuse) S.play('sirena', 0.7); await T.arm(id); return; }
     const dead = this.at.get(t), L = Math.hypot(dx, dz) || 1; this.at.delete(f); this.at.set(t, id);
-    if (dead) setTimeout(() => { S.play('brani'); if (T.pieces.has(dead)) T.topple(dead, [dx / L, dz / L]); }, 240 * D);
+    if (dead) setTimeout(() => { S.play('brani'); if (!this.dead && T.pieces.has(dead)) T.topple(dead, [dx / L, dz / L]); }, 240 * D);
     if (b.t === P && !b.cap) {
       S.play('kostka'); const st = STEP[b.me], d = t - f, dir = [Math.sign(dx), Math.sign(dz)];
       if (Math.abs(dz) === 2) { const mid = ROLL[b.o * 4 + FWD]; S.play('kostka', 0.3); await T.roll2(id, f + st[FWD], t, dir, worldOri(b.me, mid), worldOri(b.me, ROLL2[b.o])); }
       else await T.roll(id, t, dir, worldOri(b.me, ROLL[b.o * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]));
     } else { if (!dead) S.play('tah'); const w = [b.t === P ? T.lift(id, t) : T.slide(id, t)]; if (k === CASTLE) { const a = t > f ? t + 1 : t - 2, z = t > f ? t - 1 : t + 1, r = this.at.get(a); this.at.delete(a); this.at.set(z, r); w.push(T.slide(r, z, { hop: 0.5 })); if (T.pieces.get(r).open) w.push(T.arm(r, false)); } if (b.t === R && T.pieces.get(id).open) w.push(T.arm(id, false, 380)); await Promise.all(w); }
-    if (k === PROMO) { T.remove(id); this.stand(t); } if (b.t === B && !p.o[t]) T.pieces.get(this.at.get(t)).rocket = true; if (dead && T.pieces.has(dead)) await wait(260 * D);
+    if (this.dead) return; if (k === PROMO) { T.remove(id); this.stand(t); } if (b.t === B && !p.o[t]) T.pieces.get(this.at.get(t)).rocket = true; if (dead && T.pieces.has(dead)) await wait(260 * D);
   }
 
   // ---------- značky na desce ----------
@@ -250,7 +250,7 @@ export class Match {
   // ---------- počítač ----------
   ask(kind) {
     const v = this.side ^ 1, events = this.events.map((e) => (e.build ? { build: [e.build[0], e.build[0] === v ? e.build[1] : -1] } : e.night ? { night: true, rep: e.rep } : { m: e.m, rep: e.rep, live: this.mover(e) === v ? e.live : undefined }));
-    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=2', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
+    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=3', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
     return new Promise((ok) => { const id = ++this.uid; this.jobs.set(id, ok); this.worker.postMessage({ id, side: v, style: this.style, level: this.level, site: this.sites[v], rules: RULES, events, ask: kind }); });
   }
   mover(e) { let n = 0; for (const x of this.events) { if (x === e) break; if (x.m !== undefined) n++; } return n & 1; }

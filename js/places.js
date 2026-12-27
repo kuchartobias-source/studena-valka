@@ -1,15 +1,15 @@
 // Místa v krytu. Každé vrátí, co se má promítnout na věci ve scéně, kam poletí kamera a co se s věcmi stane:
 // { els, pins(), cam(), layout(ms), near(zblízka?), leave(ms, kam), stop(), focus }
-import { TITLE, plain, rounds } from './play.js?v=2';
-import { LESSONS } from './lessons.js?v=2';
-import { SIDE } from './hud.js?v=2';
-import { BOARD, FUSES, notes } from './room.js?v=2';
-import { trans, rot, mul, chain } from './mat.js?v=2';
-import { ring, path } from './ink.js?v=2';
-import { desk } from './desky.js?v=2';
-import { phone } from './radio.js?v=2';
-import { rulebook } from './kniha.js?v=2';
-import * as store from './store.js?v=2';
+import { TITLE, plain, rounds } from './play.js?v=3';
+import { LESSONS } from './lessons.js?v=3';
+import { SIDE } from './hud.js?v=3';
+import { BOARD, FUSES, notes } from './room.js?v=3';
+import { trans, rot, mul, chain } from './mat.js?v=3';
+import { ring, path } from './ink.js?v=3';
+import { desk } from './desky.js?v=3';
+import { phone } from './radio.js?v=3';
+import { rulebook } from './kniha.js?v=3';
+import * as store from './store.js?v=3';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');

@@ -1,14 +1,14 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=2';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=2';
-import { Mesh, roundBox } from './shapes.js?v=2';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=2';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=2';
-import * as SH from './shaders.js?v=2';
-import { paintBoard, HALF } from './board.js?v=2';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=2';
-import { build, grain, atlas, plan, RMATS } from './room.js?v=2';
-import { signs } from './signs.js?v=2';
+import * as store from './store.js?v=3';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=3';
+import { Mesh, roundBox } from './shapes.js?v=3';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=3';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=3';
+import * as SH from './shaders.js?v=3';
+import { paintBoard, HALF } from './board.js?v=3';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=3';
+import { build, grain, atlas, plan, RMATS } from './room.js?v=3';
+import { signs } from './signs.js?v=3';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -267,7 +267,7 @@ export class Table {
     }, (t) => t < 0.86 ? ease.sine(t / 0.86) * 1.0 : 1).then(() => { p.roll = null; p.lift = 0; p.R = oriMatrix(ori); this.shadowDirty = true; this.need(); });
   }
   // Skok kostky o dvě pole: dva převaly za sebou; mid = orientace uprostřed
-  async roll2(id, via, to, dir, mid, ori) { await this.roll(id, via, dir, mid, { dur: 300 }); return this.roll(id, to, dir, ori, { dur: 340 }); }
+  async roll2(id, via, to, dir, mid, ori) { const p = this.pieces.get(id); await this.roll(id, via, dir, mid, { dur: 300 }); if (this.pieces.get(id) !== p) return; /* mezitím se od stolu odešlo */ return this.roll(id, to, dir, ori, { dur: 340 }); }
   // Braní kostkou: zvedne se a položí stejnou stranou nahoru
   lift(id, to, { dur = 420 } = {}) { return this.slide(id, to, { dur, hop: 0.62 }); }
   topple(id, dir = [0, -1], dur = 420) {

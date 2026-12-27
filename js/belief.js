@@ -1,6 +1,6 @@
 // Dedukce: co všechno může soupeř tajit, když vidím jen veřejné tahy a hlášení. Žádné hádání, jen výčet možností s vahami.
-import { P, N, R, JOB, STEP, FWD, STRIKE, LOAD, PROMO, CASTLE } from './pos.js?v=2';
-import { Game, RULES, zone, inZone, work, wipe, corners, fits } from './game.js?v=2';
+import { P, N, R, JOB, STEP, FWD, STRIKE, LOAD, PROMO, CASTLE } from './pos.js?v=3';
+import { Game, RULES, zone, inZone, work, wipe, corners, fits } from './game.js?v=3';
 
 // Zvyklosti hráčů, odměřené na odehraných partiích: lure = kolikrát pravděpodobnější je návštěva, která něco vyrobí, než klamná
 // (na = při kroku vpřed, který by hráč udělal i kvůli šachům; lure = při kroku stranou, zpět nebo braní);

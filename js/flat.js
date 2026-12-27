@@ -1,6 +1,6 @@
 // Náhradní plochý stůl pro prohlížeče bez WebGL2: stejné povely jako table.js, jen kreslené shora na obyčejné plátno.
-import { ICONS, FACE_ORDER } from './icons.js?v=2';
-import { MARK } from './table.js?v=2';
+import { ICONS, FACE_ORDER } from './icons.js?v=3';
+import { MARK } from './table.js?v=3';
 const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' }, PATH = {}, icon = (x, n, X, Y, s, c) => { x.save(); x.translate(X - s / 2, Y - s / 2); x.scale(s / 100, s / 100); x.fillStyle = c; for (const p of PATH[n] ||= ICONS[n].map((d) => new Path2D(d))) x.fill(p, 'evenodd'); x.restore(); };
 const mix = (a, b, k) => a + (b - a) * k, ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), sx = (s) => (s & 7) - 3.5, sz = (s) => 3.5 - (s >> 3);
 export class Flat {
@@ -18,7 +18,7 @@ export class Flat {
   tween(ms, fn) { if (this.reduced) { fn(1); this.need(); return Promise.resolve(); } return new Promise((ok) => { let t0 = 0; const f = (t) => { t0 ||= t; const k = Math.min(1, (t - t0) / ms); fn(ease(k)); this.draw(); if (k < 1) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); }); }
   slide(id, to) { const p = this.pieces.get(id), a = p.x, b = p.z; p.sq = to; return this.tween(320, (k) => { p.x = mix(a, sx(to), k); p.z = mix(b, sz(to), k); }); }
   roll(id, to, dir, ori) { const p = this.pieces.get(id); return this.slide(id, to).then(() => { p.ori = ori; this.need(); }); }
-  async roll2(id, via, to, dir, mid, ori) { await this.roll(id, via, dir, mid); return this.roll(id, to, dir, ori); }
+  async roll2(id, via, to, dir, mid, ori) { const p = this.pieces.get(id); await this.roll(id, via, dir, mid); if (this.pieces.get(id) !== p) return; return this.roll(id, to, dir, ori); }
   lift(id, to) { return this.slide(id, to); } topple(id) { const p = this.pieces.get(id); p.gone = true; return this.tween(260, (k) => { p.alpha = 1 - k; }).then(() => this.remove(id)); }
   arm(id, on = true) { const p = this.pieces.get(id); p.open = on ? 1 : 0; this.need(); return Promise.resolve(); }
   strike(id, to) { const p = this.pieces.get(id); p.rocket = false; this.shot = { a: [p.x, p.z], b: [sx(to), sz(to)], k: 0 }; return this.tween(520, (k) => { this.shot.k = k; }).then(() => { this.shot = null; this.need(); }); }
