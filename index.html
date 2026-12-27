@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studená válka – šachy v jaderném krytu</title>
+<meta name="description" content="Šachová varianta pro dva: pěšci jsou kostky, věže raketová sila a pod podlahou je ukrytý důl, rafinerie a výzkum. Je soupeřovo silo ostré, nebo blafuje?">
+<meta name="theme-color" content="#1b2420">
+<link rel="canonical" href="https://kuchartobias-source.github.io/studena-valka/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Studená válka">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:url" content="https://kuchartobias-source.github.io/studena-valka/">
+<meta property="og:title" content="Studená válka: šachy v jaderném krytu">
+<meta property="og:description" content="Pěšci jsou kostky, věže raketová sila a o půlnoci se rozhodne, kdo otočí klíčem. Hraje se rovnou v prohlížeči, bez registrace.">
+<meta property="og:image" content="https://kuchartobias-source.github.io/studena-valka/img/nahled.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stůl s rozestavenými figurami uprostřed zeleného krytu, na stěně nápis Studená válka">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/znak.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Big+Shoulders+Stencil:wght@700;800&family=Courier+Prime:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/kryt.css?v=1">
+<link rel="modulepreload" href="js/main.js?v=1"><link rel="modulepreload" href="js/table.js?v=1"><link rel="modulepreload" href="js/signs.js?v=1"><link rel="modulepreload" href="js/store.js?v=1"><link rel="modulepreload" href="js/sound.js?v=1"><link rel="modulepreload" href="js/play.js?v=1"><link rel="modulepreload" href="js/places.js?v=1"><link rel="modulepreload" href="js/replay.js?v=1"><link rel="modulepreload" href="js/lessons.js?v=1"><link rel="modulepreload" href="js/mat.js?v=1"><link rel="modulepreload" href="js/shapes.js?v=1"><link rel="modulepreload" href="js/pieces.js?v=1"><link rel="modulepreload" href="js/gl.js?v=1"><link rel="modulepreload" href="js/shaders.js?v=1"><link rel="modulepreload" href="js/board.js?v=1"><link rel="modulepreload" href="js/icons.js?v=1"><link rel="modulepreload" href="js/room.js?v=1"><link rel="modulepreload" href="js/pos.js?v=1"><link rel="modulepreload" href="js/game.js?v=1"><link rel="modulepreload" href="js/belief.js?v=1"><link rel="modulepreload" href="js/ai.js?v=1"><link rel="modulepreload" href="js/hud.js?v=1"><link rel="modulepreload" href="js/people.js?v=1"><link rel="modulepreload" href="js/online.js?v=1"><link rel="modulepreload" href="js/net.js?v=1">
+</head>
+<body class="nacitam">
+<canvas id="stul" aria-hidden="true"></canvas>
+<div id="zavora" role="status"><div class="kolo"></div><p>Otevírám kryt</p></div>
+
+<main id="kryt" class="scena">
+  <h1 class="skryt">Studená válka</h1>
+  <nav id="cedule" aria-label="Místa v krytu"></nav>
+  <button id="pokracovat" class="visacka" hidden></button>
+</main>
+<section id="misto" class="scena" hidden aria-live="polite"></section>
+<section id="hra" class="scena" hidden></section>
+<div id="deska" role="grid" aria-label="Šachovnice" hidden></div>
+<div id="okno" hidden></div>
+<div id="predani" hidden></div>
+<div id="zablesk"></div>
+<div id="hlasatel" class="skryt" aria-live="assertive"></div>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

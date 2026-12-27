@@ -1,0 +1,35 @@
+// Náhradní plochý stůl pro prohlížeče bez WebGL2: stejné povely jako table.js, jen kreslené shora na obyčejné plátno.
+import { ICONS, FACE_ORDER } from './icons.js?v=1';
+import { MARK } from './table.js?v=1';
+const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' }, PATH = {}, icon = (x, n, X, Y, s, c) => { x.save(); x.translate(X - s / 2, Y - s / 2); x.scale(s / 100, s / 100); x.fillStyle = c; for (const p of PATH[n] ||= ICONS[n].map((d) => new Path2D(d))) x.fill(p, 'evenodd'); x.restore(); };
+const mix = (a, b, k) => a + (b - a) * k, ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), sx = (s) => (s & 7) - 3.5, sz = (s) => 3.5 - (s >> 3);
+export class Flat {
+  constructor(cv, { reduced = false } = {}) { this.cv = cv; this.x = cv.getContext('2d'); this.reduced = reduced; this.pieces = new Map(); this.cam = { yaw: 0, pitch: 1.5 }; this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.things = {}; this.list = []; new ResizeObserver(() => this.resize()).observe(cv); this.resize(); }
+  furnish() {} fly() { return Promise.resolve(); } boom() { return Promise.resolve(); } incoming() { return Promise.resolve(); }
+  resize() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); this.w = r.width; this.h = r.height; this.cv.width = r.width * d; this.cv.height = r.height * d; this.d = d; this.fit(); this.need(); }
+  setInset(i) { Object.assign(this.inset, i); this.fit(); this.need(); }
+  fit() { const i = this.inset, W = this.w - i.l - i.r, H = this.h - i.t - i.b - 34; this.k = Math.min(W, H) / 9.1; this.cx = i.l + W / 2; this.cy = i.t + H / 2; }
+  view(o) { Object.assign(this.cam, o); this.need(); return Promise.resolve(); }
+  at(X, Z) { const f = Math.cos(this.cam.yaw) > 0 ? 1 : -1; return [this.cx + f * X * this.k, this.cy + f * Z * this.k]; }
+  screen(s, y = 0, p = null) { const [x, z] = this.at(p ? p[0] : sx(s), p ? p[2] : sz(s)); return { x, y: z }; }
+  pick(px, py) { const f = Math.cos(this.cam.yaw) > 0 ? 1 : -1, a = Math.floor((px - this.cx) / this.k * f + 4), b = Math.floor(4 - (py - this.cy) / this.k * f); return a >= 0 && b >= 0 && a < 8 && b < 8 ? b * 8 + a : null; }
+  put(p) { const q = { ...p, x: sx(p.sq), z: sz(p.sq), alpha: 1, open: p.armed ? 1 : 0, rocket: !p.empty }; this.pieces.set(p.id, q); this.need(); return q; }
+  remove(id) { this.pieces.delete(id); this.need(); } clear() { this.pieces.clear(); this.need(); } marks(l) { this.list = l; this.need(); }
+  tween(ms, fn) { if (this.reduced) { fn(1); this.need(); return Promise.resolve(); } return new Promise((ok) => { let t0 = 0; const f = (t) => { t0 ||= t; const k = Math.min(1, (t - t0) / ms); fn(ease(k)); this.draw(); if (k < 1) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); }); }
+  slide(id, to) { const p = this.pieces.get(id), a = p.x, b = p.z; p.sq = to; return this.tween(320, (k) => { p.x = mix(a, sx(to), k); p.z = mix(b, sz(to), k); }); }
+  roll(id, to, dir, ori) { const p = this.pieces.get(id); return this.slide(id, to).then(() => { p.ori = ori; this.need(); }); }
+  async roll2(id, via, to, dir, mid, ori) { await this.roll(id, via, dir, mid); return this.roll(id, to, dir, ori); }
+  lift(id, to) { return this.slide(id, to); } topple(id) { const p = this.pieces.get(id); p.gone = true; return this.tween(260, (k) => { p.alpha = 1 - k; }).then(() => this.remove(id)); }
+  arm(id, on = true) { const p = this.pieces.get(id); p.open = on ? 1 : 0; this.need(); return Promise.resolve(); }
+  strike(id, to) { const p = this.pieces.get(id); p.rocket = false; this.shot = { a: [p.x, p.z], b: [sx(to), sz(to)], k: 0 }; return this.tween(520, (k) => { this.shot.k = k; }).then(() => { this.shot = null; this.need(); }); }
+  launch(id) { const p = this.pieces.get(id); p.fired = true; return this.tween(700, (k) => { p.fire = k; }).then(() => { p.fire = 0; this.need(); }); }
+  need() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); }
+  draw() {
+    const x = this.x, k = this.k; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.clearRect(0, 0, this.w, this.h); if (!k || k < 6) return; const [cx, cy] = [this.cx, this.cy]; x.fillStyle = '#26352d'; x.fillRect(cx - 4.5 * k, cy - 4.5 * k, 9 * k, 9 * k);
+    for (let s = 0; s < 64; s++) { const { x: X, y: Y } = this.screen(s), r = s >> 3; x.fillStyle = ((s & 7) + r) & 1 ? '#d6cfb4' : '#5d7d6b'; x.fillRect(X - k / 2, Y - k / 2, k + 0.5, k + 0.5); if (r > 1 && r < 6) { x.fillStyle = '#8b918a'; x.beginPath(); x.arc(X, Y, k * 0.4, 0, 7); x.fill(); x.strokeStyle = '#4a524d'; x.lineWidth = 1.5; x.stroke(); } }
+    x.fillStyle = '#e9b62b'; x.fillRect(cx - 4 * k, cy - 2, 8 * k, 4); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#d6cfb4'; x.font = `600 ${k * 0.26}px "Barlow Condensed",sans-serif`; for (let i = 0; i < 8; i++) { let p = this.at(i - 3.5, 0); x.fillText('ABCDEFGH'[i], p[0], cy + 4.26 * k); p = this.at(0, 3.5 - i); x.fillText(i + 1, cx - 4.26 * k, p[1]); }
+    for (const m of this.list) { const { x: X, y: Y } = this.screen(m.sq), f = m.f || 0; if (f & (MARK.LAST | MARK.SEL)) { x.strokeStyle = f & MARK.SEL ? '#ffd23f' : '#ffd23f88'; x.lineWidth = 3; x.strokeRect(X - k / 2 + 2, Y - k / 2 + 2, k - 4, k - 4); } if (f & MARK.CHECK) { x.fillStyle = '#c8321f99'; x.fillRect(X - k / 2, Y - k / 2, k, k); } if (f & (MARK.TAKE | MARK.AIM)) { x.strokeStyle = '#e0402a'; x.lineWidth = 3.5; x.beginPath(); x.arc(X, Y, k * 0.43, 0, 7); x.stroke(); } if (f & MARK.MOVE && !m.icon) { x.fillStyle = '#1fae84'; x.beginPath(); x.arc(X, Y, k * 0.13, 0, 7); x.fill(); } if (m.icon) icon(x, FACE_ORDER[m.icon - 1], X, Y, k * 0.6, ['#0d8f69', '#ffd23f', '#ff6b4f', '#777'][m.ink || 0]); }
+    for (const p of this.pieces.values()) { const [X, Y] = this.at(p.x, p.z), w = p.side === 'w'; x.globalAlpha = p.alpha; const ink = w ? '#1f4a78' : '#ff7a5e', body = w ? '#f3ecd8' : '#232524'; x.strokeStyle = w ? '#1f4a78' : '#0c0d0c'; x.lineWidth = 1.5; if (p.type === 'P') { x.fillStyle = body; x.beginPath(); x.roundRect(X - k * 0.31, Y - k * 0.31, k * 0.62, k * 0.62, k * 0.09); x.fill(); x.stroke(); icon(x, FACE_ORDER[p.ori[0]], X, Y - k * 0.05, k * 0.4, ink); icon(x, FACE_ORDER[p.ori[2]], X, Y + k * 0.22, k * 0.15, ink); } else { x.fillStyle = body; x.beginPath(); x.arc(X, Y, k * 0.36, 0, 7); x.fill(); x.stroke(); x.fillStyle = ink; x.font = `${k * 0.56}px serif`; x.fillText(GLYPH[p.type], X, Y + k * 0.03); if (p.type === 'R' && p.open) { x.fillStyle = '#ff3b22'; x.beginPath(); x.arc(X + k * 0.25, Y - k * 0.25, k * 0.1, 0, 7); x.fill(); } if (p.type === 'B' && p.rocket) { x.fillStyle = '#e9b62b'; x.beginPath(); x.arc(X + k * 0.25, Y - k * 0.25, k * 0.08, 0, 7); x.fill(); } if (p.fire) { x.fillStyle = '#ffb347'; x.beginPath(); x.arc(X, Y, k * (0.4 + p.fire), 0, 7); x.globalAlpha = 1 - p.fire; x.fill(); } } x.globalAlpha = 1; }
+    if (this.shot) { const q = this.shot, [X, Y] = this.at(mix(q.a[0], q.b[0], q.k), mix(q.a[1], q.b[1], q.k)); x.fillStyle = '#ff7a3c'; x.beginPath(); x.arc(X, Y, k * 0.12, 0, 7); x.fill(); }
+  }
+}

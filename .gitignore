@@ -1,0 +1,6 @@
+# vývoj, zkoušky a podklady zůstávají jen tady
+dev/
+*.docx
+*.pdf
+__pycache__/
+.claude/
