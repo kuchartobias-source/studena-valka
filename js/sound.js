@@ -1,5 +1,5 @@
 // Zvuk krytu, celý syntetizovaný: žádné nahrávky. Vypnutý, když je sv-zvuk 'off'.
-import { Music } from './hudba.js?v=4';
+import { Music } from './hudba.js?v=5';
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'false'); } catch { this.air = false; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'true'); } catch { this.music = true; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
@@ -17,8 +17,8 @@ export class Sound {
   setMusic(on) { this.music = on; try { localStorage.setItem('sv-hudba', on ? 'on' : 'off'); } catch { /* nic */ } if (on) this.unlock(); this.tune(); }
   set(on) { this.on = on; try { localStorage.setItem('sv-zvuk', on ? 'on' : 'off'); } catch { /* nic */ } if (on) { this.unlock(); this.play('klik'); } }
   setAir(on) { this.air = on; try { localStorage.setItem('sv-radio', on ? 'on' : 'off'); } catch { /* nic */ } if (on) this.unlock(); this.hum(on); }
-  tone(f, t, len, { type = 'sine', a = 0.2, to = f, at = 0.004, wet = true } = {}) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + at); g.gain.exponentialRampToValueAtTime(0.0004, t + len); o.connect(g); g.connect(this.out); if (wet) g.connect(this.room); o.start(t); o.stop(t + len + 0.05); }
-  hiss(t, len, { f = 1200, q = 0.8, a = 0.2, to = f, type = 'bandpass', at = 0.003 } = {}) { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.white; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to !== f) b.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + at); g.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(g); g.connect(this.out); g.connect(this.room); s.start(t, Math.random()); s.stop(t + len + 0.05); }
+  tone(f, t, len, { type = 'sine', a = 0.2, to = f, at = 0.004, wet = true } = {}) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + at); g.gain.exponentialRampToValueAtTime(0.0004, t + len); o.connect(g); g.connect(this.side || this.out); if (wet) g.connect(this.room); o.start(t); o.stop(t + len + 0.05); }
+  hiss(t, len, { f = 1200, q = 0.8, a = 0.2, to = f, type = 'bandpass', at = 0.003 } = {}) { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.white; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to !== f) b.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + at); g.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(g); g.connect(this.side || this.out); if (!this.side) g.connect(this.room); s.start(t, Math.random()); s.stop(t + len + 0.05); }
   play(n, o = 0) {
     if (!this.on || !this.ctx) return; if (this.ctx.state === 'suspended') this.ctx.resume(); const t = this.ctx.currentTime + 0.005 + o, S = this;
     ({
@@ -37,6 +37,9 @@ export class Sound {
       pojistka() { for (let i = 0; i < 4; i++) S.hiss(t + i * 0.085, 0.05, { f: 2300 - i * 120, a: 0.09, q: 3 }); S.tone(180, t + 0.4, 0.06, { a: 0.24, to: 110 }); S.hiss(t + 0.4, 0.03, { f: 3000, a: 0.18 }); },
       dvere() { for (const [d, k] of [[0.2, 1], [0.8, 0.6]]) S.tone(66, t + d, 0.6, { a: 0.62 * k, to: 38 }); }, // jen hluboký úder do pancíře
       jistic() { S.hiss(t, 0.02, { f: 2600, a: 0.3, q: 2 }); S.tone(240, t + 0.004, 0.05, { type: 'square', a: 0.08, to: 120 }); S.tone(120, t + 0.01, 0.09, { a: 0.3, to: 70 }); },
+      zapadka() { const p = S.ctx.createStereoPanner?.(); if (p) { p.pan.value = 0.85; p.connect(S.out); S.side = p; } S.hiss(t, 0.03, { f: 1800, a: 0.5, q: 2 }); S.tone(210, t, 0.08, { a: 0.4, to: 120, wet: false }); S.hiss(t + 0.13, 0.05, { f: 900, a: 0.55 }); S.tone(96, t + 0.13, 0.2, { a: 0.5, to: 58, wet: false }); S.side = null; }, // něco cvaklo vpravo
+      kolo() { S.tone(58, t, 1.5, { a: 0.5, to: 41, at: 0.35 }); S.tone(66, t + 1.42, 0.5, { a: 0.6, to: 38 }); },
+      skrin() { S.hiss(t, 2.1, { f: 130, to: 190, a: 0.5, at: 0.35, q: 1.1 }); S.tone(43, t, 2.1, { a: 0.34, to: 38, at: 0.4 }); S.tone(74, t + 2.0, 0.3, { a: 0.5, to: 40 }); },
       dvirka() { S.hiss(t, 0.32, { f: 700, to: 1100, a: 0.06, at: 0.1, q: 6 }); S.tone(150, t + 0.36, 0.12, { a: 0.26, to: 90 }); S.hiss(t + 0.36, 0.04, { f: 1500, a: 0.16 }); },
       krok() { S.hiss(t, 0.5, { f: 260, to: 520, a: 0.05, at: 0.15 }); },
       vyber() { S.tone(620, t, 0.05, { type: 'triangle', a: 0.07 }); S.hiss(t, 0.02, { f: 3400, a: 0.06 }); },

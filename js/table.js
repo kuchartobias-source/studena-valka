@@ -1,14 +1,14 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=4';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=4';
-import { Mesh, roundBox } from './shapes.js?v=4';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=4';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=4';
-import * as SH from './shaders.js?v=4';
-import { paintBoard, HALF } from './board.js?v=4';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=4';
-import { build, grain, atlas, plan, RMATS } from './room.js?v=4';
-import { signs } from './signs.js?v=4';
+import * as store from './store.js?v=5';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=5';
+import { Mesh, roundBox } from './shapes.js?v=5';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=5';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=5';
+import * as SH from './shaders.js?v=5';
+import { paintBoard, HALF } from './board.js?v=5';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=5';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=5';
+import { signs } from './signs.js?v=5';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -106,7 +106,7 @@ export class Table {
     this.lastT = t;
   }
   drawer(px, py) { // která zásuvka kartotéky je pod kurzorem
-    const [o, d] = this.ray(px, py), k = (-13.42 - o[2]) / d[2], x = o[0] + d[0] * k, y = o[1] + d[1] * k, C = this.plan.cab; let c = 0; C.forEach((v, n) => { if (Math.abs(v - x) < Math.abs(C[c] - x)) c = n; }); return c * 4 + Math.max(0, Math.min(3, Math.round((2.1 - y) / 2.5)));
+    const [o, d] = this.ray(px, py), C = this.plan.cab, k = (C.z + 1.78 * C.k - o[2]) / d[2], x = (o[0] + d[0] * k - C.x - (this.slid || 0)) / C.k, y = (o[1] + d[1] * k - C.y) / C.k, n = (v, m) => Math.max(0, Math.min(m, Math.round(v))); return n(x / CAB.dx + 1, 2) * 4 + n((2.1 - y) / 2.5, 3);
   }
   setInset(i) { Object.assign(this.inset, i); this.fit(); this.need(); }
   // Najde vzdálenost a posun tak, aby se celý stůl vešel do volného místa mezi přístroji
@@ -156,27 +156,30 @@ export class Table {
     for (const k of this.own || []) { gl.deleteVertexArray(this.m[k].vao); delete this.m[k]; } this.own = ['room', ...Object.keys(r.meshes)]; // přestavba po otočení telefonu
     this.m.room = mesh(gl, r.static); for (const k in r.meshes) this.m[k] = mesh(gl, r.meshes[k]);
     this.things = {}; for (const k in r.items) { const i = r.items[k]; if (i.meshData) { this.m['v_' + k] = mesh(gl, i.meshData); this.own.push('v_' + k); } this.things[k] = { ...i, meshData: null, mesh: i.meshData ? 'v_' + k : i.mesh, glow: 0, move: null }; }
-    this.hits = r.hits; this.face = r.face; this.uBox = new Float32Array(96); this.uBox.set(r.boxes.flat().slice(0, 96)); this.boxN = Math.min(12, r.boxes.length / 2); this.roomOn = true; this.tubes ??= 1; this.red ??= 0; this.minutes ??= 7; this.shade ??= 1; this.need();
+    this.hits = r.hits; this.face = r.face; this.uBox = new Float32Array(96); this.uBox.set(r.boxes.flat().slice(0, 96)); this.boxN = Math.min(12, r.boxes.length / 2); this.roomOn = true; this.tubes ??= 1; this.red ??= 0; this.minutes ??= 499; this.shade ??= 1; this.gas ??= 1; this.num ??= 0; this.ambK ??= 1; this.slid = 0; this.need();
+  }
+  slide1(f) { // skříň s kartotékou odjede doprava o díl f a odkryje chodbu
+    const C = this.plan.cab, i = this.things.kartoteka; if (!i) return; this.slid = f * C.go; i.move = f ? trans(this.slid / C.k, 0, 0) : null; this.things.tunel.hide = !f; this.uBox[this.plan.cabBox * 8] = C.x + this.slid; this.need();
   }
   drawRoom(u) {
-    const gl = this.gl; gl.uniform1f(u.uTube, this.tubes * this.shade); gl.uniform1f(u.uRed, this.red); gl.uniform4fv(u.uBox, this.uBox); gl.uniform1i(u.uBoxN, this.boxN); gl.uniform1f(u.uTx, this.plan.tube); gl.uniform3fv(u.uLo, this.plan.lo); gl.uniform3fv(u.uHi, this.plan.hi);
+    const gl = this.gl; gl.uniform1f(u.uTube, this.tubes * this.shade); gl.uniform1f(u.uRed, this.red); gl.uniform1f(u.uGas, this.gas); gl.uniform1f(u.uNum, this.num); gl.uniform4fv(u.uNumP, this.plan.num); gl.uniform3fv(u.uNumE, this.numEye || [0, 5, 20]); gl.uniform4fv(u.uBox, this.uBox); gl.uniform1i(u.uBoxN, this.boxN); gl.uniform1f(u.uTx, this.plan.tube); gl.uniform3fv(u.uLo, this.plan.lo); gl.uniform3fv(u.uHi, this.plan.hi);
     gl.uniformMatrix4fv(u.uM, false, ident()); draw(gl, this.m.room);
     for (const k in this.things) {
-      const i = this.things[k]; if (i.hide || (i.over && this.eye[1] > 9.9 && !this.free) || (i.rider && this.things[i.rider].hide)) continue; let T = this.where(k);
+      const i = this.things[k]; if (i.hide || (i.over && this.eye[1] > 9.9 && !this.free) || (i.rider && this.things[i.rider]?.hide)) continue; let T = this.where(k);
       if (i.clock) T = mul(T, rot(i.clock === 'm' ? this.minutes / 30 * Math.PI : this.minutes / 360 * Math.PI, 0, 0, 1));
       gl.uniformMatrix4fv(u.uM, false, T); gl.uniform1f(u.uGlow, i.glow); gl.uniform1f(u.uLit, i.lit || 0); draw(gl, this.m[i.mesh]);
     }
     gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uLit, 0);
   }
   // ---------- věci v místnosti: kde jsou, kam se nesou a na kterou ukazuje kurzor ----------
-  where(k) { const i = this.things[k]; if (i.link && !i.hide) return i.link(); if (i.rider) return mul(this.where(i.rider), i.local); return i.W || (i.move ? mul(i.T, i.move) : i.T); }
+  where(k) { const i = this.things[k]; if (i.link && !i.hide) return i.link(); if (i.rider) { const B = mul(this.where(i.rider), i.local); return i.move ? mul(B, i.move) : B; } return i.W || (i.move ? mul(i.T, i.move) : i.T); }
   carry(k, to, dur = 800, arc = 0, e = ease.io, delay = 0) { // to = kam (matice ve světě), null = zpátky na své místo
     const i = this.things[k]; if (!i) return Promise.resolve(); const my = i.way = (i.way || 0) + 1, B = split(to || i.T); let A = null;
     return this.tween(dur || 1, (q) => { if (i.way !== my) return; A ||= split(this.where(k)); i.W = between(A, B, q, arc); }, e, delay).then(() => { if (i.way === my) { i.W = to || null; this.need(); } });
   }
   hit(px, py) { // věc pod kurzorem
     const [o, d] = this.ray(px, py); let best = null, bt = 1e9;
-    for (const h of this.hits || []) { if (h.to === 'zpatky' && this.things.listek.hide) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const t1 = (h.lo[i] - o[i]) / d[i], t2 = (h.hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
+    for (const h of this.hits || []) { if (h.to === 'zpatky' && this.things.listek.hide) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const e = !i && h.to === 'archiv' ? this.slid || 0 : 0, t1 = (h.lo[i] + e - o[i]) / d[i], t2 = (h.hi[i] + e - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
     return best;
   }
   glow(group, v) { for (const k in this.things) { const i = this.things[k]; if (i.group) i.glow = i.group === group ? v : 0; } this.need(); }
@@ -358,7 +361,7 @@ export class Table {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     if (this.roomOn) { const d = this.dim; this.dim = d * this.far; this.common(this.pRoom, VP); this.drawRoom(this.pRoom.u); this.dim = d; } // při hře zůstává kryt v šeru za stolem
-    this.common(P, VP);
+    this.common(P, VP, this.ambK ?? 1);
     gl.uniformMatrix4fv(u.uM, false, ident()); draw(gl, this.m.rim); draw(gl, this.m.board);
     const fade = [];
     const one = (p) => {
@@ -372,11 +375,11 @@ export class Table {
     this.onframe?.(VP);
     this.last = performance.now() - t0;
   }
-  common(P, VP) {
+  common(P, VP, k = 1) {
     const gl = this.gl, u = P.u;
     gl.useProgram(P.p);
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uSM, false, this.SM); gl.uniform3fv(u.uEye, this.eye); gl.uniform3fv(u.uLamp, this.lamp); gl.uniform3fv(u.uLampCol, this.lampCol.map((x) => x * this.dim * this.lampK * (this.roomOn ? 1 + 0.55 * this.far : 1)));
-    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, this.dim); gl.uniform1f(u.uRed ?? null, this.red ?? 0); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.free?.expo ?? 1); gl.uniform4fv(u.uHz, !this.roomOn || (this.eye[1] > 9.9 && !this.free) ? [0, 0, 0, 0] : this.plan.N ? [0, 11.5, 0, 1.26] : [0, 9.96, 0, 2.03]); gl.uniform1iv(u.uFaceMap, [0, 1, 2, 3, 4, 5]);
+    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, this.dim * k); gl.uniform1f(u.uRed ?? null, this.red ?? 0); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.free?.expo ?? 1); gl.uniform4fv(u.uHz, !this.roomOn || (this.eye[1] > 9.9 && !this.free) ? [0, 0, 0, 0] : this.plan.N ? [0, 11.5, 0, 1.26] : [0, 9.96, 0, 2.03]); gl.uniform1iv(u.uFaceMap, [0, 1, 2, 3, 4, 5]);
     [[this.tFaces, u.uFaces, gl.TEXTURE_2D_ARRAY], [this.tBoard, u.uBoard], [this.tNorm, u.uBoardN], [this.ao.t, u.uAO], [this.tMarks, u.uMarks], [this.shadow.t, u.uShadow], [this.tGrain, u.uGrain], [this.tDecal, u.uDecal]].forEach(([t, loc, k], i) => { if (!loc) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k || gl.TEXTURE_2D, t); gl.uniform1i(loc, i); });
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 0); gl.uniform3f(u.uSignal, 1, 0.42, 0.08); gl.uniform3f(u.uGlowCol, 1, 0.75, 0.35);

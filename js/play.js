@@ -1,13 +1,15 @@
 // Řízení partie: kdo je na tahu, co smí kdo vidět, co se odehraje na stole a co se napíše na pultu.
-import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, Pos, mv, cheb, half as onHalf, name } from './pos.js?v=4';
-import { Game, RULES, zone, inZone, fits } from './game.js?v=4';
-import { Belief } from './belief.js?v=4';
-import { Brain, tempi, dice } from './ai.js?v=4';
-import { MARK } from './table.js?v=4';
-import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=4';
-import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=4';
-import { person, telegram } from './people.js?v=4';
-import * as store from './store.js?v=4';
+import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, Pos, mv, cheb, half as onHalf, name } from './pos.js?v=5';
+import { Game, RULES, zone, inZone, fits } from './game.js?v=5';
+import { Belief } from './belief.js?v=5';
+import { Brain, tempi, dice } from './ai.js?v=5';
+import { MARK } from './table.js?v=5';
+import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=5';
+import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=5';
+import { person, telegram } from './people.js?v=5';
+import { listina } from './listina.js?v=5';
+import { award } from './tajemstvi.js?v=5';
+import * as store from './store.js?v=5';
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -76,7 +78,7 @@ export class Match {
   }
   pack() { return { mode: this.mode, side: this.side, style: this.style, level: this.level, sites: this.sites, events: this.events, notes: this.notes, id: this.id, title: this.title }; }
   save() { if (this.mode !== 'net' && !this.lesson && !this.g.over) store.set('partie2', this.pack()); this.link?.save(); }
-  leave() { this.dead = true; this.hear?.abort(); this.worker?.terminate(); this.link?.close(); this.hud?.choice(null); $('#okno').hidden = true; $('#predani').hidden = true; $('#predani').className = ''; $('#hra').replaceChildren(); const T = this.app.table; T.marks([]); T.red = 0; T.tubes = 1; T.minutes = 7; T.cam.yaw = 0; T.cam.pitch = 0.98; T.edge = undefined; T.setInset({ l: 0, r: 0, t: 0, b: 0 }); }
+  leave() { this.dead = true; this.hear?.abort(); this.worker?.terminate(); this.link?.close(); this.hud?.choice(null); $('#okno').hidden = true; $('#okno').classList.remove('se-listinou', 'odlozeno'); $('#predani').hidden = true; $('#predani').className = ''; $('#hra').replaceChildren(); const T = this.app.table; T.marks([]); T.red = 0; T.tubes = 1; T.minutes = 7; T.cam.yaw = 0; T.cam.pitch = 0.98; T.edge = undefined; T.setInset({ l: 0, r: 0, t: 0, b: 0 }); }
 
   // ---------- stůl ----------
   deal() { // postaví figury podle pozice
@@ -137,7 +139,7 @@ export class Match {
     if (this.sel >= 0 && this.give) {
       const s = this.sel, t = p.b[s] & 7, S = g.sec[g.turn]; L.push({ sq: s, f: MARK.SEL });
       for (const m of this.legal) { if ((m & 63) !== s || (m >> 12 & 15) !== 0) continue; const to = m >> 6 & 63, x = { sq: to, f: p.b[to] ? MARK.TAKE : MARK.MOVE };
-        if (t === P) { p.make(m); const j = JOB[p.o[to]]; p.undo(); const at = S ? S.site.indexOf(to) : -1; if (at < 0) Object.assign(x, { icon: p.b[to] ? 0 : MARK_ICON[j], ink: 0 }); else this.spots.push({ sq: to, text: svgIcon(JOBS[j]) + (at !== j ? '' : j === 0 ? '+1 uran' : j === 1 ? (S.raw ? 'obohatí uran' : 'chybí uran') : S.res >= g.R.far ? 'už hotovo' : S.res ? 'delší dosah' : 'dokončí výzkum'), on: at === j && (j === 0 || (j === 1 ? S.raw > 0 : S.res < g.R.far)) }); }
+        if (t === P) { p.make(m); const j = JOB[p.o[to]]; p.undo(); const at = S ? S.site.indexOf(to) : -1; Object.assign(x, { icon: p.b[to] && at < 0 ? 0 : MARK_ICON[j], ink: at < 0 ? 0 : 4 }); if (at === j) this.spots.push({ sq: to, text: (j === 0 ? '+1 uran' : j === 1 ? (S.raw ? 'obohatí uran' : 'chybí uran') : S.res >= g.R.far ? 'už hotovo' : S.res ? 'delší dosah' : 'dokončí výzkum'), on: j === 0 || (j === 1 ? S.raw > 0 : S.res < g.R.far) }); }
         else if (t === N && !g.fuse && onHalf(g.turn ^ 1, to)) x.f |= MARK.LISTEN; L.push(x); }
       for (const m of this.ord) if ((m & 63) === s && (m >> 12 & 15) === STRIKE) L.push({ sq: m >> 6 & 63, f: MARK.AIM });
       if (t === R && !g.fuse) { const r = g.reach(g.turn), k = p.k[g.turn ^ 1]; for (let q = 0; q < 64; q++) if (q !== s && cheb(q, s) <= r) L.push({ sq: q, f: MARK.LISTEN }); if (cheb(k, s) <= r) L.push({ sq: k, f: MARK.AIM }); }
@@ -260,7 +262,7 @@ export class Match {
   // ---------- počítač ----------
   ask(kind) {
     const v = this.side ^ 1, events = this.events.map((e) => (e.build ? { build: [e.build[0], e.build[0] === v ? e.build[1] : -1] } : e.night ? { night: true, rep: e.rep } : { m: e.m, rep: e.rep, live: this.mover(e) === v ? e.live : undefined }));
-    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=4', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
+    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=5', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
     return new Promise((ok) => { const id = ++this.uid; this.jobs.set(id, ok); this.worker.postMessage({ id, side: v, style: this.style, level: this.level, site: this.sites[v], rules: RULES, events, ask: kind }); });
   }
   mover(e) { let n = 0; for (const x of this.events) { if (x === e) break; if (x.m !== undefined) n++; } return n & 1; }
@@ -294,12 +296,13 @@ export class Match {
     const head = TITLE[kind] || (v === null ? `${SIDE[win]} vítězí` : win === v ? 'Vítězství' : 'Porážka'), why = plain[kind][win !== null && v !== null && win !== v ? 1 : 0] || plain[kind][0]; this.hud.say(`${head}. ${why}`, win !== null && v !== null && win !== v ? 'zle' : '');
     if (!this.lesson && g.sec[0] && g.sec[1]) { this.stored = { id: this.id, date: Date.now(), mode: this.mode, style: this.style, level: this.level, side: this.side, title: this.title, sites: this.sites, events: this.events, over: g.over, ply: g.ply }; store.archive.add(this.stored); } if (this.lesson) return this.lesson.end?.(g.over);
     await wait(this.app.reduced ? 0 : 1100); if (this.dead) return;
-    const r = await this.hud.window(`<div class="deska papir ${win === v && v !== null ? 'vyhra' : ''}"><h2>${head}</h2><p>${why}</p><div class="body"><span>Západ</span><b>${half(s[0])} : ${half(s[1])}</b><span>Východ</span></div><p class="male">${this.after()}${this.link && kind !== 'podvod' ? (this.link.checked ? ' Hlášení obou stran souhlasí se zápisem.' : ' Soupeř svůj list neodkryl, takže jeho hlášení nešlo ověřit.') : ''}</p><div class="rada">${this.mode === 'net' ? '' : '<button class="tlac cervene" data-v="znovu">Odveta</button>'}${this.stored ? '<button class="tlac" data-v="archiv">Přehrát odtajněně</button>' : ''}<button class="tlac svetle" data-v="stul">Prohlédnout stůl</button><button class="tlac svetle" data-v="kryt">Odejít od stolu</button></div></div>`);
+    const me = v ?? (win ?? 0), prize = this.mode === 'ai' && win === v && win !== null && award(this.style, this.level);
+    const r = await listina(this.app, this.hud, { kind, win, me, foe: this.mode === 'ai' ? this.title : this.mode === 'net' ? 'velitel druhého krytu' : '', score: s, why, no: store.archive.list().length, after: this.after() + (this.link && kind !== 'podvod' ? (this.link.checked ? ' Hlášení obou stran souhlasí se zápisem.' : ' Soupeř svůj list neodkryl, takže jeho hlášení nešlo ověřit.') : ''), again: this.mode !== 'net', record: !!this.stored, prize });
     if (r === 'znovu') this.app.play({ mode: this.mode, side: this.mode === 'ai' ? this.side ^ 1 : 0, style: this.style, level: this.level }); else if (r === 'archiv') this.app.replay(this.stored); else if (r === 'kryt') this.app.home();
   }
   after() { // co se po odtajnění ukáže jako první
     const g = this.g, L = this.events.filter((e) => e.m !== undefined && (e.m >> 12 & 15) === LOAD), n = L.filter((e) => e.live).length, z = L.length - n; if (!L.length) return `Partie trvala ${rounds(g.ply)} a nikdo nenabil jediné silo.`;
-    return `Partie trvala ${rounds(g.ply)}. Sila se nabíjela ${L.length === 1 ? 'jednou' : L.length + '×'}: ${n ? n + '× ostře' : ''}${n && z ? ' a ' : ''}${z ? z + '× naprázdno' : ''}.`;
+    return `Partie trvala ${rounds(g.ply)}. Sila se nabíjela ${L.length === 1 ? 'jednou' : L.length + '×'}${n && z ? ':' : ''} ${!z ? 'ostře' : !n ? 'jen naprázdno' : `${n}× ostře a ${z}× naprázdno`}.`;
   }
 
   // ---------- povely z pultu a ovládání ----------

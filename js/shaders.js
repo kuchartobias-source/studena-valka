@@ -14,7 +14,7 @@ in vec3 vP, vN; in vec2 vUv; flat in int vMat; in vec4 vS; in float vAo;
 uniform vec3 uEye, uLamp, uLampCol, uBody, uAccent, uPaint, uGlowCol, uSignal;
 uniform vec4 uA[64];            // barva (lineárně) + drsnost
 uniform vec4 uB[64];            // kov, lak, svit, –
-uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx; uniform vec3 uLo, uHi;
+uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx, uGas, uNum; uniform vec4 uNumP; uniform vec3 uNumE; uniform vec3 uLo, uHi;
 uniform float uGlow, uAlpha, uLit, uDim, uTime, uFlash, uExpo;
 uniform vec4 uHz; // ústí lampy a jeho poloměr; 0 = lampa není vidět
 uniform sampler2DArray uFaces; uniform sampler2D uBoard, uBoardN, uAO, uMarks; uniform sampler2DShadow uShadow;
@@ -41,7 +41,7 @@ vec3 tube(vec3 p, vec3 n, vec3 v, float ro, vec3 a, vec3 b, out float sp) {
 }
 float sdBox(vec3 p, vec3 c, vec3 h) { vec3 q = abs(p - c) - h; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
 float corners(vec3 p, vec3 n) {
-  vec3 a = p - uLo, b = uHi - p; float k = 1.;
+  vec3 a = max(p - uLo, 0.), b = uHi - p; float k = 1.;
   k *= 1. - .42 * exp(-a.x * .34) * (1. - abs(n.x)); k *= 1. - .42 * exp(-b.x * .34) * (1. - abs(n.x));
   k *= 1. - .42 * exp(-a.z * .34) * (1. - abs(n.z)); k *= 1. - .42 * exp(-b.z * .34) * (1. - abs(n.z));
   k *= 1. - .50 * exp(-a.y * .34) * (1. - abs(n.y)); k *= 1. - .30 * exp(-b.y * .34) * (1. - abs(n.y));
@@ -75,6 +75,15 @@ vec3 bump(vec3 n, float h, float k) {
   vec3 a = cross(dy, n), b = cross(n, dx); float det = dot(dx, a);
   return normalize(abs(det) * n - sign(det) * (hx * a + hy * b) * k);
 }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
+// Číslo 1137 přes zadní stěnu a všechno, co na ní je; p v násobcích výšky číslice
+float cislo(vec2 p) {
+  float i = clamp(floor((p.x + 1.6) / .8), 0., 3.); p.x -= -1.5 + i * .8;
+  if (i < 1.5) return min(seg(p, vec2(.34, -.5), vec2(.34, .5)), seg(p, vec2(.34, .5), vec2(.08, .24)));
+  if (i > 2.5) return min(seg(p, vec2(.04, .5), vec2(.58, .5)), seg(p, vec2(.58, .5), vec2(.22, -.5)));
+  vec2 q = p - vec2(.27, -.2); float a = atan(q.y, q.x), r = a > 1.45 || a < -2.6 ? min(length(q - vec2(.036, .298)), length(q - vec2(-.257, -.155))) : abs(length(q) - .3);
+  return min(r, min(seg(p, vec2(.04, .5), vec2(.54, .5)), seg(p, vec2(.54, .5), vec2(.27, .1))));
+}
 float box(vec2 q, vec2 b) { vec2 d = abs(q) - b; return max(d.x, d.y); }
 float cov(float d) { float w = fwidth(d); return clamp(.5 - d / max(w, 1e-5), 0., 1.); }
 
@@ -85,7 +94,7 @@ void main() {
   float ro = A.a, me = B.x, coat = B.y, ao = vAo; vec4 mk = vec4(0.);
   vec3 V = normalize(uEye - vP);
 #ifdef ROOM
-  if (m == 38) { emi = vec3(.86, 1., .93) * 1.4 * uTube * mix(vec3(1.), vec3(1.2, .06, .03), uRed); } else if (m == 39) emi = uLit > .5 ? vec3(2.1, 1.7, 1.15) : uLampCol * 2.2; // kontrolky svítí i bez lustru
+  if (m == 38) { emi = vec3(.86, 1., .93) * 1.4 * uTube * uGas * mix(vec3(1.), vec3(1.2, .06, .03), uRed); } else if (m == 39) emi = uLit > .5 ? vec3(2.1, 1.7, 1.15) : uLampCol * 2.2; // kontrolky svítí i bez lustru
 #else
   if (m == 0) col = uBody; else if (m == 1) col = uAccent; else if (m == 21) col = uAccent;
   else if (m == 4) { emi = uSignal * uLit; col = mix(uSignal * .16, uSignal * .5, uLit); }
@@ -115,7 +124,8 @@ void main() {
         vec2 w = u / .64 * .5 + .5; float a = 0.;
         if (uEye.z < 0.) w = 1. - w;
         if (w.x > 0. && w.y > 0. && w.x < 1. && w.y < 1.) a = texture(uFaces, vec3((w - .5) * .7 + .5, float(ic - 1))).r;
-        if (ik == 0) INK(vec3(.02, .23, .13), a)                                   // možný tah kostky: co přijde nahoru
+        if (ik == 4) { INK(vec3(1.35, .72, .10), cov(abs(length(u) - .80) - .055)) INK(vec3(.02, .23, .13), a) } // na mém objektu zůstane žlutý kroužek
+        else if (ik == 0) INK(vec3(.02, .23, .13), a)                                   // možný tah kostky: co přijde nahoru
         else if (ik == 1) { INK(vec3(.03, .035, .03), cov(length(u) - .62) * .72) INK(vec3(1.5, .82, .16), a) }   // vlastní objekt
         else if (ik == 2) { INK(vec3(.02, .06, .16), cov(length(u) - .62) * .78) INK(vec3(.42, .82, 1.6), a) }    // odhalený objekt soupeře
         else { INK(vec3(.02, .02, .02), cov(length(u) - .62) * .8) INK(vec3(.42, .40, .36), a) }                  // zničený objekt
@@ -146,6 +156,9 @@ void main() {
       float worn = smoothstep(.55, .8, g1.b); ro = mix(.34, .62, worn) + .12 * fine; col *= mix(1., 1.12, worn); N = bump(N, g3.a * .02 - gr * .02, 1.);
     } else if (m == 37 || m == 58) { vec4 t = texture(uDecal, vUv); col = pow(t.rgb / max(t.a, .001), vec3(2.2)); if (t.a < .5) discard; ro = .5; col *= .9 + .2 * bl; if (m == 58) { ro = .3; emi = col * vec3(1., .8, .5) * .2 * uLit; } }
     else if (m == 55) { float k = texture(uGrain, w * 1.7).r * .6 + g3.g * .4; col *= .62 + .75 * smoothstep(.3, .75, k) - .25 * step(.8, g3.b); N = bump(N, g3.a * .03, 1.); }
+    else if (m == 24) { col *= .45 + .75 * smoothstep(-.3, .6, sin(vUv.x * 190.) * sin(vUv.y * 90.)) * (.6 + .6 * g3.r); }
+    else if (m == 28) { emi = vec3(.012, .20, .045); }
+    else if (m == 29) { col *= .74 + .5 * smoothstep(.35, .7, texture(uGrain, w * 1.3).b); N = bump(N, texture(uGrain, w * 1.3).b * .05, 1.); }
     else if (m == 49 || m == 57 || m >= 60) { col *= .95 + .1 * g3.r; }
     else { col *= .88 + .24 * bl; ro = clamp(ro + (fine - .5) * .16, .05, 1.); }
     ao *= corners(vP, normalize(vN));
@@ -173,6 +186,11 @@ void main() {
     vec3 tc = mix(vec3(1.), vec3(1.6, .10, .05), uRed);
     c += dif * (t1 + t2) * tc * .98 * uTube * ao + (s1 + s2) * tc * vec3(.8, .98, .9) * uTube * (Fr + coat * .05) * mix(5., .7, clamp(ro * 1.6, 0., 1.)) * ao;
     c += dif * mix(vec3(.21, .225, .20), vec3(.20, .03, .02), uRed) * uTube * ao;
+    if (uNum > 0.) { // svítivá barva: číslo leží na všem u zadní stěny a místnost po něm lehce zezelená
+      float zz = vP.z - uLo.z; c += dif * vec3(.022, .092, .042) * uNum * (.4 + .6 * clamp(.5 - .5 * N.z, 0., 1.)) / (1. + max(zz, 0.) * .05) * ao;
+      if (zz < 5. && zz > -.2 && N.z > -.5) { float n1 = texture(uGrain, vP.xy * .09).g, n2 = texture(uGrain, vP.xy * .5).r, d = cislo((uNumE.xy + (vP.xy - uNumE.xy) * (uLo.z - uNumE.z) / (vP.z - uNumE.z) - uNumP.xy) / uNumP.zw) + (n1 - .5) * .035; emi += vec3(.018, .105, .042) * uNum * smoothstep(.092, .068, d) * (.55 + .75 * n1) * (.8 + .35 * n2) + vec3(.0035, .020, .008) * uNum * smoothstep(.24, .05, d); }
+    }
+    if (vP.z < uLo.z - .02) { float deep = exp((vP.z - uLo.z) * .17); c *= deep; emi *= deep; } // chodba za zdí se ztrácí ve tmě
   }
 #else
   c += dif * amb(N) * ao + room(vP, R, ro) * Fr * so;

@@ -1,10 +1,10 @@
 // Telefon a rádio: sluchátko se zvedne k hráči a všechno ostatní se nastavuje přímo na přístroji.
 // Klávesy volí stranu (obě vyskočené = los), knoflík ladí stanice: přítel (odkaz), kdokoli (ústředna), případně rozehraná partie.
-import { Wire } from './online.js?v=4';
-import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=4';
-import { RADIO } from './room.js?v=4';
-import { trans, rot, mul, chain, sub, norm, cross } from './mat.js?v=4';
-import * as store from './store.js?v=4';
+import { Wire } from './online.js?v=5';
+import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=5';
+import { RADIO } from './room.js?v=5';
+import { trans, rot, scale, mul, chain, sub, norm, cross } from './mat.js?v=5';
+import * as store from './store.js?v=5';
 
 const K = 140, X = (x) => (RADIO.w / 2 + x) * K, Y = (y) => (RADIO.h / 2 - y) * K; // souřadnice přístroje → px listu
 const NAMES = ['západ', 'východ', 'náhodně'], area = ({ x, y, w, h }) => `left:${X(x - w / 2)}px;top:${Y(y + h / 2)}px;width:${w * K}px;height:${h * K}px`;
@@ -42,14 +42,15 @@ export function phone(app) {
   $('.odkaz input').onfocus = (e) => e.target.select();
   const room = app.room; app.room = null; status('Otočte knoflíkem a nalaďte soupeře.', true); word();
   setTimeout(() => { if (dead || !el.isConnected || !room || !ROOM_RE.test(room)) return; if (saved?.room === room) resume(saved); else { tune('pritel'); status('Volá druhý kryt. Zvedám sluchátko.'); $('.za').textContent = 'Stranu určil ten, kdo vás zve.'; friend = make({ room, host: false }); } }, 0);
-  const cam = () => ({ expo: t.plan.N ? 1.15 : 1.45, ...t.facing(t.face.spojeni, t.plan.N ? { fw: 0.96, fh: 0.62, sy: -0.24, fov: 1.15, lean: 0.16 } : { fh: 0.86, fw: 0.6, sx: 0.32, sy: -0.02, fov: 0.6 }) });
+  const cam = () => ({ expo: t.plan.N ? 1.15 : 1.45, ...t.facing(t.face.spojeni, t.plan.N ? { fw: 0.95, fh: 0.62, sy: -0.5, fov: 0.9, lean: 0.1 } : { fh: 0.86, fw: 0.6, sx: 0.32, sy: -0.02, fov: 0.6 }) });
   // šňůra se natáhne od telefonu ke sluchátku
-  const cord = () => { const A = t.where('telefon'), B = t.where('sluchatko'), a = [0, 1, 2].map((r) => A[12 + r] - A[r] * 1.15 + A[4 + r] * 0.45 + A[8 + r] * 0.5), b = [0, 1, 2].map((r) => B[12 + r] - B[r] * 1.62 + B[4 + r] * 0.05), d = sub(b, a), L = Math.hypot(...d), y = norm(d), x = norm(cross(y, [0.2, 0.1, 1])), z = cross(x, y); return new Float32Array([...x, 0, ...y.map((v) => v * L), 0, ...z, 0, ...a, 1]); };
+  const cord = () => { const A = t.where('telefon'), B = t.where('sluchatko'), a = [0, 1, 2].map((r) => A[12 + r] - A[r] * 1.05 + A[4 + r] * 0.3 - A[8 + r] * 0.6), b = [0, 1, 2].map((r) => B[12 + r] - B[r] * 1.66 + B[4 + r] * 0.36), d = sub(b, a), L = Math.hypot(...d), y = norm(d), x = norm(cross(y, [0.2, 0.1, 1])), z = cross(x, y); const s = t.plan.ps; return new Float32Array([...x.map((v) => v * s), 0, ...y.map((v) => v * L), 0, ...z.map((v) => v * s), 0, ...a, 1]); };
   return {
     els: [el], focus: el.querySelector('.knoflik'), cam, pins: () => [{ el, at: () => t.face.spojeni.T, w: RADIO.w, h: RADIO.h, W: RADIO.w * K, H: RADIO.h * K }],
     layout(dur, first) { el.classList.toggle('uzky', !!t.plan.N); if (t.flat) return; if (!first) { th.rafika.move = trans(AT[at] + 2.3, 0, 0); th.knoflik.move = rot(turned, 0, 0, 1); for (const i of [0, 1, 2]) { const d = side === (i > 1 ? 'los' : i) && at !== 'kdokoli'; th['klavesa' + i].down = d; th['klavesa' + i].move = d ? trans(0, 0, -0.15) : null; } } // po otočení telefonu je místnost nová
-      const c = cam(), N = t.plan.N, len = N ? t.h * 0.6 : Math.min(t.h * 1.32, t.w * 0.72); // sluchátko je u ucha a u úst hráče, takže ho část zůstane za okrajem obrazu
-      th.snura.link = cord; th.snura.hide = false; t.carry('sluchatko', t.hold(c, t.w * (N ? 0.1 : 0.02), t.h * (N ? 0.13 : 0.42), len, 3.68, chain(rot(N ? 2.5 : 2.2, 0, 0, 1), rot(-Math.PI / 2 + 0.3, 1, 0, 0))), dur, 0.6); const a = th.stupnice.lit; t.tween(dur || 1, (q) => { th.stupnice.lit = a + (1 - a) * q; }); if (dur) app.sound.play('sluchatko'); },
+      const c = cam(), N = t.plan.N, s = t.plan.ps, low = t.h < 520, len = N ? t.h * 0.43 : t.h * (low ? 0.98 : 0.9), a0 = 0.72; // sluchátko visí svisle u levého okraje: nahoře ucho, dole ústa, rukojeť je zpola mimo obraz
+      const hold = t.hold(c, N ? t.w * 0.05 : t.h * 0.035, N ? 92 + len / 2 : t.h * (low ? 0.5 : 0.55), len, 3.8 * s, mul(new Float32Array([0, 1, 0, 0, -Math.cos(a0), 0, -Math.sin(a0), 0, -Math.sin(a0), 0, Math.cos(a0), 0, 0, 0, 0, 1]), scale(s)));
+      th.snura.link = cord; th.snura.hide = false; t.carry('sluchatko', hold, dur, 0.6); const a = th.stupnice.lit; t.tween(dur || 1, (q) => { th.stupnice.lit = a + (1 - a) * q; }); if (dur) app.sound.play('sluchatko'); },
     stop() { if (!dead) { friend?.close(); other?.close(); } dead = true; mm?.stop(); },
     leave(dur) { if (t.flat) return; t.carry('sluchatko', null, dur * 0.8, 0.4).then(() => { if (app.place !== 'spojeni') th.snura.hide = true; }); app.sound.play('zaveseno', dur / 1400); for (const i of [0, 1, 2]) { th['klavesa' + i].down = false; th['klavesa' + i].move = null; } th.rafika.move = null; th.stupnice.lit = 0.25; },
   };

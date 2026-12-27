@@ -1,8 +1,8 @@
 // Pult velitele: trezor se zásobami, zápisník rozvědky, dálnopis, hodiny a světelná tabule. Jen kreslí to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=4';
-import { Blok } from './blok.js?v=4';
-import { name } from './pos.js?v=4';
-import { zone } from './game.js?v=4';
+import { svgIcon, JOBS } from './icons.js?v=5';
+import { Blok } from './blok.js?v=5';
+import { name } from './pos.js?v=5';
+import { zone } from './game.js?v=5';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'středisko'], OBJ4 = ['důl', 'rafinerii', 'výzkumné středisko'], SIGN = ['Těžba', 'Obohacení', 'Výzkum'];
 export const WORDS = [[0.01, 'vyloučeno'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš ostré'], [2, 'jistě ostré']];
@@ -94,8 +94,13 @@ export class Hud {
   die({ faces, text, turns }, at, up) {
     const b = this.$('#volba'); b.replaceChildren(); b.hidden = false; b.className = 'prohlidka'; b.innerHTML = `<div class="kostka3" role="img" aria-label="${text.replace(/<[^>]+>/g, '')}"><div>${faces.map((n, i) => `<i class="s${i}">${svgIcon(n)}</i>`).join('')}</div></div><div class="k-popis"><p>${text}</p>${turns.length ? '<p class="k-misto">Místo tahu otočit nahoru:</p><div class="k-volby"></div>' : ''}</div>`;
     for (const t of turns) { const e = document.createElement('button'); e.innerHTML = `${svgIcon(t.icon)}<b>${t.t}</b>${t.s ? `<span>${t.s}</span>` : ''}`; e.onclick = () => t.go(); b.querySelector('.k-volby').append(e); }
-    const box = b.querySelector('.kostka3'), body = box.firstChild; let rx = -28, ry = -32, g = null; const put = () => { body.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; }; put();
-    box.onpointerdown = (e) => { g = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); }; box.onpointermove = (e) => { if (!g) return; ry += (e.clientX - g[0]) * 0.9; rx = Math.max(-90, Math.min(90, rx - (e.clientY - g[1]) * 0.9)); g = [e.clientX, e.clientY]; put(); }; box.onpointerup = box.onpointercancel = () => { g = null; };
+    // Kostka jde za prstem, jako by byla ve skleněné kouli: uprostřed se kutálí, u kraje se stáčí dokola a po puštění doběhne
+    const box = b.querySelector('.kostka3'), body = box.firstChild, X = (a, x, y, z = 0) => new DOMMatrix().rotateAxisAngle(x, y, z, a); let M = X(-28, 1, 0).multiply(X(-32, 0, 1)), g = null, spin = null, last = 0; const put = () => { body.style.transform = M.toString(); }; put();
+    const ball = (e) => { const r = box.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / r.width / 0.6, y = (e.clientY - r.top - r.height / 2) / r.width / 0.6, d = x * x + y * y, z = d < 0.5 ? Math.sqrt(1 - d) : 0.5 / Math.sqrt(d), l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+    const run = (t) => { if (!spin || g || !box.isConnected) return; const ms = Math.min(40, t - last || 16); last = t; M = X(spin.v * ms, ...spin.a).multiply(M); put(); spin.v *= Math.exp(-ms / 260); if (spin.v > 0.004) requestAnimationFrame(run); else spin = null; };
+    box.onpointerdown = (e) => { e.preventDefault(); g = { p: ball(e), t: e.timeStamp }; spin = null; box.setPointerCapture(e.pointerId); };
+    box.onpointermove = (e) => { if (!g) return; const p = ball(e), q = g.p, a = [q[1] * p[2] - q[2] * p[1], q[2] * p[0] - q[0] * p[2], q[0] * p[1] - q[1] * p[0]], w = Math.asin(Math.min(1, Math.hypot(...a))) * 57.3; if (w < 0.05) return; M = X(w * 1.35, ...a).multiply(M); spin = { a, v: Math.min(0.7, w * 1.35 / Math.max(4, e.timeStamp - g.t)) }; g = { p, t: e.timeStamp }; put(); };
+    box.onpointerup = box.onpointercancel = (e) => { if (!g) return; const idle = e.timeStamp - g.t > 80; g = null; if (idle || this.m.app.reduced) spin = null; else { last = performance.now(); requestAnimationFrame(run); } };
     this.spot(at, up);
   }
   spot(at, up) { const b = this.$('#volba'), w = b.offsetWidth, h = b.offsetHeight, x = Math.min(innerWidth - w - 10, Math.max(10, at.x - w / 2)), hi = at.y - h - (up ? 10 : 18), y = hi > 60 ? hi : up ? Math.max(6, hi) : (at.low?.y ?? at.y) + (at.low ? 8 : 34); b.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.min(y, innerHeight - h - 6))}px)`; }
