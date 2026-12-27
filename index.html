@@ -21,9 +21,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/znak.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Big+Shoulders+Stencil:wght@700;800&family=Courier+Prime:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/kryt.css?v=1">
-<link rel="modulepreload" href="js/main.js?v=1"><link rel="modulepreload" href="js/table.js?v=1"><link rel="modulepreload" href="js/signs.js?v=1"><link rel="modulepreload" href="js/store.js?v=1"><link rel="modulepreload" href="js/sound.js?v=1"><link rel="modulepreload" href="js/play.js?v=1"><link rel="modulepreload" href="js/places.js?v=1"><link rel="modulepreload" href="js/replay.js?v=1"><link rel="modulepreload" href="js/lessons.js?v=1"><link rel="modulepreload" href="js/mat.js?v=1"><link rel="modulepreload" href="js/shapes.js?v=1"><link rel="modulepreload" href="js/pieces.js?v=1"><link rel="modulepreload" href="js/gl.js?v=1"><link rel="modulepreload" href="js/shaders.js?v=1"><link rel="modulepreload" href="js/board.js?v=1"><link rel="modulepreload" href="js/icons.js?v=1"><link rel="modulepreload" href="js/room.js?v=1"><link rel="modulepreload" href="js/pos.js?v=1"><link rel="modulepreload" href="js/game.js?v=1"><link rel="modulepreload" href="js/belief.js?v=1"><link rel="modulepreload" href="js/ai.js?v=1"><link rel="modulepreload" href="js/hud.js?v=1"><link rel="modulepreload" href="js/people.js?v=1"><link rel="modulepreload" href="js/online.js?v=1"><link rel="modulepreload" href="js/net.js?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Big+Shoulders+Stencil:wght@700;800&family=Caveat:wght@500;600;700&family=Courier+Prime:wght@400;700&family=Playwrite+CZ:wght@400&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="css/kryt.css?v=2">
+<link rel="modulepreload" href="js/main.js?v=2"><link rel="modulepreload" href="js/table.js?v=2"><link rel="modulepreload" href="js/signs.js?v=2"><link rel="modulepreload" href="js/store.js?v=2"><link rel="modulepreload" href="js/sound.js?v=2"><link rel="modulepreload" href="js/play.js?v=2"><link rel="modulepreload" href="js/places.js?v=2"><link rel="modulepreload" href="js/replay.js?v=2"><link rel="modulepreload" href="js/lessons.js?v=2"><link rel="modulepreload" href="js/mat.js?v=2"><link rel="modulepreload" href="js/shapes.js?v=2"><link rel="modulepreload" href="js/pieces.js?v=2"><link rel="modulepreload" href="js/gl.js?v=2"><link rel="modulepreload" href="js/shaders.js?v=2"><link rel="modulepreload" href="js/board.js?v=2"><link rel="modulepreload" href="js/icons.js?v=2"><link rel="modulepreload" href="js/room.js?v=2"><link rel="modulepreload" href="js/pos.js?v=2"><link rel="modulepreload" href="js/game.js?v=2"><link rel="modulepreload" href="js/belief.js?v=2"><link rel="modulepreload" href="js/ai.js?v=2"><link rel="modulepreload" href="js/hud.js?v=2"><link rel="modulepreload" href="js/people.js?v=2"><link rel="modulepreload" href="js/online.js?v=2"><link rel="modulepreload" href="js/net.js?v=2"><link rel="modulepreload" href="js/desky.js?v=2"><link rel="modulepreload" href="js/radio.js?v=2"><link rel="modulepreload" href="js/kniha.js?v=2"><link rel="modulepreload" href="js/hudba.js?v=2"><link rel="modulepreload" href="js/ink.js?v=2"><link rel="modulepreload" href="js/pins.js?v=2">
 </head>
 <body class="nacitam">
 <canvas id="stul" aria-hidden="true"></canvas>
@@ -32,7 +32,7 @@
 <main id="kryt" class="scena">
   <h1 class="skryt">Studená válka</h1>
   <nav id="cedule" aria-label="Místa v krytu"></nav>
-  <button id="pokracovat" class="visacka" hidden></button>
+  <button id="pokracovat" hidden></button>
 </main>
 <section id="misto" class="scena" hidden aria-live="polite"></section>
 <section id="hra" class="scena" hidden></section>
@@ -42,6 +42,6 @@
 <div id="zablesk"></div>
 <div id="hlasatel" class="skryt" aria-live="assertive"></div>
 <script>addEventListener('error', function (e) { var t = e.target; if (document.body.classList.contains('nacitam') && (!t.tagName || t.type === 'module')) { document.body.classList.add('neslo'); document.querySelector('#zavora p').textContent = 'Kryt se neotevřel. Načtěte prosím stránku znovu.'; } }, true);</script>
-<script type="module" src="js/main.js?v=1"></script>
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

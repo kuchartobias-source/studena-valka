@@ -1,11 +1,11 @@
 // Náhradní plochý stůl pro prohlížeče bez WebGL2: stejné povely jako table.js, jen kreslené shora na obyčejné plátno.
-import { ICONS, FACE_ORDER } from './icons.js?v=1';
-import { MARK } from './table.js?v=1';
+import { ICONS, FACE_ORDER } from './icons.js?v=2';
+import { MARK } from './table.js?v=2';
 const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' }, PATH = {}, icon = (x, n, X, Y, s, c) => { x.save(); x.translate(X - s / 2, Y - s / 2); x.scale(s / 100, s / 100); x.fillStyle = c; for (const p of PATH[n] ||= ICONS[n].map((d) => new Path2D(d))) x.fill(p, 'evenodd'); x.restore(); };
 const mix = (a, b, k) => a + (b - a) * k, ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), sx = (s) => (s & 7) - 3.5, sz = (s) => 3.5 - (s >> 3);
 export class Flat {
-  constructor(cv, { reduced = false } = {}) { this.cv = cv; this.x = cv.getContext('2d'); this.reduced = reduced; this.pieces = new Map(); this.cam = { yaw: 0, pitch: 1.5 }; this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.things = {}; this.list = []; new ResizeObserver(() => this.resize()).observe(cv); this.resize(); }
-  furnish() {} fly() { return Promise.resolve(); } boom() { return Promise.resolve(); } incoming() { return Promise.resolve(); }
+  constructor(cv, { reduced = false } = {}) { this.cv = cv; this.x = cv.getContext('2d'); this.reduced = reduced; this.pieces = new Map(); this.cam = { yaw: 0, pitch: 1.5 }; this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.flat = true; this.things = {}; this.face = {}; this.plan = { N: false, cab: [0], open: 0, book: [0, 0, 1] }; this.list = []; new ResizeObserver(() => this.resize()).observe(cv); this.resize(); }
+  furnish() {} facing() { return {}; } hold() { return null; } where() { return null; } fly() { return Promise.resolve(); } carry() { return Promise.resolve(); } glow() {} hit() { return null; } boom() { return Promise.resolve(); } incoming() { return Promise.resolve(); }
   resize() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); this.w = r.width; this.h = r.height; this.cv.width = r.width * d; this.cv.height = r.height * d; this.d = d; this.fit(); this.need(); }
   setInset(i) { Object.assign(this.inset, i); this.fit(); this.need(); }
   fit() { const i = this.inset, W = this.w - i.l - i.r, H = this.h - i.t - i.b - 34; this.k = Math.min(W, H) / 9.1; this.cx = i.l + W / 2; this.cy = i.t + H / 2; }

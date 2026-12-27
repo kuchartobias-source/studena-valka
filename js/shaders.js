@@ -14,8 +14,8 @@ in vec3 vP, vN; in vec2 vUv; flat in int vMat; in vec4 vS; in float vAo;
 uniform vec3 uEye, uLamp, uLampCol, uBody, uAccent, uPaint, uGlowCol, uSignal;
 uniform vec4 uA[64];            // barva (lineárně) + drsnost
 uniform vec4 uB[64];            // kov, lak, svit, –
-uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed;
-uniform float uGlow, uAlpha, uLit, uDim, uTime, uFlash;
+uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx; uniform vec3 uLo, uHi;
+uniform float uGlow, uAlpha, uLit, uDim, uTime, uFlash, uExpo;
 uniform sampler2DArray uFaces; uniform sampler2D uBoard, uBoardN, uAO, uMarks; uniform sampler2DShadow uShadow;
 uniform int uFaceMap[6];
 out vec4 oC;
@@ -39,9 +39,8 @@ vec3 tube(vec3 p, vec3 n, vec3 v, float ro, vec3 a, vec3 b, out float sp) {
   return vec3(.80, .98, .90) * nl * at;
 }
 float sdBox(vec3 p, vec3 c, vec3 h) { vec3 q = abs(p - c) - h; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
-const vec3 RLO = vec3(-19., -7., -17.), RHI = vec3(19., 14., 22.);
 float corners(vec3 p, vec3 n) {
-  vec3 a = p - RLO, b = RHI - p; float k = 1.;
+  vec3 a = p - uLo, b = uHi - p; float k = 1.;
   k *= 1. - .42 * exp(-a.x * .34) * (1. - abs(n.x)); k *= 1. - .42 * exp(-b.x * .34) * (1. - abs(n.x));
   k *= 1. - .42 * exp(-a.z * .34) * (1. - abs(n.z)); k *= 1. - .42 * exp(-b.z * .34) * (1. - abs(n.z));
   k *= 1. - .50 * exp(-a.y * .34) * (1. - abs(n.y)); k *= 1. - .30 * exp(-b.y * .34) * (1. - abs(n.y));
@@ -144,7 +143,9 @@ void main() {
       vec2 t = vP.xz / 2.6, id = floor(t), f = fract(t); float ck = mod(id.x + id.y, 2.), gr = smoothstep(.022, .008, min(min(f.x, f.y), min(1. - f.x, 1. - f.y)));
       vec3 a = uA[35].rgb, b = uA[36].rgb; col = mix(a, b, ck) * (.74 + .5 * bl) * (.93 + .14 * fract(sin(dot(id, vec2(12.9, 78.2))) * 4375.5)); col = mix(col, vec3(.03, .032, .028), gr * .8);
       float worn = smoothstep(.55, .8, g1.b); ro = mix(.34, .62, worn) + .12 * fine; col *= mix(1., 1.12, worn); N = bump(N, g3.a * .02 - gr * .02, 1.);
-    } else if (m == 37) { vec4 t = texture(uDecal, vUv); col = pow(t.rgb / max(t.a, .001), vec3(2.2)); if (t.a < .5) discard; ro = .5; col *= .9 + .2 * bl; }
+    } else if (m == 37 || m == 58) { vec4 t = texture(uDecal, vUv); col = pow(t.rgb / max(t.a, .001), vec3(2.2)); if (t.a < .5) discard; ro = .5; col *= .9 + .2 * bl; if (m == 58) { ro = .3; emi = col * vec3(1., .8, .5) * .2 * uLit; } }
+    else if (m == 55) { float k = texture(uGrain, w * 1.7).r * .6 + g3.g * .4; col *= .62 + .75 * smoothstep(.3, .75, k) - .25 * step(.8, g3.b); N = bump(N, g3.a * .03, 1.); }
+    else if (m == 49 || m == 57 || m >= 60) { col *= .95 + .1 * g3.r; }
     else { col *= .88 + .24 * bl; ro = clamp(ro + (fine - .5) * .16, .05, 1.); }
     ao *= corners(vP, normalize(vN));
   }
@@ -167,7 +168,7 @@ void main() {
   vec3 Fr = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
 #ifdef ROOM
   { // zářivky na stropě místnosti
-    float s1, s2; vec3 t1 = tube(vP, N, V, ro, vec3(-8.5, 13., -11.5), vec3(-8.5, 13., 10.5), s1), t2 = tube(vP, N, V, ro, vec3(8.5, 13., -11.5), vec3(8.5, 13., 10.5), s2);
+    float s1, s2; vec3 t1 = tube(vP, N, V, ro, vec3(-uTx, 13., -11.5), vec3(-uTx, 13., 10.5), s1), t2 = tube(vP, N, V, ro, vec3(uTx, 13., -11.5), vec3(uTx, 13., 10.5), s2);
     vec3 tc = mix(vec3(1.), vec3(1.6, .10, .05), uRed);
     c += dif * (t1 + t2) * tc * .98 * uTube * ao + (s1 + s2) * tc * vec3(.8, .98, .9) * uTube * (Fr + coat * .05) * mix(5., .7, clamp(ro * 1.6, 0., 1.)) * ao;
     c += dif * mix(vec3(.21, .225, .20), vec3(.20, .03, .02), uRed) * uTube * ao;
@@ -180,6 +181,7 @@ void main() {
   c += emi * 3.;
   c += uGlowCol * uGlow * (.16 + .9 * pow(1. - nv, 2.5));
   c += vec3(1., .8, .55) * uFlash * (dif * 2.5 + .1);
+  c *= uExpo;
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   oC = vec4(c * uAlpha, uAlpha);

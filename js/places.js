@@ -1,80 +1,74 @@
-// Místa v krytu: každé vrací papír, který se objeví před kamerou, když doletí k věci.
-import { PEOPLE } from './people.js?v=1';
-import { ICONS, svgIcon } from './icons.js?v=1';
-import { TITLE, plain, rounds } from './play.js?v=1';
-import { LESSONS } from './lessons.js?v=1';
-import { phone } from './online.js?v=1';
-import { SIDE } from './hud.js?v=1';
-import * as store from './store.js?v=1';
+// Místa v krytu. Každé vrátí, co se má promítnout na věci ve scéně, kam poletí kamera a co se s věcmi stane:
+// { els, pins(), cam(), layout(ms), near(zblízka?), leave(ms, kam), stop(), focus }
+import { TITLE, plain, rounds } from './play.js?v=2';
+import { LESSONS } from './lessons.js?v=2';
+import { SIDE } from './hud.js?v=2';
+import { BOARD, FUSES, notes } from './room.js?v=2';
+import { trans, rot, mul, chain } from './mat.js?v=2';
+import { ring, path } from './ink.js?v=2';
+import { desk } from './desky.js?v=2';
+import { phone } from './radio.js?v=2';
+import { rulebook } from './kniha.js?v=2';
+import * as store from './store.js?v=2';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
-export const LEVELS = ['Lehká', 'Střední', 'Těžká', 'Nejtěžší'];
-const group = (name, list, now, set) => { const g = el('div', 'volba', list.map(([v, t]) => `<button type="button" aria-pressed="${v === now}" data-v="${v}">${t}</button>`).join('')); g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of g.children) x.setAttribute('aria-pressed', x === b); const v = list.find(([k]) => String(k) === b.dataset.v)[0]; set(v); }; return g; };
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+export const learned = () => { const old = store.get('vycvik', null); if (old) { const id = ['kostka', 'hlavice', 'uder', 'dama', 'silo', 'pulnoc']; store.set('lekce', [...new Set([...store.get('lekce', []), ...old.map((i) => id[i]).filter(Boolean)])]); store.del('vycvik'); } return store.get('lekce', []); }; // dřív se pamatovala pořadí, teď jména lekcí
 
-// ---------- obrázky do předpisů ----------
-const paths = (n) => ICONS[n].map((d) => `<path d="${d}"/>`).join('');
-const face = (n, o, x, y, r, fill) => { const m = [x[0] * r / 100, x[1] * r / 100, y[0] * r / 100, y[1] * r / 100, o[0], o[1]].map((v) => v.toFixed(3)).join(' '); return `<g transform="matrix(${m})"><rect width="100" height="100" rx="13" fill="${fill}"/><g transform="translate(17 17) scale(.66)" fill="#1c2421" fill-rule="evenodd">${paths(n)}</g></g>`; };
-export const cube = (cx, cy, r, [top, front, side]) => { const c = 0.866, L = [cx - c * r, cy - r / 2]; return face(top, L, [c, -0.5], [c, 0.5], r, '#fffaea') + face(front, L, [c, 0.5], [0, 1], r, '#e6dcc0') + face(side, [cx, cy], [c, -0.5], [0, 1], r, '#cdbf98'); };
-const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), h = (d) => `${(x2 - 11 * Math.cos(a + d)).toFixed(1)} ${(y2 - 11 * Math.sin(a + d)).toFixed(1)}`; return `<path d="M${x1} ${y1}L${x2} ${y2}M${h(0.5)}L${x2} ${y2}L${h(-0.5)}" fill="none" stroke="#c8321f" stroke-width="3.5"/>`; };
-const T = (x, y, t, more = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${more}>${t}</text>`;
-const mini = (fn, k = 26) => { let h = ''; for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const s = r * 8 + f, z = r === 2 || r === 3 ? 'w' : r === 4 || r === 5 ? 'b' : ''; h += `<rect x="${f * k}" y="${(7 - r) * k}" width="${k}" height="${k}" fill="${z === 'w' ? ((r + f) & 1 ? '#a9c4d6' : '#86a9c0') : z === 'b' ? ((r + f) & 1 ? '#e7b3a4' : '#d68f7d') : (r + f) & 1 ? '#f1e8cf' : '#cbbf9c'}"/>${fn(s, f * k, (7 - r) * k, k) || ''}`; } return h + `<rect x="-3" y="${4 * k - 2.5}" width="${8 * k + 6}" height="5" fill="#1c2421"/>`; };
-const ic = (n, x, y, s, c = '#1c2421') => `<g transform="translate(${x} ${y}) scale(${s / 100})" fill="${c}" fill-rule="evenodd">${paths(n)}</g>`;
-const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" class="obr" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="17" fill="#1c2421" aria-hidden="true">${body}</svg>`;
-const FIG = {
-  1: () => svg(320, 236, `<g transform="translate(56 4)">${mini((s, x, y, k) => (s === 24 ? ic('tezba', x + 3, y + 3, k - 6) : s === 19 ? ic('obohaceni', x + 3, y + 3, k - 6) : s === 29 ? ic('vyzkum', x + 3, y + 3, k - 6) : ''))}</g>${T(28, 64, 'Východ')}${T(28, 158, 'Západ')}${T(292, 110, 'opona')}<text x="160" y="231" text-anchor="middle">Příklad: důl a4, rafinerie d3, středisko f4</text>`),
-  2: () => svg(320, 118, `${cube(56, 44, 30, ['tezba', 'vyzkum', 'obohaceni'])}${arrow(20, 88, 92, 88)}${T(56, 112, 'táhnout')}<circle cx="160" cy="42" r="26" fill="none" stroke="#c8321f" stroke-width="4"/><path d="M160 6V24M160 60V78M124 42H142M178 42H196" stroke="#c8321f" stroke-width="4"/>${T(160, 112, 'vypálit')}<path d="M240 82V52C240 30 288 30 288 52V82Z" fill="#6d7872"/><path d="M252 82V50C254 22 274 22 276 50V82Z" fill="#c8321f"/>${T(264, 112, 'nabít')}`),
-  3: () => svg(330, 250, `${cube(165, 40, 36, ['tezba', 'vyzkum', 'obohaceni'])}${T(165, 98, 'výchozí poloha')}${arrow(130, 108, 72, 140)}${arrow(165, 108, 165, 140)}${arrow(200, 108, 258, 140)}${cube(54, 184, 32, ['vyzkum', 'tezba', 'obohaceni'])}${cube(165, 184, 32, ['tezba', 'vyzkum', 'obohaceni'])}${cube(276, 184, 32, ['obohaceni', 'vyzkum', 'tezba'])}${T(54, 236, 'krok: Výzkum')}${T(165, 236, 'skok o dvě: Těžba')}${T(276, 236, 'úkrok: Obohacení')}`),
-  4: () => svg(330, 190, `${ic('tezba', 10, 14, 58)}${ic('obohaceni', 118, 14, 58)}${ic('vyzkum', 118, 112, 58)}${T(39, 92, 'důl')}${T(147, 92, 'rafinerie')}${T(147, 186, 'středisko')}${arrow(74, 43, 112, 43)}${arrow(182, 50, 232, 82)}${arrow(182, 134, 232, 108)}<path d="M252 130V84C254 46 288 46 290 84V130Z" fill="#c8321f"/><path d="M246 130H296V140H246Z" fill="#6d7872"/>${T(271, 162, 'hlavice')}`),
-  5: () => svg(320, 236, `<g transform="translate(56 4)">${mini((s, x, y, k) => { const f = s & 7, r = s >> 3, q = Math.abs(f - 2) <= 1 && Math.abs(r - 4) <= 1, b = r > 3 && r < 6 && (f - 7 === -(r - 1) || f - 7 === r - 1); return (q ? `<rect x="${x}" y="${y}" width="${k}" height="${k}" fill="#e9b62b" opacity=".6"/>` : '') + (b ? `<circle cx="${x + k / 2}" cy="${y + k / 2}" r="8" fill="none" stroke="#a82a19" stroke-width="3"/>` : '') + (s === 34 ? T(x + k / 2, y + 20, 'D', 'font-size="21" font-weight="700"') : s === 15 ? T(x + k / 2, y + 20, 'S', 'font-size="21" font-weight="700"') : ''); })}</g><text x="160" y="231" text-anchor="middle">Dáma slyší své okolí, střelec vidí po úhlopříčkách</text>`),
-  6: () => svg(320, 176, `<circle cx="160" cy="82" r="76" fill="#20302a"/><circle cx="160" cy="82" r="69" fill="#fffaea"/><path d="M160 82L160 18A64 64 0 0 0 117.200 34.400Z" fill="#c8321f"/>${Array.from({ length: 12 }, (_, i) => `<rect x="158" y="17" width="4" height="11" transform="rotate(${i * 30} 160 82)"/>`).join('')}<path d="M160 82L117.200 34.400" stroke="#1c2421" stroke-width="5"/><circle cx="160" cy="82" r="7"/>${T(160, 172, 'sedm minut do půlnoci')}`),
-  7: () => svg(330, 190, `<g font-size="16">${T(196, 16, 'soupeř klíč nechal')}${T(288, 16, 'otočil')}<rect x="140" y="26" width="104" height="70" fill="#2f5d50"/><rect x="248" y="26" width="78" height="70" fill="#8f2013"/><rect x="140" y="100" width="104" height="70" fill="#8f2013"/><rect x="248" y="100" width="78" height="70" fill="#8f2013"/><g fill="#fff">${T(192, 58, 'společné', 'fill="#fff"')}${T(192, 77, 'vítězství', 'fill="#fff"')}${T(287, 67, 'zánik', 'fill="#fff"')}${T(192, 141, 'zánik', 'fill="#fff"')}${T(287, 141, 'zánik', 'fill="#fff"')}</g><text x="4" y="64">nechám klíč být</text><text x="4" y="140">otočím klíčem</text></g>${T(165, 188, 'Oba mají ostrou hlavici, která umí odpovědět')}`),
-  8: () => svg(320, 120, `<g font-size="54" font-weight="700">${T(64, 60, '3 : 0', 'fill="#1f4138"')}${T(160, 60, '2 : 2', 'fill="#2b5f8f"')}${T(256, 60, '0 : 0', 'fill="#8f2013"')}</g>${T(64, 90, 'úder nebo mat')}${T(160, 90, 'společné vítězství')}${T(256, 90, 'zánik')}`),
-  9: () => svg(320, 150, `<g transform="rotate(-4 160 75)"><rect x="70" y="8" width="180" height="134" fill="#fffaea" stroke="#1c2421" stroke-width="2"/><g font-family="Courier Prime,monospace" font-size="14" font-weight="400"><text x="84" y="36">4. +1 uran</text><text x="84" y="60">7. obohaceno</text><text x="84" y="84">9. výzkum hotov</text><text x="84" y="108">11. a1: OSTRÁ</text></g></g>`),
-};
-// Malý překladač PRAVIDLA.md: jediný zdroj pravidel pro web i pro čtení
-const inline = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
-function md(src) {
-  const L = src.split('\n'), out = []; let i = 0;
-  while (i < L.length) {
-    const l = L[i]; if (!l.trim()) { i++; continue; }
-    if (l.startsWith('- ')) { const a = []; while (i < L.length && L[i].startsWith('- ')) a.push(`<li>${inline(L[i++].slice(2))}</li>`); out.push(`<ul>${a.join('')}</ul>`); }
-    else if (l.startsWith('|')) { const rows = []; while (i < L.length && L[i].startsWith('|')) rows.push(L[i++].slice(1, -1).split('|').map((c) => inline(c.trim()))); const [h, , ...b] = rows; out.push(`<table><thead><tr>${h.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${b.map((r) => `<tr>${r.map((c, k) => (k && r.length > 2 ? `<td>${c}</td>` : k ? `<td class="body-t">${c}</td>` : `<th>${c}</th>`)).join('')}</tr>`).join('')}</tbody></table>`); }
-    else { out.push(`<p>${inline(l)}</p>`); i++; }
-  }
-  return out.join('');
-}
-let book = null;
-const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=1')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
-
-// ---------- jednotlivá místa ----------
 export const places = {
-  hrat(app) {
-    const s = store.get('hra', { style: 'vyvazeny', level: 1, side: 0 }), a = el('div', 'arch siroky hrac'); const keep = () => store.set('hra', s);
-    a.innerHTML = '<h2>Proti komu</h2><p class="uvod">Na druhém konci linky sedí šest velitelů.</p><div class="spisy" role="group" aria-label="Soupeř"></div><p class="popis">' + PEOPLE[s.style].text + '</p><h3>Obtížnost</h3>';
-    const list = a.querySelector('.spisy'); for (const [k, p] of Object.entries(PEOPLE)) { const b = el('button', 'spis', `<span class="tvar">${p.art}</span><span><b>${p.name}</b><span>${p.text}</span></span>`); b.type = 'button'; b.setAttribute('aria-pressed', s.style === k); b.onclick = () => { s.style = k; keep(); app.sound.play('vyber'); for (const x of list.children) x.setAttribute('aria-pressed', x === b); a.querySelector('.popis').textContent = p.text; }; list.append(b); }
-    a.append(group('Obtížnost', LEVELS.map((t, i) => [i, t]), s.level, (v) => { s.level = v; keep(); }), el('h3', '', 'Vaše strana'), group('Strana', [[0, 'Západ, začíná'], [1, 'Východ'], ['los', 'Losem']], s.side, (v) => { s.side = v; keep(); }));
-    const r = el('div', 'rada'), go = el('button', 'tlac cervene', 'Začít partii'), hot = el('button', 'tlac svetle', 'Hrát ve dvou u stolu'); go.onclick = () => app.play({ mode: 'ai', ...s }); hot.onclick = () => app.play({ mode: 'hot', side: 0 }); r.append(go, hot); a.append(r); return a;
-  },
-  spojeni: (app) => phone(app),
+  hrat: desk, spojeni: phone, predpisy: rulebook,
+
+  // ---------- nástěnka: lekce jsou přišpendlené lístky ----------
   vycvik(app) {
-    const done = store.get('vycvik', []), a = el('div', 'nastenka'); a.innerHTML = '<h2>Výcvik</h2><p>Šest krátkých lekcí. Každá učí jednu věc rovnou na stole.</p>'; const g = el('div', 'listky');
-    LESSONS.forEach((l, i) => { const b = el('button', 'listek' + (done.includes(i) ? ' splneno' : ''), `<i>${i + 1}</i><b>${l.name}</b><span>${l.text}</span>${done.includes(i) ? '<u>splněno</u>' : ''}`); b.onclick = () => app.lesson(i); g.append(b); }); a.append(g); return a;
+    const t = app.table, done = learned(), a = el('div', 'nastenka', '<h2 class="skryt">Výcvik</h2>'), next = LESSONS.findIndex((l) => !done.includes(l.id));
+    const L = LESSONS.map((l, i) => { const b = el('button', 'listek' + (done.includes(l.id) ? ' splneno' : '') + (i === next ? ' dalsi' : ''), `<i>${i + 1}</i><b>${l.name}</b><span>${l.text}</span>${done.includes(l.id) ? '<u>splněno</u>' : ''}${i === next ? `<svg class="krouzek" viewBox="0 0 100 100" aria-hidden="true">${path(ring(100, 100, 5), 'psano')}</svg>` : ''}`); b.onclick = () => { app.sound.play('papir'); app.lesson(i); }; a.append(b); return b; });
+    return {
+      els: [a], focus: L[Math.max(0, next)], cam: () => t.facing(t.face.vycvik, { fh: 0.9, fw: 0.95, sy: t.plan.N ? -0.03 : 0 }),
+      pins() { const N = !!t.plan.N, B = BOARD(N), k = N ? 104 : 126; a.classList.toggle('uzky', N); notes(N).forEach((n, i) => { if (L[i]) L[i].style.cssText = `left:${(B.w / 2 + n.x - n.w / 2) * k}px;top:${(B.h / 2 - n.y - n.h / 2) * k}px;width:${n.w * k}px;height:${n.h * k}px;--n:${-n.r}rad`; }); return [{ el: a, at: () => t.face.vycvik.T, w: B.w, h: B.h, W: B.w * k, H: B.h * k }]; },
+      near(v) { if (t.things.listkyInk) t.things.listkyInk.hide = v; },
+    };
   },
-  predpisy() {
-    const b = el('div', 'kniha', '<div class="strana leva"><h2>Předpisy</h2><nav aria-label="Kapitoly"></nav><div class="obrazek"></div></div><div class="strana prava" tabindex="0"><p>Listuji…</p></div>'), nav = b.querySelector('nav'), right = b.querySelector('.prava'), fig = b.querySelector('.obrazek');
-    chapters().then((C) => { let at = 0; const show = (i) => { at = i; const c = C[i]; right.innerHTML = `<h3>${c.name}</h3>${c.html}<div class="listovat">${i ? '<button class="tlac svetle" data-d="-1">Předchozí</button>' : '<span></span>'}${i < C.length - 1 ? `<button class="tlac" data-d="1">${C[i + 1].name}</button>` : ''}</div>`; right.scrollTop = 0; fig.innerHTML = FIG[c.n] ? FIG[c.n]() : FIG[1](); [...nav.children].forEach((x, k) => x.setAttribute('aria-current', k === i)); };
-      C.forEach((c, i) => { const x = el('button', '', c.name); x.onclick = () => show(i); nav.append(x); }); right.onclick = (e) => { const d = e.target.closest('[data-d]'); if (d) show(at + +d.dataset.d); }; b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && C[at + d]) show(at + d); }; show(0); }).catch(() => { right.innerHTML = '<p>Předpisy se nepodařilo načíst. Zkuste stránku obnovit.</p>'; });
-    return b;
-  },
+
+  // ---------- kartotéka: vysune se zásuvka a v ní je tolik spisů, kolik je dohraných partií ----------
   archiv(app) {
-    const a = el('div', 'arch siroky'), draw = () => {
-      const L = store.archive.list(); a.innerHTML = `<h2>Archiv</h2><p class="uvod">${L.length ? 'Dohrané partie se odtajňují hned. Při přehrávání vidíte oba trezory.' : 'Zatím tu nic neleží. První spis přibude, až dohrajete partii.'}</p>`; const t = el('div', 'slozky');
-      for (const g of L) { const s = g.over.score, w = s[0] === s[1] ? null : s[0] > s[1] ? 0 : 1, b = el('div', 'slozka', `<button class="otevrit"><b>${g.title}</b><span>${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' })}, ${rounds(g.ply)}</span><em>${TITLE[g.over.kind] || `${SIDE[w]} vyhrál`}</em></button><button class="smazat" aria-label="Smazat partii">Smazat</button>`); b.children[0].title = plain[g.over.kind]?.[0] || ''; b.children[0].onclick = () => app.replay(g); b.children[1].onclick = () => { store.archive.remove(g.id); draw(); }; t.append(b); } a.append(t);
-    }; draw(); return a;
+    const t = app.table, wrap = el('div', 'suplik', '<h2 class="skryt">Archiv</h2><p class="skryt" role="status"></p>'), FULL = 10; let page = 0, cards = [], pulled = null;
+    const all = () => store.archive.list(), order = () => { const n = t.plan.cab.length * 4, o = t.plan.open; return (i) => 'zasuvka' + ((o + i) % n); }, name = (i) => order()(i), date = (g) => new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' });
+    const result = (g) => { const s = g.over.score, w = s[0] === s[1] ? null : s[0] > s[1] ? 0 : 1; return TITLE[g.over.kind] || `${SIDE[w]} vyhrál`; };
+    const short = (g) => { const [a, b] = g.over.score; if (a === b) return a ? (a > 1 ? 'mír' : 'remíza') : 'zkáza'; const w = a > b ? 0 : 1; return g.mode === 'hot' ? SIDE[w] : w === g.side ? 'výhra' : 'prohra'; };
+    const slide = (k, out, ms) => { const i = t.things[k]; if (!i) return Promise.resolve(); const a = i.out || 0, b = out ? 2.72 : 0; i.out = b; return t.tween(ms || 1, (q) => { i.move = trans(0, 0, a + (b - a) * q); }); };
+    const clear = () => { for (const c of cards) delete t.things[c.key]; for (const c of [...wrap.querySelectorAll('.spis, .karta')]) c.remove(); cards = []; pulled = null; wrap.classList.remove('cte'); };
+    const spot = (i) => { const N = t.plan.N, col = N ? [-0.62, 0.62][i % 2] : [-0.82, 0, 0.82][i % 3]; return { mesh: 'slozka' + i % (N ? 2 : 3), local: chain(trans(0, -0.33, -0.52 - i * 0.178), rot(-0.3, 1, 0, 0)), tab: trans(col, 0.86, 0.022), w: N ? 1.12 : 0.76, k: N ? 150 : 230 }; };
+    const fill = () => { // spisy vybrané zásuvky; poslední ouško vede k dalším
+      clear(); wrap.classList.toggle('uzky', !!t.plan.N); const G = all(), from = page * FULL, L = G.slice(from, from + FULL).map((g) => ({ g })); if (from + FULL < G.length) L.push({ go: 1 }); if (page) L.push({ go: -1 }); wrap.querySelector('p').textContent = G.length ? `Počet spisů v zásuvce: ${L.filter((x) => x.g).length}.` : 'Zásuvka je prázdná. První spis přibude, až dohrajete partii.';
+      L.forEach((x, i) => { const s = spot(i), key = 'spis' + i, b = el('button', 'spis' + (x.g ? '' : ' dalsi'), x.g ? `<b>${esc(x.g.title)}</b><span>${date(x.g)} ${short(x.g)}</span>` : `<b>${x.go > 0 ? 'starší partie' : 'novější partie'}</b>`); b.onclick = () => (x.g ? pull(i) : turn(x.go)); wrap.append(b); if (!t.flat) t.things[key] = { mesh: s.mesh, T: s.local, local: s.local, rider: name(page), glow: 0 }; cards.push({ ...x, ...s, key, b }); });
+    };
+    const turn = async (d) => { app.sound.play('suplik'); const old = name(page); page += d; clear(); app.pin(); await slide(old, false, 380); if (!wrap.isConnected) return; fill(); app.pin(); slide(name(page), true, 520); t.fly(cam(), 420); };
+    const pull = async (i) => { // vytažený spis: víko s popisem
+      if (pulled) { back(); return; } const c = cards[i], g = c.g; pulled = c; app.sound.play('papir'); const k = el('div', 'karta papir', `<h3>${esc(g.title)}</h3><p>${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}, ${rounds(g.ply)}</p><p>${result(g)}. ${plain[g.over.kind]?.[0] || ''}</p><div><button class="hraj">Přehrát</button><button class="vratit">Zasunout</button><button class="smazat">Skartovat</button></div>`); wrap.append(k); wrap.classList.add('cte'); c.b.classList.add('ven'); c.card = k; k.querySelector('.hraj').onclick = () => app.replay(g); k.querySelector('.vratit').onclick = back;
+      k.querySelector('.smazat').onclick = async (e) => { const T = e.currentTarget; if (!T.dataset.jiste) { T.dataset.jiste = 1; T.textContent = 'Opravdu?'; T.setAttribute('aria-label', 'Opravdu skartovat? Partie zmizí natrvalo.'); T.onblur = () => { delete T.dataset.jiste; T.textContent = 'Skartovat'; T.removeAttribute('aria-label'); }; return; } T.onblur = null; app.sound.play('skartace'); store.archive.remove(g.id); k.remove(); if (!t.flat) { const n = t.things[c.key]; n.rider = null; await t.carry(c.key, t.hold(cam(), t.w / 2, t.h * 1.9, 300, 1.6), 420); } if (!wrap.isConnected) return; if (page * FULL >= all().length && page) page--; fill(); app.pin(); };
+      app.pin(); if (!t.flat) { const n = t.things[c.key]; n.W = t.where(c.key); n.rider = null; await t.carry(c.key, t.hold(cam(), t.w / 2, t.h * 0.52, Math.min(t.h * 0.6, t.w * 0.55), 1.6), 520, 0.5); } if (k.isConnected) { k.classList.add('citelna'); k.querySelector('.hraj').focus({ preventScroll: true }); }
+    };
+    const back = () => { const c = pulled; if (!c) return; pulled = null; c.card.remove(); wrap.classList.remove('cte'); c.b.classList.remove('ven'); app.sound.play('papir'); if (!t.flat) { const n = t.things[c.key]; t.carry(c.key, mul(t.where(name(page)), c.local), 420, 0.4).then(() => { if (t.things[c.key] === n && !pulled) { n.W = null; n.rider = name(page); } }); } app.pin(); };
+    const cam = () => { const i = t.things[name(page)]; if (!i) return null; const T = chain(trans(i.T[12], i.T[13] + 0.3, i.T[14] + 1.28), rot(-Math.PI / 3, 1, 0, 0)); return { expo: 1.75, ...t.facing({ T, w: 3.2, h: 3.5 }, { fov: 0.6, fw: 0.97, fh: t.h < 520 ? 1.4 : 0.94, sy: t.plan.N ? -0.08 : t.h < 520 ? -0.26 : 0 }) }; };
+    fill();
+    return {
+      els: [wrap], cam: () => cam() || {}, miss: () => (pulled ? (back(), true) : false),
+      get focus() { return cards[0]?.b; },
+      pins: () => cards.flatMap((c) => [{ el: c.b, at: () => mul(t.where(c.key), c.tab), w: c.w, h: 0.36, W: c.w * c.k, H: 0.36 * c.k }, ...(c.card ? [{ el: c.card, at: () => mul(t.where(c.key), trans(0, 0, 0.022)), w: 2.42, h: 1.35, W: t.plan.N ? 430 : 620, H: t.plan.N ? 240 : 346 }] : [])]),
+      layout(ms, first) { if (t.flat) return; if (!first) { page = 0; fill(); } app.sound.play('suplik'); slide(name(page), true, ms * 0.8); },
+      leave(ms) { if (t.flat) return; const k = name(page), i = t.things[k]; if (!i) return; app.sound.play('suplik'); slide(k, false, ms * 0.7).then(() => { if (!wrap.isConnected && !document.querySelector('.suplik')) clear(); }); },
+    };
   },
-  vzduch(app) {
-    const a = el('div', 'arch vlevo'), row = (t, d, on, set) => { const b = el('button', 'packa', `<span><b>${t}</b><small>${d}</small></span><i></i>`); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); set(v); }; return b; };
-    a.innerHTML = '<h2>Větrání</h2><p class="uvod">Co je v krytu slyšet a s čím vám pomáhá štáb.</p>';
-    a.append(row('Zvuky', 'kostky, sila, hlášení a siréna', app.sound.on, (v) => app.sound.set(v)), row('Hukot větrání', 'tichý šum v pozadí', app.sound.air, (v) => app.sound.setAir(v)), row('Odhady štábu', 'počítá, co může být v silech a kde soupeř nic nemá', store.get('stab', true), (v) => { store.set('stab', v); app.sound.play('klik'); }), row('Pohled shora', 'deska jako na mapě', store.get('shora', false), (v) => { store.set('shora', v); app.sound.play('klik'); })); return a;
+
+  // ---------- pojistky: zašroubovaná svítí, povolená je vypnutá ----------
+  pojistky(app) {
+    const t = app.table, a = el('div', 'pojistky', '<h2 class="skryt">Pojistky</h2>'), K = 150, S = app.sound, LIST = [
+      ['Zvuky', S.on, (v) => S.set(v)], ['Hudba', S.music, (v) => S.setMusic(v)], ['Hukot vzduchu', S.air, (v) => S.setAir(v)],
+      ['Odhady štábu', store.get('stab', true), (v) => store.set('stab', v)], ['Pohled shora', store.get('shora', false), (v) => store.set('shora', v)], ['Zářivky', store.get('zarivky', true), (v) => { store.set('zarivky', v); app.lights(500); }]];
+    const spin = (i, on, ms) => { const f = t.things['pojistka' + i], l = t.things['kontrolka' + i]; if (!f) return; const a0 = f.off ?? (on ? 1 : 0), b0 = on ? 0 : 1; f.off = b0; if (on) setTimeout(() => { if (!f.off) { l.hide = false; t.need(); } }, ms * 0.85); else l.hide = true; t.tween(ms || 1, (q) => { const v = a0 + (b0 - a0) * q; f.move = chain(trans(0, -0.05 * v, 0.34 * v), rot(v * 9.2, 0, 0, 1), rot(0.16 * v, 1, 0, 0)); }); };
+    LIST.forEach(([n, on, set], i) => { const [x, y] = FUSES.at[i], b = el('button', 'pojistka', `<span>${n}</span>`); b.style.cssText = `left:${(FUSES.w / 2 + x - 0.82) * K}px;top:${(FUSES.h / 2 - y - 0.72) * K}px;width:${1.64 * K}px;height:${2.24 * K}px`; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); S.play('pojistka'); spin(i, v, 420); set(v); }; a.append(b); });
+    return { els: [a], focus: a.querySelector('button'), cam: () => ({ expo: 1.4, ...t.facing(t.face.pojistky, { fh: 0.84, fw: 0.92, turn: t.plan.N ? 0 : 0.1 }) }), pins: () => [{ el: a, at: () => t.face.pojistky.T, w: FUSES.w, h: FUSES.h, W: FUSES.w * K, H: FUSES.h * K }] };
   },
 };
+// Pojistky ukazují nastavení, i když u nich nikdo nestojí
+export function setFuses(app) { const t = app.table, S = app.sound; [S.on, S.music, S.air, store.get('stab', true), store.get('shora', false), store.get('zarivky', true)].forEach((on, i) => { const f = t.things['pojistka' + i], l = t.things['kontrolka' + i]; if (!f) return; f.off = on ? 0 : 1; l.hide = !on; f.move = on ? null : chain(trans(0, -0.05, 0.34), rot(9.2, 0, 0, 1), rot(0.16, 1, 0, 0)); }); }

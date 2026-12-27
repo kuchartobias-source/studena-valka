@@ -32,12 +32,12 @@ export function mesh(gl, g) {
 }
 export function draw(gl, m) { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); }
 
-export function texture(gl, src, { mip = true, wrap = gl.CLAMP_TO_EDGE, srgb = false, aniso = 8 } = {}) {
-  const t = gl.createTexture();
+export function texture(gl, src, { mip = true, wrap = gl.CLAMP_TO_EDGE, srgb = false, aniso = 8, pre = false } = {}) {
+  const t = gl.createTexture(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre);
   gl.bindTexture(gl.TEXTURE_2D, t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   tune(gl, gl.TEXTURE_2D, mip, wrap, aniso);
   return t;
 }

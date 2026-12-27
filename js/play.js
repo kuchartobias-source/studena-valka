@@ -1,13 +1,13 @@
 // Řízení partie: kdo je na tahu, co smí kdo vidět, co se odehraje na stole a co se napíše na pultu.
-import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, CASTLE, PROMO, STRIKE, LOAD, Pos, name } from './pos.js?v=1';
-import { Game, RULES, zone, inZone, corners, near, fits } from './game.js?v=1';
-import { Belief } from './belief.js?v=1';
-import { Brain, tempi, dice } from './ai.js?v=1';
-import { MARK } from './table.js?v=1';
-import { MARK_ICON, JOBS, svgIcon } from './icons.js?v=1';
-import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=1';
-import { person, telegram } from './people.js?v=1';
-import * as store from './store.js?v=1';
+import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, CASTLE, PROMO, STRIKE, LOAD, Pos, name } from './pos.js?v=2';
+import { Game, RULES, zone, inZone, corners, near, fits } from './game.js?v=2';
+import { Belief } from './belief.js?v=2';
+import { Brain, tempi, dice } from './ai.js?v=2';
+import { MARK } from './table.js?v=2';
+import { MARK_ICON, JOBS, svgIcon } from './icons.js?v=2';
+import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=2';
+import { person, telegram } from './people.js?v=2';
+import * as store from './store.js?v=2';
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -130,6 +130,7 @@ export class Match {
     const g = this.g, p = g.pos, L = [], last = this.events.at(-1), v = this.eyes(); this.spots = [];
     if (last && last.m >= 0) for (const s of [last.m & 63, last.m >> 6 & 63]) L.push({ sq: s, f: MARK.LAST }); this.own(L);
     if (!g.over && p.inCheck(p.turn)) L.push({ sq: p.k[p.turn], f: MARK.CHECK });
+    if (this.show_) for (const s of this.show_) L.push({ sq: s, f: MARK.SEL });
     if (this.hint) for (const s of this.hint) L.push({ sq: s, f: MARK.MOVE });
     if (this.point_ >= 0) L.push({ sq: this.point_, f: MARK.SEL }); if (this.cursor >= 0 && document.activeElement === $('#deska')) L.push({ sq: this.cursor, f: MARK.SEL });
     if (this.sel >= 0 && this.give) {
@@ -196,11 +197,12 @@ export class Match {
     this.refresh(); if (this.mode === 'hot' && text && !this.g.over) await wait(this.app.reduced ? 900 : 1500);
   }
   input() { const g = this.g; this.legal = g.chess(); this.ord = g.orders(); return new Promise((ok) => { this.give = (x) => { this.give = null; this.sel = -1; this.hud.choice(null); ok(x); }; this.refresh(); }); }
-  pickSquare(s) {
+  pickSquare(s, drag) { // drag = figura byla na pole přetažená, takže je jasné, že se nevybírá jiná
     if (s === null || s === undefined) { this.select(-1); return; } if (this.picker) { this.picker(s); return; } if (!this.give) return; const g = this.g, p = g.pos;
-    if (this.sel >= 0 && s !== this.sel) { const a = this.legal.filter((m) => (m & 63) === this.sel && (m >> 6 & 63) === s), x = this.ord.find((m) => (m & 63) === this.sel && (m >> 6 & 63) === s && (m >> 12 & 15) === STRIKE); if (a.length || x) { this.decide(a, x, s); return; } }
+    if (this.sel >= 0 && s !== this.sel) { const a = this.legal.filter((m) => (m & 63) === this.sel && (m >> 6 & 63) === s), x = this.ord.find((m) => (m & 63) === this.sel && (m >> 6 & 63) === s && (m >> 12 & 15) === STRIKE); if (a.length || x) { this.decide(a, x, s, drag); return; } }
     if (p.b[s] && p.b[s] >> 3 === g.turn && s !== this.sel) this.select(s); else this.select(-1);
   }
+  aims(s) { return this.sel >= 0 && !!this.give && s !== this.sel && [...this.legal, ...this.ord].some((m) => (m & 63) === this.sel && (m >> 6 & 63) === s && (m >> 12 & 15) !== LOAD); } // smí vybraná figura na pole s táhnout, nebo na něj vypálit? (i na vlastní figuru)
   select(s) {
     this.sel = s; this.news = null; this.hud.choice(null); if (s >= 0) this.app.sound.play('vyber'); this.marks(); this.place(); this.status(); if (s < 0 || !this.give) return;
     const m = this.ord.find((x) => (x & 63) === s && x >> 12 === LOAD);
@@ -209,10 +211,10 @@ export class Match {
       this.hud.choice([{ t: 'Nabít ostrou', s: ok ? 'stojí jeden obohacený uran' : 'hlavice není hotová', cls: 'ostra', off: !ok, go: () => this.give({ m, live: true }) }, { t: 'Nabít maketu', s: 'nestojí nic', go: () => this.give({ m, live: false }) }], at);
     }
   }
-  decide(a, x, s) {
+  decide(a, x, s, drag) {
     const at = this.app.table.screen(s, 0.6), go = (m) => this.give({ m }), g = this.g;
     if (a.length > 1) return this.hud.choice([[Q, 'Dáma'], [R, 'Věž'], [B, 'Střelec'], [N, 'Jezdec']].map(([k, t]) => ({ t, go: () => go(a.find((m) => m >> 16 === k)) })), at);
-    if (x) return this.hud.choice([{ t: `Vypálit na ${name(s)}`, s: 'zničí objekt, pokud tu je', cls: 'ostra', go: () => go(x) }, ...(a.length ? [{ t: 'Táhnout sem', s: g.pos.b[s] ? 'sebere ' + WHO4[g.pos.b[s] & 7] : 'raketa zůstane', go: () => go(a[0]) }] : [])], at);
+    if (x) return this.hud.choice([{ t: `Vypálit na ${name(s)}`, s: 'zničí objekt, pokud tu je', cls: 'ostra', go: () => go(x) }, ...(a.length ? [{ t: 'Táhnout sem', s: g.pos.b[s] ? 'sebere ' + WHO4[g.pos.b[s] & 7] : 'raketa zůstane', go: () => go(a[0]) }] : !drag && g.pos.b[s] && g.pos.b[s] >> 3 === g.turn ? [{ t: 'Vybrat ' + WHO4[g.pos.b[s] & 7], s: 'místo střelce', go: () => this.select(s) }] : [])], at);
     if ((g.pos.b[a[0] & 63] & 7) === R && g.pos.o[a[0] & 63]) return this.hud.choice([{ t: 'Odjet ze sila', s: 'náklad propadne', go: () => go(a[0]) }, { t: 'Zůstat', go: () => this.select(-1) }], at);
     return go(a[0]);
   }
@@ -223,8 +225,8 @@ export class Match {
     return new Promise((ok) => {
       const draw = () => {
         const j = site.length, full = j === 3; g.sec[v] = null; this.hint = full ? [] : Z.filter((s) => fits(site, s)); this.g.sec[v] = { site: [0, 1, 2].map((i) => site[i] ?? -1), raw: 0, enr: 0, res: 0, silo: {} };
-        this.refresh(); this.hud.say(full ? 'Objekty jsou ukryté. Můžeme začít?' : `Kam ukryjete ${OBJ4[j]}?`); this.hud.note(v, site, full ? ease(v)(site) : 0);
-        this.hud.job([full && { t: 'Začít partii', go: done }, { t: 'Rozmístit za mě', cls: 'svetle', go: () => { const a = [0, 1, 2].map(() => Brain.layout(v)).sort((x, y) => ease(v)(x) - ease(v)(y)); site.splice(0, 3, ...a[0]); this.app.sound.play('klik'); draw(); } }, j > 0 && { t: 'Znovu', cls: 'svetle', go: () => { site.length = 0; draw(); } }]);
+        this.refresh(); this.hud.say(full ? this.lesson ? 'Objekty jsou ukryté.' : 'Objekty jsou ukryté. Můžeme začít?' : `Kam ukryjete ${OBJ4[j]}?`); this.hud.note(v, site, full ? ease(v)(site) : 0);
+        this.hud.job([full && { t: this.lesson ? 'Hotovo' : 'Začít partii', go: done }, { t: 'Rozmístit za mě', cls: 'svetle', go: () => { const a = [0, 1, 2].map(() => Brain.layout(v)).sort((x, y) => ease(v)(x) - ease(v)(y)); site.splice(0, 3, ...a[0]); this.app.sound.play('klik'); draw(); } }, j > 0 && { t: 'Znovu', cls: 'svetle', go: () => { site.length = 0; draw(); } }]);
       };
       const done = () => { this.picker = null; this.hint = null; this.task = false; this.hud.job(null); this.app.sound.play('silo'); g.sec[v] = null; ok([...site]); };
       this.picker = (s) => { if (site.includes(s)) { site.splice(site.indexOf(s)); draw(); return; } if (site.length < 3 && this.hint.includes(s)) { site.push(s); this.app.sound.play('klik'); draw(); } else if (Z.includes(s) && site.length < 3) this.hud.say('Hned vedle jiného objektu to nejde. Rohem se dotýkat mohou.', 'pozor'); }; draw();
@@ -248,7 +250,7 @@ export class Match {
   // ---------- počítač ----------
   ask(kind) {
     const v = this.side ^ 1, events = this.events.map((e) => (e.build ? { build: [e.build[0], e.build[0] === v ? e.build[1] : -1] } : e.night ? { night: true, rep: e.rep } : { m: e.m, rep: e.rep, live: this.mover(e) === v ? e.live : undefined }));
-    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=1', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
+    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=2', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
     return new Promise((ok) => { const id = ++this.uid; this.jobs.set(id, ok); this.worker.postMessage({ id, side: v, style: this.style, level: this.level, site: this.sites[v], rules: RULES, events, ask: kind }); });
   }
   mover(e) { let n = 0; for (const x of this.events) { if (x === e) break; if (x.m !== undefined) n++; } return n & 1; }
@@ -294,7 +296,7 @@ export class Match {
   // ---------- povely z pultu a ovládání ----------
   async command(a) {
     const g = this.g; this.app.sound.play('klik');
-    if (a === 'odejit') return this.app.home(); if (a === 'shora') { this.top = !this.top; store.set('shora', this.top); return this.turnTable(this.yaw, 500); } if (a === 'zvuk') { this.app.sound.set(!this.app.sound.on); return this.hud.mode(this.mode); }
+    if (a === 'odejit') return this.app.home(); if (a === 'shora') { this.top = !this.top; store.set('shora', this.top); return this.turnTable(this.yaw, 500); } if (a === 'zvuk') { this.app.sound.all(!this.app.sound.on); return this.hud.mode(this.mode); }
     if (g.over || this.task || !this.events) return; const v = this.mode === 'hot' ? g.turn : this.side;
     if (a === 'vzdat') { if (await this.hud.window(`<div class="deska"><h2>Vzdát se?</h2><p>Soupeř dostane tři body a archiv se odtajní.</p><div class="rada"><button class="tlac cervene" data-v="1">Vzdát se</button><button class="tlac svetle" data-v="">Hrát dál</button></div></div>`) !== '1' || g.over || this.dead) return; this.link?.resign(); g.end('vzdal', v ^ 1); this.stop(); }
     if (a === 'remiza') {
@@ -312,8 +314,8 @@ export class Match {
   listen() {
     const cv = $('#stul'), T = this.app.table, d = $('#deska'); this.hear = new AbortController(); const o = { signal: this.hear.signal }; let down = -1, had = false, kept = '';
     const at = (e) => { const r = cv.getBoundingClientRect(); return T.pick(e.clientX - r.left, e.clientY - r.top); };
-    cv.addEventListener('pointerdown', (e) => { if (e.button || !this.hud) return; const s = at(e); down = s; had = s !== null && s === this.sel; if (this.give && s !== null && !had && this.g.pos.b[s] && this.g.pos.b[s] >> 3 === this.g.turn && !(this.sel >= 0 && this.legal.some((m) => (m & 63) === this.sel && (m >> 6 & 63) === s))) this.select(s); }, o);
-    cv.addEventListener('pointerup', (e) => { if (e.button) return; const s = at(e); if (s === down) { if (s === this.sel && !had) return; this.pickSquare(s); } else if (s !== null && this.sel === down && this.sel >= 0) this.pickSquare(s); }, o);
+    cv.addEventListener('pointerdown', (e) => { if (e.button || !this.hud) return; const s = at(e); down = s; had = s !== null && s === this.sel; if (this.give && s !== null && !had && this.g.pos.b[s] && this.g.pos.b[s] >> 3 === this.g.turn && !this.aims(s)) this.select(s); }, o);
+    cv.addEventListener('pointerup', (e) => { if (e.button) return; const s = at(e); if (s === down) { if (s === this.sel && !had) return; this.pickSquare(s); } else if (s !== null && this.give && down !== null && this.sel !== down && this.g.pos.b[down] && this.g.pos.b[down] >> 3 === this.g.turn) { this.select(down); if (this.aims(s)) this.pickSquare(s, true); } else if (s !== null && this.sel === down && this.sel >= 0) this.pickSquare(s, true); }, o);
     cv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const s = at(e), g = this.g, c = s !== null && (this.picker ? this.hint?.includes(s) : this.give && (this.g.pos.b[s] && g.pos.b[s] >> 3 === g.turn || this.sel >= 0 && [...this.legal, ...this.ord].some((m) => (m & 63) === this.sel && (m >> 6 & 63) === s))) ? 'pointer' : ''; if (c !== kept) { kept = c; cv.style.cursor = c; } }, o);
     d.hidden = false; d.tabIndex = 0; this.cursor = this.side && this.mode !== 'hot' ? 52 : 12;
     d.addEventListener('keydown', (e) => { const w = { ArrowUp: 8, ArrowDown: -8, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (w) { e.preventDefault(); const q = this.yaw ? -w : w, f = this.cursor & 7; if (Math.abs(q) === 1 && (f + q < 0 || f + q > 7)) return; const n = this.cursor + q; if (n >= 0 && n < 64) this.cursor = n; const x = this.g.pos.b[this.cursor]; this.app.say(`${name(this.cursor)} ${x ? WHO[x & 7] + ' ' + SIDE2[x >> 3] : 'prázdné'}${(x & 7) === P ? ', nahoře ' + SIGN[JOB[this.g.pos.o[this.cursor]]].toLowerCase() : ''}`); this.marks(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.pickSquare(this.cursor); } else if (e.key === 'Escape') this.select(-1); }, o);

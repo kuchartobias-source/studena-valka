@@ -1,102 +1,88 @@
-// Vchod do krytu: jedna místnost, kamera létá k věcem, papíry a přístroje se kreslí před ni.
-import { Table } from './table.js?v=1';
-import { FONTS } from './signs.js?v=1';
-import * as store from './store.js?v=1';
-import { Sound } from './sound.js?v=1';
-import { Match } from './play.js?v=1';
-import { places } from './places.js?v=1';
-import { Replay } from './replay.js?v=1';
-import { Lesson } from './lessons.js?v=1';
+// Vchod do krytu: jedna místnost, na věci v ní se kliká. Kamera k nim doletí a stránka na ně promítne to, co se dá psát a mačkat.
+import { Table } from './table.js?v=2';
+import { FONTS, INFO } from './signs.js?v=2';
+import * as store from './store.js?v=2';
+import { Sound } from './sound.js?v=2';
+import { Match } from './play.js?v=2';
+import { places, setFuses } from './places.js?v=2';
+import { Replay } from './replay.js?v=2';
+import { Lesson, LESSONS } from './lessons.js?v=2';
+import { Pins } from './pins.js?v=2';
+import { frames } from './ink.js?v=2';
+import { trans, rot } from './mat.js?v=2';
 
 export const $ = (s, r = document) => r.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const app = { table: null, match: null, sound: new Sound(), reduced, place: 'kryt', go, home, say: (t) => { $('#hlasatel').textContent = t; } };
 window.__sv = app;
+const tall = () => innerWidth / innerHeight < 0.9;
 
-// Pohledy kamery: pro úzké obrazovky se ustoupí dál
-const VIEWS = {
-  kryt: { eye: [0, 7.4, 20.5], at: [0, 1.6, -6], fov: 0.86 },
-  hrat: { eye: [-7.2, 7.6, 11.2], at: [1.9, 0.2, 0], fov: 0.72 },
-  spojeni: { eye: [-6.4, 4.6, 3.4], at: [-15.2, -0.4, -3.2], fov: 0.72, sx: 0.42 },
-  vycvik: { eye: [-3.2, 4.2, 0.5], at: [-3.2, 3.6, -17], fov: 0.72 },
-  predpisy: { eye: [4.4, 3.6, -5.5], at: [5.6, 2.2, -17], fov: 0.72 },
-  archiv: { eye: [-10.4, 3.4, -3.6], at: [-13.2, 0.2, -16], fov: 0.8, sx: -0.36 },
-  vzduch: { eye: [5.8, 4.4, 4.2], at: [15.4, 0.2, -4.4], fov: 0.72, sx: 0.4 },
-};
-const cam = (n) => { const v = VIEWS[n], t = app.table, A = t.w / t.h; if (A >= 1.25) return v; const k = Math.min(1.9, 1.25 / A * (n === 'kryt' ? 0.92 : 0.72)); return { ...v, fov: Math.min(1.5, v.fov * k), sx: 0, sy: n === 'kryt' ? 0.16 : 0.42 }; };
-app.cam = cam;
+// Kde stojí hráč, když se nikam nedívá: celá místnost od stěny ke stěně
+const room = () => { const t = app.table, A = t.w / t.h, N = t.plan?.N; if (N) { const h = Math.atan(Math.max(0.335 / A, 0.5)), p = h - 0.19; return { eye: [0, 10.4, 17.4], at: [0, 10.4 - Math.tan(p) * 20, -2.6], fov: h * 2 }; } return { eye: [0, 9.4, 20.8], at: [0, 1.2, -6], fov: 2 * Math.atan(Math.max(0.4586, 0.86 / A)) }; };
 
-// Cedule v krytu: kde visí (bod v místnosti), co říkají a kam vedou
-const SIGNS = [
-  { to: 'hrat', at: [0, -0.62, 5.1], main: true, name: 'Hrát', text: 'proti počítači i ve dvou u stolu', leg: 0 },
-  { to: 'spojeni', group: 'spojeni', name: 'Na dálku', text: 's přítelem nebo s kýmkoli', color: '#c8321f' },
-  { to: 'vycvik', at: [-6.3, 2.55, -16.8], group: 'vycvik', name: 'Výcvik', text: 'šest krátkých lekcí', color: '#d49a17' },
-  { to: 'predpisy', at: [5.9, 7.3, -16.9], group: 'predpisy', name: 'Předpisy', text: 'úplná pravidla', color: '#2b5f8f' },
-  { to: 'archiv', at: [-13.3, 6, -16.9], group: 'archiv', name: 'Archiv', text: 'odtajněné partie', color: '#6d7872' },
-  { to: 'vzduch', group: 'vzduch', name: 'Větrání', text: 'zvuk a světlo', color: '#2f5d50' },
-];
-const spots = () => { // střed věcí patřících k ceduli
-  const T = app.table.things; for (const s of SIGNS) { if (s.at) continue; const p = Object.values(T).filter((i) => i.group === s.to || i.group === s.group).map((i) => [i.T[12], i.T[13], i.T[14]]); if (p.length) s.at = [0, 1, 2].map((k) => p.reduce((a, q) => a + q[k], 0) / p.length); }
-};
-const OFFSET = { spojeni: [-1.4, 5.4, 0], vzduch: [0.6, 6.2, 0] };
-function signs() {
-  const nav = $('#cedule'); nav.replaceChildren();
-  for (const s of SIGNS) {
-    const b = document.createElement('button'); b.className = 'cedule' + (s.main ? ' hlavni' : ''); b.innerHTML = `<b>${s.name}</b><span>${s.text}</span>`; if (s.color) b.style.setProperty('--barva', s.color);
-    b.onclick = () => { app.sound.play('klik'); go(s.to); };
-    const glow = (v) => { for (const i of Object.values(app.table.things)) if (i.group === s.to) i.glow = v; app.table.need(); };
-    b.onpointerenter = b.onfocus = () => glow(0.35); b.onpointerleave = b.onblur = () => glow(0);
-    nav.append(b); s.el = b;
-  }
+// ---------- věci, na které se dá kliknout ----------
+const GO = [['hrat', 'Hrát: desky s rozkazem na šachovnici'], ['spojeni', 'Hrát na dálku: telefon a rádio'], ['vycvik', 'Výcvik: nástěnka s lekcemi'], ['predpisy', 'Předpisy: kniha na poličce'], ['archiv', 'Archiv: kartotéka s dohranými partiemi'], ['pojistky', 'Pojistky: zvuk, hudba a nastavení'], ['vychod', 'Dveře ven']];
+const SHORT = { hrat: 'Hrát', spojeni: 'Na dálku', vycvik: 'Výcvik', predpisy: 'Předpisy', archiv: 'Archiv', pojistky: 'Pojistky', vychod: 'Dveře' };
+function signs() { // tlačítka pro klávesnici a čtečku; ukážou se, jen když na nich stojí kurzor klávesnice (nebo když není 3D)
+  const nav = $('#cedule'); nav.replaceChildren(...GO.filter(([to]) => !app.table.flat || to !== 'vychod').map(([to, text]) => { const b = document.createElement('button'); b.className = 'cedule' + (to === 'hrat' ? ' hlavni' : ''); b.dataset.to = to; b.innerHTML = `<b>${SHORT[to]}</b><span class="skryt">${text}</span>`; b.onclick = () => act(to); b.onfocus = () => { if (b.matches(':focus-visible')) app.table.glow(to, 0.3); spotSigns(); }; b.onblur = () => app.table.glow(null, 0); return b; }));
 }
-function layoutSigns() {
-  if (app.place !== 'kryt' || !app.table) return; const t = app.table, W = innerWidth, H = innerHeight, small = W < 760 || document.body.classList.contains('plocho'); $('#cedule').classList.toggle('plan', small);
-  for (const s of SIGNS) {
-    if (small) { s.el.style.transform = ''; continue; } if (!s.at) continue;
-    const o = OFFSET[s.to] || [0, 0, 0], p = t.screen(0, 0, s.at.map((v, i) => v + o[i])), w = s.el.offsetWidth, h = s.el.offsetHeight;
-    s.el.style.transform = `translate(${Math.round(Math.min(W - w - 14, Math.max(14, p.x - w / 2)))}px, ${Math.round(Math.min(H - h - 14, Math.max(14, p.y - h / 2)))}px)`;
-  }
+function spotSigns() { const t = app.table; if (t.flat) return; for (const b of $('#cedule').children) { const h = t.hits.find((x) => x.to === b.dataset.to); if (!h) continue; const p = t.screen(0, 0, h.lo.map((v, i) => (v + h.hi[i]) / 2)); b.style.transform = `translate(${Math.round(Math.max(8, Math.min(t.w - b.offsetWidth - 8, p.x - b.offsetWidth / 2)))}px, ${Math.round(Math.max(8, Math.min(t.h - 60, p.y - 24)))}px)`; } }
+function act(to) { if (to === 'vychod') { rattle(); return; } if (to === 'zpatky') { app.sound.play('papir'); app.resume(); return; } app.sound.play('klik'); go(to); }
+let shaking = false;
+async function rattle() { // zevnitř to nejde: kolo se pootočí, dveře drcnou a všechno se vrátí
+  const t = app.table, w = t.things.kolo, d = t.things.dvere; if (shaking || !w) return; shaking = true; app.sound.play('dvere'); app.say('Dveře jsou zajištěné zvenku.');
+  const K = [[0, 0], [0.16, 0.62], [0.24, 0.55], [0.3, 0.6], [0.42, 0.06], [0.5, 0], [0.62, 0.4], [0.68, 0.34], [0.8, 0], [0.88, -0.05], [1, 0]], at = (u) => { let i = 1; while (i < K.length - 1 && K[i][0] < u) i++; const [a, b] = K[i - 1], [c, e] = K[i], q = Math.min(1, Math.max(0, (u - a) / (c - a))); return b + (e - b) * q * q * (3 - 2 * q); };
+  await t.tween(1250, (q, u) => { const a = at(u), k = (u > 0.15 && u < 0.34) || (u > 0.61 && u < 0.72) ? Math.sin(u * 160) * 0.022 : 0; w.move = rot(-a, 0, 0, 1); d.move = trans(0, 0, k); }, (x) => x); w.move = d.move = null; t.need(); shaking = false;
+}
+function listen(cv) {
+  let down = null, want = null, raf = 0; const at = (e) => { const r = cv.getBoundingClientRect(); return app.table.hit(e.clientX - r.left, e.clientY - r.top); }, idleNow = () => app.place !== 'hra' && !app.table.flat;
+  cv.addEventListener('pointerdown', (e) => { down = idleNow() && !e.button ? { x: e.clientX, y: e.clientY } : null; });
+  cv.addEventListener('pointerup', (e) => { const d = down; down = null; if (!d || !idleNow() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14) return; const h = at(e); if (app.place === 'kryt') { if (h) act(h); return; } if (stage?.miss?.()) return; if (h !== app.place) home(); }); // klepnutí mimo vrátí hráče doprostřed místnosti
+  cv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !idleNow() || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!idleNow()) return; const h = app.place === 'kryt' ? at(e) : null; if (h === want) return; want = h; cv.style.cursor = h ? 'pointer' : ''; app.table.glow(h, 0.22); }); });
+  cv.addEventListener('pointerleave', () => { if (want) { want = null; app.table.glow(null, 0); } });
 }
 
-function resume() { // visačka s rozehranou partií
-  const b = $('#pokracovat'), g = store.get('partie'); b.hidden = !g; if (g) b.innerHTML = `Pokračovat v partii<small>${g.title || ''}</small>`;
-}
+// ---------- přecházení po místnosti ----------
+let byKeys = false; addEventListener('keydown', () => { byKeys = true; }, true); addEventListener('pointerdown', () => { byKeys = false; }, true); // kdo odejde klávesnicí, vrátí se kurzorem k věci, u které byl
+let flight = 0, stage = null, pins = null; const fly = () => { const S = stage, c = S?.cam(); return c?.eye ? c : room(); };
+app.pin = () => { if (stage) pins.set(stage.pins()); };
+app.lights = (ms = 0) => { const t = app.table, a = t.shade ?? 1, b = store.get('zarivky', true) ? 1 : 0.3; if (!t.flat) t.tween(ms || 1, (q, u) => { t.shade = a + (b - a) * q + (b > a && u < 0.8 ? Math.sin(u * 60) * 0.12 : 0); }).then(() => { t.shade = b; }); };
 async function home(fast) { return go('kryt', fast); }
-let flight = 0;
+const ticket = () => { const i = app.table.things.listek, g = store.get('partie'), b = $('#pokracovat'); b.hidden = !g; if (g) b.innerHTML = `<b>rozehráno</b><span>${g.title || ''}</span>`; if (i) i.hide = !g || app.place !== 'kryt'; };
 async function go(place, fast = false) {
-  const t = app.table, my = ++flight, prev = app.place; app.place = place;
-  $('#kryt').hidden = true; const M = $('#misto'); M.hidden = true; if (place !== 'hra') { M.stop?.(); M.stop = null; } M.replaceChildren(); $('#hra').hidden = place !== 'hra'; $('#deska').hidden = place !== 'hra'; document.body.dataset.place = place;
+  const t = app.table, my = ++flight, prev = app.place; if (place === prev && stage) return; app.place = place; const dur = fast || prev === null ? 0 : 950, M = $('#misto'), old = stage; stage = null; t.glow(null, 0); $('#stul').style.cursor = '';
+  if (old) { old.stop?.(); old.near?.(false); pins.set([]); M.hidden = true; M.replaceChildren(); old.leave?.(dur, place); } else if (place !== 'kryt') pins.set([]);
+  $('#kryt').hidden = place !== 'kryt'; $('#hra').hidden = place !== 'hra'; $('#deska').hidden = place !== 'hra'; document.body.dataset.place = place; app.sound.hush(place === 'hra');
   if (prev === 'hra' && place !== 'hra' && app.match) { app.match.leave(); app.match = null; }
   const m = app.match, want = '#/' + (place === 'kryt' ? '' : place !== 'hra' ? place : m.link ? 'x/' + m.link.s.room : m.mode === 'lekce' ? 'vycvik' : m.mode === 'replay' ? 'archiv' : 'hra'); if (location.hash !== want) history.pushState(null, '', want); // obnovená stránka se vrátí rovnou do rozehrané partie
-  if (place === 'hra') return;
-  if (place === 'kryt') { t.setInset({ l: 0, r: 0, t: 0, b: 0 }); idle(); }
-  app.sound.play('krok'); await t.fly(cam(place), fast || prev === null ? 0 : 760); if (my !== flight) return;
-  if (place === 'kryt') { resume(); $('#kryt').hidden = false; layoutSigns(); return; }
-  const box = $('#misto'); box.stop?.(); const back = document.createElement('button'); back.className = 'zpet'; back.innerHTML = 'Zpět<span> do krytu</span>'; back.setAttribute('aria-label', 'Zpět do krytu'); back.onclick = () => { app.sound.play('klik'); home(); };
-  const el = places[place](app); box.stop = el.stop; box.append(back, ...[el].flat()); box.hidden = false; $('h2', box)?.setAttribute('tabindex', '-1'); $('h2', box)?.focus({ preventScroll: true });
+  if (place === 'hra') { for (const k of ['pero', 'listek', ...(old && prev === 'hrat' ? [] : ['desky'])]) if (t.things[k]) t.things[k].hide = true; return; }
+  t.setInset({ l: 0, r: 0, t: 0, b: 0 }); if (prev === 'hra' || prev === null) { idle(); setFuses(app); } app.sound.play('krok'); ticket();
+  if (place === 'kryt') { await t.fly(room(), dur); if (my !== flight) return; ticket(); pins.set(t.flat ? [] : [{ el: $('#pokracovat'), at: () => t.face.listek.T, w: 2.9, h: 0.86, W: 319, H: 95 }]); spotSigns(); if (byKeys) $(`#cedule [data-to="${prev}"]`)?.focus({ preventScroll: true }); return; }
+  const S = stage = places[place](app), back = document.createElement('button'); back.className = 'zpet'; back.textContent = 'Zpět'; back.setAttribute('aria-label', 'Zpět do místnosti'); back.onclick = () => { app.sound.play('klik'); home(); };
+  M.className = 'scena prilet leti'; M.append(back, ...S.els); M.hidden = false; app.pin(); S.layout?.(dur, true); const up = () => { if (my !== flight) return; S.near?.(true); M.classList.remove('prilet'); t.need?.(); }; if (dur && !reduced) setTimeout(up, dur * 0.62); else up();
+  await t.fly(fly(), dur); if (my !== flight) return; M.classList.remove('leti'); app.pin(); const f = S.focus; if (f) { if (!f.matches('button, input')) f.tabIndex = -1; f.focus({ preventScroll: true }); }
 }
-// V klidu stojí na stole rozestavená partie
+// V klidu stojí na stole rozestavená partie a na ní leží desky s rozkazem
 function idle() {
-  const t = app.table, back = 'RNBQKBNR', E = [0, 1, 2, 3, 4, 5], S = [0, 1, 3, 2, 5, 4]; t.clear(); t.marks([]);
+  const t = app.table, back = 'RNBQKBNR', E = [0, 1, 2, 3, 4, 5], S = [0, 1, 3, 2, 5, 4]; t.clear(); t.marks([]); for (const k of ['desky', 'pero']) if (t.things[k]) { t.things[k].hide = false; t.things[k].W = null; }
   for (let f = 0; f < 8; f++) { t.put({ id: 'w' + f, type: back[f], side: 'w', sq: f }); t.put({ id: 'p' + f, type: 'P', side: 'w', sq: 8 + f, ori: E }); t.put({ id: 'b' + f, type: back[f], side: 'b', sq: 56 + f }); t.put({ id: 'q' + f, type: 'P', side: 'b', sq: 48 + f, ori: S }); }
 }
-// Spustí partii: opts viz Match
-app.play = async (opts) => { if (app.match) app.match.leave(); app.match = new Match(app, opts); await go('hra'); return app.match.start(); };
 const run = async (m) => { if (app.match) app.match.leave(); app.match = m; await go('hra'); return m.start(); };
-app.replay = (g) => run(new Replay(app, g)); app.lesson = (i) => run(new Lesson(app, i));
+app.play = (opts) => run(new Match(app, opts)); app.replay = (g) => run(new Replay(app, g)); app.lesson = (i) => run(new Lesson(app, i));
 app.resume = () => { const g = store.get('partie'); if (g) return app.play({ ...g, saved: true }); };
 
-const route = () => { const h = location.hash.replace(/^#\/?/, ''), room = h.match(/^x\/([a-z0-9]{12})$/); if (room) { app.room = room[1]; go('spojeni'); return; } if (h === 'hra') { if (!app.match) (store.get('partie') ? app.resume() : go('kryt', true)); return; } go(places[h] ? h : 'kryt'); };
+const route = () => { const h = location.hash.replace(/^#\/?/, '').replace('vzduch', 'pojistky'), x = h.match(/^x\/([a-z0-9]{12})$/); if (x) { app.room = x[1]; go('spojeni'); return; } if (h === 'hra') { if (!app.match) (store.get('partie') ? app.resume() : go('kryt', true)); return; } go(places[h] ? h : 'kryt'); };
 
 async function boot() {
+  frames(); INFO.lessons = LESSONS.map((l) => l.name);
   await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(f, 'Aěščř'))), new Promise((r) => setTimeout(r, 1800))]).catch(() => {});
-  const cv = $('#stul');
-  try { if (/[?&]plocho/.test(location.search)) throw new Error('vyžádáno'); app.table = new Table(cv, { reduced }); app.table.furnish(); } catch (e) { console.warn('Bez 3D:', e.message); const c = cv.cloneNode(); cv.replaceWith(c); // plátno, které už jednou dostalo WebGL, obyčejné kreslení odmítne
-    const { Flat } = await import('./flat.js?v=1'); app.table = new Flat(c, { reduced }); document.body.classList.add('plocho'); }
-  signs(); idle(); spots(); app.place = null;
-  let r = 0; addEventListener('resize', () => { cancelAnimationFrame(r); r = requestAnimationFrame(() => { app.table.resize(); if (app.place === 'hra') app.match?.layout(); else app.table.fly(cam(app.place), 0); layoutSigns(); }); });
-  $('#pokracovat').onclick = () => app.resume();
-  addEventListener('popstate', route); addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#misto').hidden && $('#okno').hidden) home(); });
+  let cv = $('#stul');
+  try { if (/[?&]plocho/.test(location.search)) throw new Error('vyžádáno'); app.table = new Table(cv, { reduced }); app.table.furnish(tall()); } catch (e) { console.warn('Bez 3D:', e.message); const c = cv.cloneNode(); cv.replaceWith(c); cv = c; // plátno, které už jednou dostalo WebGL, obyčejné kreslení odmítne
+    const { Flat } = await import('./flat.js?v=2'); app.table = new Flat(c, { reduced }); document.body.classList.add('plocho'); }
+  pins = new Pins(app.table); signs(); setFuses(app); app.lights(); listen(cv); app.place = null;
+  let r = 0; addEventListener('resize', () => { cancelAnimationFrame(r); r = requestAnimationFrame(() => { const t = app.table, P = app.place; t.resize(); if (!t.flat && tall() !== !!t.plan.N) { t.furnish(tall()); setFuses(app); if (P === 'hra') for (const k of ['desky', 'pero', 'listek']) t.things[k].hide = true; else if (stage?.near) stage.near(true); } if (P === 'hra') { app.match?.layout(); return; } stage?.layout?.(0); t.fly(fly(), 0); if (stage) app.pin(); else { ticket(); pins.draw(); spotSigns(); } }); });
+  $('#pokracovat').onclick = () => act('zpatky');
+  addEventListener('popstate', route); addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage && $('#okno').hidden) { if (!stage.miss?.()) home(); } });
   route(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('nacitam')));
 }
 boot();

@@ -1,7 +1,7 @@
 // Odtajněná partie: krok za krokem, s oběma trezory otevřenými.
-import { Match } from './play.js?v=1';
-import { Game } from './game.js?v=1';
-import { Hud } from './hud.js?v=1';
+import { Match } from './play.js?v=2';
+import { Game } from './game.js?v=2';
+import { Hud } from './hud.js?v=2';
 const $ = (s) => document.querySelector(s);
 
 export class Replay extends Match {

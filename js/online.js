@@ -1,10 +1,10 @@
 // Hra na dálku. Žádný server partii nesoudí: každý prohlížeč drží svoje tajemství a hlásí za ně pravdu.
 // Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, obsah sila, klíč) a po partii se vše odkryje.
 // Spolehlivost: každá strana má číslovanou řadu svých zpráv a v pravidelném tepu říká, kolik jich od druhé má; co chybí, pošle se znovu.
-import { Channel, Matchmaker, newRoomId, clientId, ROOM_RE } from './net.js?v=1';
-import { Game, RULES, near, corners, zone, fits } from './game.js?v=1';
-import { LOAD, name } from './pos.js?v=1';
-import * as store from './store.js?v=1';
+import { Channel, newRoomId, clientId } from './net.js?v=2';
+import { Game, RULES, near, corners, zone, fits } from './game.js?v=2';
+import { LOAD, name } from './pos.js?v=2';
+import * as store from './store.js?v=2';
 
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const seal = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 32);
@@ -89,27 +89,4 @@ export class Wire {
     else if (b.t === 'remiza') { if (g.fuse) { this.tx({ t: 'ne' }); return; } const r = await m.hud.window('<div class="deska"><h2>Remíza?</h2><p>Soupeř navrhuje remízu.</p><div class="rada"><button class="tlac" data-v="1">Souhlasím</button><button class="tlac svetle" data-v="0">Hrát dál</button></div></div>'); if (g.over || m.dead) return; if (r === '1') { this.tx({ t: 'ano' }); g.end('dohoda'); m.stop(); this.wake(); } else this.tx({ t: 'ne' }); }
   }
   wake() { if (this.wait) { const w = this.wait; this.wait = null; w.ok(null); } } // partie skončila, nemá smysl čekat dál
-}
-
-// ---------- papír u telefonu ----------
-export function phone(app) {
-  const a = document.createElement('div'); a.className = 'arch vlevo'; let wire = null, mm = null, side = 'los';
-  const start = (w) => { app.sound.play('telefon'); a.querySelector('.linka').textContent = 'Spojeno. Rozmisťuje se.'; mm?.stop?.(); setTimeout(() => app.play({ mode: 'net', side: w.s.side, link: w, title: 'Na dálku' }), 500); wire = null; };
-  const status = (t, calm) => { const l = a.querySelector('.linka'); if (l) { l.textContent = t; l.classList.toggle('klid', !!calm); } };
-  const make = (s) => { wire?.close(); const w = wire = new Wire(s, { onPeer: () => start(w), onFull: () => status('Tahle linka už je obsazená.', true), onState: (st) => { if (st === 'offline') status('Spojení se nedaří navázat. Zkuste to za chvíli.'); } }); return w; };
-  const home = () => {
-    a.innerHTML = '<h2>Na dálku</h2><p class="uvod">Červená linka spojí dva kryty. Co jste kam ukryli, zůstane do konce partie jen u vás, a potom se ověří, že oba hlásili pravdu.</p><h3>S přítelem</h3><p>Pošlete mu odkaz a počkejte, až zvedne sluchátko.</p><div class="volba" role="group" aria-label="Vaše strana"><button data-s="0">Západ</button><button data-s="1">Východ</button><button data-s="los" aria-pressed="true">Losem</button></div><div class="rada"><button class="tlac cervene" data-a="pozvat">Vytvořit odkaz</button></div><h3>S kýmkoli</h3><p>Ústředna vás spojí s dalším, kdo zrovna hledá.</p><div class="rada"><button class="tlac" data-a="kdokoli">Najít soupeře</button></div>';
-    const sv = store.get('sit'); if (sv) { const b = document.createElement('div'); b.className = 'rada'; b.innerHTML = '<button class="tlac svetle" data-a="zpatky">Vrátit se do rozehrané partie</button>'; a.querySelector('.uvod').after(b); }
-  };
-  a.onclick = (e) => {
-    const s = e.target.closest('[data-s]'), k = e.target.closest('[data-a]')?.dataset.a; if (s) { side = s.dataset.s; for (const b of s.parentNode.children) b.setAttribute('aria-pressed', b === s); return; } if (!k) return; app.sound.play('klik');
-    if (k === 'pozvat') { const room = newRoomId(), url = `${location.origin}${location.pathname}${location.search}#/x/${room}`; make({ room, host: true, side: side === 'los' ? (Math.random() < 0.5 ? 0 : 1) : +side }); a.innerHTML = `<h2>Odkaz</h2><p class="uvod">Pošlete ho příteli. Jakmile ho otevře, partie začne.</p><div class="odkaz"><input readonly aria-label="Odkaz na partii" value="${url}"><button class="tlac cervene" data-a="kopie">Kopírovat</button></div><p class="linka" role="status">Čeká se na druhou stranu.</p><div class="rada"><button class="tlac svetle" data-a="zrusit">Zavěsit</button></div>`; }
-    if (k === 'kopie') { const i = a.querySelector('input'); (navigator.clipboard?.writeText(i.value) || Promise.reject()).catch(() => { i.select(); document.execCommand('copy'); }).finally?.(() => { e.target.textContent = 'Zkopírováno'; }); }
-    if (k === 'kdokoli') { a.innerHTML = '<h2>Ústředna</h2><p class="uvod">Hledá se protějšek. Nechte stránku otevřenou.</p><p class="linka" role="status">Vytáčí se.</p><div class="rada"><button class="tlac svetle" data-a="zrusit">Zavěsit</button></div>'; mm = new Matchmaker({ onMatch: ({ room, color }) => { status('Protějšek nalezen, spojuji.'); make({ room, host: color === 'w', side: color === 'w' ? 0 : null }); }, onStatus: (st) => status(st === 'offline' ? 'Ústředna neodpovídá. Zkuste to za chvíli.' : st === 'online' ? 'Čeká se, až zavolá někdo další.' : 'Vytáčí se.') }); mm.start(); }
-    if (k === 'zrusit') { wire?.close(); wire = null; mm?.stop(); mm = null; home(); } if (k === 'zpatky') resume(store.get('sit'));
-  };
-  const resume = (s) => { a.innerHTML = '<h2>Na dálku</h2><p class="uvod">Vracíte se do rozehrané partie.</p><p class="linka" role="status">Spojuji.</p>'; const w = new Wire(s); app.play({ mode: 'net', side: s.side, link: w, title: 'Na dálku' }); };
-  a.stop = () => { wire?.close(); mm?.stop?.(); };
-  if (app.room && ROOM_RE.test(app.room)) { const room = app.room, sv = store.get('sit'); app.room = null; if (sv && sv.room === room) setTimeout(() => resume(sv)); else { a.innerHTML = '<h2>Volá druhý kryt</h2><p class="uvod">Někdo vás zve k partii.</p><p class="linka" role="status">Zvedám sluchátko.</p><div class="rada"><button class="tlac svetle" data-a="zrusit">Zavěsit</button></div>'; make({ room, host: false }); } } else home();
-  return a;
 }

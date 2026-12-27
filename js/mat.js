@@ -72,3 +72,18 @@ export function project(m, p) {
   const z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
   return [x / w, y / w, z / w, w];
 }
+
+// Rozklad matice bez zkosení na polohu, otočení (kvaternion) a měřítko, a zpátky: tím se věci plynule přenášejí
+export function split(m) {
+  const s = Math.hypot(m[0], m[1], m[2]) || 1, a = (c, r) => m[c * 4 + r] / s, t = a(0, 0) + a(1, 1) + a(2, 2); let q;
+  if (t > 0) { const k = Math.sqrt(t + 1) * 2; q = [(a(1, 2) - a(2, 1)) / k, (a(2, 0) - a(0, 2)) / k, (a(0, 1) - a(1, 0)) / k, k / 4]; }
+  else { const i = a(0, 0) > a(1, 1) ? (a(0, 0) > a(2, 2) ? 0 : 2) : a(1, 1) > a(2, 2) ? 1 : 2, j = (i + 1) % 3, l = (i + 2) % 3, k = Math.sqrt(1 + a(i, i) - a(j, j) - a(l, l)) * 2; q = [0, 0, 0, (a(j, l) - a(l, j)) / k]; q[i] = k / 4; q[j] = (a(i, j) + a(j, i)) / k; q[l] = (a(i, l) + a(l, i)) / k; }
+  return { p: [m[12], m[13], m[14]], q, s };
+}
+export function join(p, [x, y, z, w], s) {
+  return new Float32Array([(1 - 2 * (y * y + z * z)) * s, 2 * (x * y + z * w) * s, 2 * (x * z - y * w) * s, 0, 2 * (x * y - z * w) * s, (1 - 2 * (x * x + z * z)) * s, 2 * (y * z + x * w) * s, 0, 2 * (x * z + y * w) * s, 2 * (y * z - x * w) * s, (1 - 2 * (x * x + y * y)) * s, 0, p[0], p[1], p[2], 1]);
+}
+export function between(A, B, k, arc = 0) { // k = 0 → A, 1 → B; arc = o kolik se cestou nadzvedne
+  let d = A.q.reduce((n, v, i) => n + v * B.q[i], 0); const g = d < 0 ? -1 : 1; d = Math.min(1, Math.abs(d)); const t = Math.acos(d), n = Math.sin(t), a = n < 1e-4 ? 1 - k : Math.sin((1 - k) * t) / n, b = (n < 1e-4 ? k : Math.sin(k * t) / n) * g;
+  const p = mix3(A.p, B.p, k); p[1] += Math.sin(Math.PI * k) * arc; const q = A.q.map((v, i) => v * a + B.q[i] * b), l = Math.hypot(...q); return join(p, q.map((v) => v / l), mix(A.s, B.s, k));
+}

@@ -4,14 +4,18 @@
 
 **Hrát:** https://kuchartobias-source.github.io/studena-valka/
 
-Úplná pravidla jsou v [PRAVIDLA.md](PRAVIDLA.md) a ve hře pod cedulí **Předpisy**.
+Úplná pravidla jsou v [PRAVIDLA.md](PRAVIDLA.md) a ve hře v zelené knize na poličce.
 
 ## Co tu najdete
 
-- **Výcvik:** šest krátkých lekcí přímo na stole.
-- **Hrát:** šest počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení.
-- **Na dálku:** s přítelem přes odkaz, nebo s kýmkoli, kdo zrovna hledá soupeře.
-- **Archiv:** dohrané partie si přehrajete s odkrytými tajemstvími obou stran.
+Místnost nemá nabídku, kliká se rovnou na věci v ní:
+
+- **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Začíná se podpisem rozkazu.
+- **Telefon a rádio:** partie na dálku s přítelem přes odkaz, nebo s kýmkoli, kdo zrovna ladí stejnou stanici.
+- **Nástěnka:** dvanáct krátkých lekcí od toho, o co se hraje a jak chodí figury, až po půlnoc.
+- **Kniha na poličce:** úplný předpis, ve kterém se listuje.
+- **Kartotéka:** dohrané partie si přehrajete s odkrytými tajemstvími obou stran.
+- **Pojistky:** zvuky, hudba a další nastavení.
 
 ## Jak funguje hra na dálku
 
