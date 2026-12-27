@@ -1,6 +1,6 @@
 # Studená válka
 
-Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, věže raketová sila a každý má na své polovině ukrytý důl, rafinerii a výzkumné středisko. Celá partie se točí kolem jediné otázky: je soupeřovo silo ostré, nebo je v něm maketa?
+Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, věže raketová sila a každý má na své polovině ukrytý důl, rafinerii a výzkumné středisko. Silo musí nejdřív dostat soupeřova krále na dosah. Pak má soupeř tři tahy, aby rozhodl jedinou otázku: je soupeřovo silo ostré, nebo je v něm maketa?
 
 **Hrát:** https://kuchartobias-source.github.io/studena-valka/
 
@@ -12,10 +12,11 @@ Místnost nemá nabídku, kliká se rovnou na věci v ní:
 
 - **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Začíná se podpisem rozkazu.
 - **Telefon a rádio:** partie na dálku s přítelem přes odkaz, nebo s kýmkoli, kdo zrovna ladí stejnou stanici.
-- **Nástěnka:** dvanáct krátkých lekcí od toho, o co se hraje a jak chodí figury, až po půlnoc.
+- **Nástěnka:** dvanáct krátkých lekcí od toho, o co se hraje a jak chodí figury, až po klíče o půlnoci.
 - **Kniha na poličce:** úplný předpis, ve kterém se listuje.
 - **Kartotéka:** dohrané partie si přehrajete s odkrytými tajemstvími obou stran.
-- **Pojistky:** zvuky, hudba a další nastavení.
+- **Jističe:** zvuky, hudba, světla a další nastavení.
+- **Hodiny:** dají se nařídit.
 
 ## Jak funguje hra na dálku
 

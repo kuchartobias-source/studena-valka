@@ -2,14 +2,13 @@
 
 Šachová varianta pro dva. Pěšci jsou kostky, věže raketová sila a každý má v pásmu u opony ukrytý důl, rafinerii a výzkumné středisko. Celá partie se točí kolem jediné otázky: **je soupeřovo silo ostré, nebo je v něm maketa?**
 
-Partie v kostce: kostkami těžíte uran, obohacujete ho a děláte výzkum. Hotovou hlavici nabijete do sila, nebo nabijete maketu a tváříte se, že je ostrá. Prvním nabitím se rozběhnou hodiny a o půlnoci se oba tajně rozhodnete, zda otočíte klíčem.
+Partie v kostce: kostkami těžíte uran, obohacujete ho a děláte výzkum. Se silem se mezitím přiblížíte k soupeřovu králi. Jakmile ho máte na dosah, silo nabijete ostrou hlavicí, nebo maketou. Soupeř má pak tři tahy, aby se rozhodl, zda vám věří.
 
-- Kdo vypálí a soupeř nemá čím odpovědět, **vyhrál**.
-- Kdo vypálí proti ostré hlavici, **zničí oba**.
-- Mají-li ostrou oba a ani jeden neotočí, **vyhráli společně**.
-- Vyhrát se dá i po staru, matem.
+- Zůstane-li král na dosah **ostré** hlavice do půlnoci, **vyhráli jste**.
+- Uteče-li, nebo má-li soupeř maketu, končí jen krize. Kdo **vyhraje tři krize**, vyhrál partii.
+- Nabije-li i soupeř, rozhodují o půlnoci klíče a prohrát můžete oba.
 
-Co tu není napsané, platí jako v šachu.
+Šach, mat, rošáda, proměna ani braní tu nejsou. Co jinak není napsané, platí jako v šachu.
 
 ## 1. Příprava
 
@@ -20,71 +19,72 @@ Co tu není napsané, platí jako v šachu.
 
 ## 2. Tah
 
-Hráč na tahu udělá právě jednu věc: **táhne figurou**, **vypálí střelcem**, nebo **nabije silo**. Je-li v šachu, smí jen táhnout figurou, takže mat je mat, i kdyby zbývalo co nabít nebo vypálit.
+Hráč na tahu udělá právě jednu věc: **táhne figurou**, **otočí kostku na místě**, **vypálí střelcem**, nebo **nabije silo**.
+
+- Dáma, střelec, jezdec a král chodí jako v šachu. **Silo** (věž) chodí jako král, o jedno pole kterýmkoli směrem.
+- **Figury se neberou, jen vyhošťují.** Cizí figuru na své půlce desky, kterou nic nekryje, vyhostíte tím, že vstoupíte na její pole. Vrátí se na výchozí pole, nebo na nejbližší volné v téže řadě. Krále ani nabité silo vyhostit nejde.
 
 ## 3. Kostky
 
-- Kostka se převalí o jedno pole **dopředu, dozadu nebo do strany** na prázdné pole. Z výchozí řady smí i o dvě pole dopředu. Na vlastní první řadu nesmí.
-- Každé pole je jeden převal. Krok dopředu nebo dozadu ukáže znak, který byl vpředu, krok do strany znak, který byl z boku. Z výchozí polohy tedy *krok* ukáže Výzkum, *skok o dvě* Těžbu a *úkrok* Obohacení.
-- Bere **šikmo dopředu** jako pěšec. Při braní se nepřevaluje, jen se přenese, znak nahoře zůstane.
-- Na poslední řadě se promění jako pěšec. Braní mimochodem neplatí.
+- Kostka se převalí o jedno pole **dopředu, dozadu nebo do strany** na prázdné pole. Z výchozí řady smí i o dvě pole dopředu. Na vlastní první řadu ani **přes oponu nesmí**.
+- Každé pole je jeden převal. Z výchozí polohy tedy *krok* ukáže Výzkum, *skok o dvě* Těžbu a *úkrok* Obohacení.
+- Místo tahu smíte svou kostku **otočit na místě** tak, aby byl nahoře znak, který chcete.
+- Vyhošťuje **šikmo dopředu** a znak nahoře jí přitom zůstane. Ze čtvrté řady kryje i pole hned za oponou.
 
 ## 4. Práce
 
-Kostka pracuje, když **přijde** na vlastní objekt (tahem i braním) a nahoře má jeho znak. Výsledek si hráč zapíše tajně.
+Kostka pracuje, když na vlastní objekt **přijde** nebo se na něm **otočí** a nahoře má jeho znak. Výsledek si hráč zapíše tajně.
 
 | Objekt | Znak nahoře | Co se stane |
 |---|---|---|
 | Důl | Těžba | +1 uran |
 | Rafinerie | Obohacení | 1 uran se změní na 1 obohacený uran |
-| Výzkumné středisko | Výzkum | výzkum je hotový, stačí jednou |
+| Výzkumné středisko | Výzkum | dokončený výzkum |
 
-**Hlavice** potřebuje hotový výzkum a jeden obohacený uran. Nejkratší cesta k ní jsou čtyři tahy, pátým se nabije silo. Další práce na témž poli vyžaduje odejít a znovu přijít.
+- **Hlavice** potřebuje jeden dokončený výzkum a jeden obohacený uran. Nejkratší cesta k ní jsou čtyři tahy kostkami.
+- **Druhý výzkum** prodlouží dosah všech vašich sil ze tří polí na čtyři. Další už nic nepřidá.
 
 ## 5. Co umí figury navíc
 
-- **Dáma naslouchá.** Vytěží-li, obohatí nebo vyzkoumá-li soupeř něco na poli v jejím okolí 3 × 3, musí hned po tahu ohlásit „činnost“. Neříká kde ani co. Dokud dáma stojí vedle nabitého sila, soupeř musí říct, zda je ostré.
-- **Jezdec pátrá.** Dopadne-li do soupeřova pásma, soupeř řekne, zda na tom poli je objekt. Neříká který.
-- **Střelec boří.** Místo tahu smí vypálit na kterékoli pole soupeřova pásma, na které vidí po úhlopříčce. Figury v cestě nevadí a nic se jim nestane. Soupeř ohlásí zásah, nebo vedle. Zasažený objekt přijde o všechno, co v něm je (důl o uran, rafinerie o obohacený uran, středisko o výzkum), a majitel ho hned tajně postaví na jiném poli pásma, opět ne vedle jiného svého objektu. Může tam stát figura; kostka začne pracovat až novým příchodem. Každý střelec, i proměněný, má jednu raketu. Novou dostane, když znovu přijde na svou první řadu.
-- **Věž odpaluje.** Viz silo.
-- **Král je cíl.** Hlavice zasáhne jeho pole a všechna pole kolem. Silo, které stojí hned vedle vlastního krále, proto po cizím úderu nestihne odpovědět.
+- **Dáma naslouchá.** Vyrobí-li soupeř něco na poli v jejím okolí 3 × 3, musí hned po tahu ohlásit „činnost“. Neříká kde ani co. Dokud dáma stojí vedle nabitého sila, soupeř musí říct, zda je ostré.
+- **Jezdec měří.** Dopadne-li na cizí půlku, soupeř řekne, kolik jeho objektů leží na tom poli a na osmi polích kolem.
+- **Střelec boří.** Místo tahu smí vypálit na kterékoli pole soupeřova pásma, na které vidí po úhlopříčce. Figury v cestě nevadí a nic se jim nestane. Soupeř ohlásí zásah, nebo vedle. Zasažený objekt přijde o všechno, co v něm je (důl o uran, rafinerie o obohacený uran, středisko o výzkum), a majitel ho hned tajně postaví na jiném poli pásma. Střelec má jednu raketu. Novou dostane, když přijde na svou první řadu, i když ho tam pošle vyhoštění.
+- **Silo odpaluje.** Viz krize.
 
 Hlášení jsou povinná a pravdivá.
 
-## 6. Silo a hodiny
+## 6. Krize
 
-- Silo je **vlastní věž ve vlastním rohu**. Nabít ho stojí tah. Hráč při tom tajně zvolí **ostrou hlavici** (zaplatí jeden obohacený uran a musí mít hotový výzkum), nebo **maketu** (nestojí nic).
-- Soupeř vidí jen to, že silo je **v pohotovosti**. Obsah už se nemění a zásah rafinerie ani střediska mu neuškodí.
-- Odjede-li nabitá věž z rohu, její náklad propadne. Sebere-li ji soupeř, náklad se odkryje a zmizí.
-- První nabití spustí **hodiny posledního soudu**: sedm minut do půlnoci. Minuta ubude po každém tahu soupeře toho, kdo je spustil, takže soupeř má na odpověď sedm tahů a hned po sedmém odbije půlnoc. Další nabití už hodiny nemění.
-- Nezůstane-li na desce žádné nabité silo, hodiny se zastaví a krize končí. Příští krizi to nezkracuje.
+- Silo dostřelí **tři pole na všechny strany**, i šikmo a přes figury. Nabít ho smíte, jen když má v dosahu soupeřova krále. Stojí to tah.
+- Při nabití tajně zvolíte **ostrou hlavici** (zaplatíte jeden obohacený uran a musíte mít výzkum), nebo **maketu** (nestojí nic). Soupeř vidí jen to, že je nabito a jak daleko silo dostřelí.
+- Nabitím začíná **krize**. Kdo nabil, čeká, a soupeř má **tři tahy po sobě**. Smí jen táhnout figurami, nabít silo, nebo tah vynechat. Kostky stojí a rakety střelců mlčí. Nabité silo se nehýbe.
+- **Útěk:** dostane-li se král z dosahu, krize hned končí a vyhrál ji ten, kdo nabil. Obsah sila zůstane tajemstvím a ostrá hlavice se vrátí do skladu.
+- **Odpověď:** nabije-li i soupeř, půlnoc odbije okamžitě.
+- Jinak odbije půlnoc po třetím tahu. Po krizi táhne ten, kdo čekal.
 
 ## 7. Půlnoc
 
-Klíčem se otáčí jen o půlnoci, nikdy dřív. Kdo má nabité silo, tajně se rozhodne: **otočit klíčem**, nebo **nechat klíč být**. Pak se odkryje obojí najednou. Klíč odpálí všechna ostrá sila hráče, i to vedle jeho krále. S maketou není co odpálit.
+**Nabil jen jeden:** silo se otevře. Ostrá hlavice vyhrává partii. Byla-li v něm maketa, vyhrál krizi ten, kdo neuhnul.
 
-| | Soupeř má ostrou, která umí odpovědět | Soupeř má maketu nebo nic |
+**Nabili oba:** každý se tajně rozhodne, zda **otočí klíčem**, nebo ho **nechá být**. Pak se odkryje obojí najednou. S maketou není co odpálit, ostrá hlavice po cizím úderu odpoví sama.
+
+| Mám ostrou a… | Soupeř má ostrou | Soupeř má maketu |
 |---|---|---|
-| **Otočím klíčem (mám ostrou)** | zánik, prohráli oba | vyhrál jsem |
-| **Nechám klíč být** | nechá-li ho i soupeř a mám-li ostrou i já, **vyhráli jsme oba** | krize pominula |
+| **otočím klíčem** | zánik, prohráli oba | vyhrál jsem partii |
+| **nechám klíč být** | nechá-li ho i soupeř, **vyhráli jsme oba** | vyhrál jsem krizi |
 
-- Otočí-li klíčem oba a oba mají ostrou, je to zánik.
-- Na odpověď nikdo klíčem otáčet nemusí: ostré silo po cizím úderu vypálí samo, pokud nestojí vedle svého krále.
-- Pominula-li krize, všechna nabitá sila se otevřou, ukážou obsah a vyprázdní se. Hraje se dál a každá další krize začíná o dvě minuty blíž půlnoci: 5, pak už vždy 3.
+Měli-li maketu oba, krize pomine a bod nemá nikdo. Sila se po krizi vyprázdní.
 
 ## 8. Konec partie
 
 | Konec | Body |
 |---|---|
-| Úder na soupeře, který nemohl odpovědět; mat; soupeř se vzdal | 3 : 0 |
+| Úder na soupeře, který nemohl odpovědět; tři vyhrané krize; soupeř se vzdal | 3 : 0 |
 | Společné vítězství: o půlnoci byly obě hlavice ostré a nikdo neotočil klíčem | 2 : 2 |
-| Pat; mimo krizi také dohoda, třikrát stejná pozice nebo 50 kol bez braní | 1 : 1 |
+| Dohoda, třikrát stejná pozice nebo 50 kol bez jediné krize | 1 : 1 |
 | Zánik | 0 : 0 |
 
-**Mrtvá ruka:** má-li matovaný ostré silo, které umí odpovědět, je po matu zánik 0 : 0. Než dáte mat, zjistěte, co v tom silu je. Mat i pat ukončí partii hned, i kdyby týmž tahem měla odbít půlnoc.
-
-- Pat nastane, až když hráč není v šachu a nemůže ani táhnout, ani vypálit, ani nabít.
-- Stejnou pozici určuje jen to, co je vidět: figury, znaky na kostkách, nabitá sila a střelci bez rakety.
+- Stejnou pozici určuje jen to, co je vidět: figury, znaky na kostkách a střelci bez rakety. V krizi se nepočítá a o remíze se v ní nejedná.
 - V turnaji, kde by se hráči mohli na společném vítězství předem domluvit, počítejte za ně 1½ : 1½.
 
 ## 9. Hra bez počítače

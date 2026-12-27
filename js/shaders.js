@@ -16,6 +16,7 @@ uniform vec4 uA[64];            // barva (lineárně) + drsnost
 uniform vec4 uB[64];            // kov, lak, svit, –
 uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx; uniform vec3 uLo, uHi;
 uniform float uGlow, uAlpha, uLit, uDim, uTime, uFlash, uExpo;
+uniform vec4 uHz; // ústí lampy a jeho poloměr; 0 = lampa není vidět
 uniform sampler2DArray uFaces; uniform sampler2D uBoard, uBoardN, uAO, uMarks; uniform sampler2DShadow uShadow;
 uniform int uFaceMap[6];
 out vec4 oC;
@@ -84,7 +85,7 @@ void main() {
   float ro = A.a, me = B.x, coat = B.y, ao = vAo; vec4 mk = vec4(0.);
   vec3 V = normalize(uEye - vP);
 #ifdef ROOM
-  if (m == 38) { emi = vec3(.86, 1., .93) * 1.4 * uTube * mix(vec3(1.), vec3(1.2, .06, .03), uRed); } else if (m == 39) emi = uLampCol * 2.2;
+  if (m == 38) { emi = vec3(.86, 1., .93) * 1.4 * uTube * mix(vec3(1.), vec3(1.2, .06, .03), uRed); } else if (m == 39) emi = uLit > .5 ? vec3(2.1, 1.7, 1.15) : uLampCol * 2.2; // kontrolky svítí i bez lustru
 #else
   if (m == 0) col = uBody; else if (m == 1) col = uAccent; else if (m == 21) col = uAccent;
   else if (m == 4) { emi = uSignal * uLit; col = mix(uSignal * .16, uSignal * .5, uLit); }
@@ -102,7 +103,7 @@ void main() {
       float pulse = .82 + .18 * sin(uTime * 5.);
       #define INK(C, W) { float w_ = clamp((W) * s, 0., 1.); mk = vec4(mk.rgb * (1. - w_) + (C) * w_, mk.a + (1. - mk.a) * w_); }
       if ((f & 8) != 0) INK(vec3(.62, .40, .08), (cov(box(u, vec2(.97))) - cov(box(u, vec2(.87)))) * .75 + .12)
-      if ((f & 32) != 0) INK(vec3(.02, .22, .52), cov(abs(fract((u.x + u.y) * 4.) - .5) - .14) * .5 + .16)
+      if ((f & 32) != 0) INK(mix(vec3(.02, .22, .52), vec3(.72, .05, .02), step(.2, uRed)), cov(abs(fract((u.x + u.y) * 4.) - .5) - .14) * .5 + .16)
       if ((f & 16) != 0) INK(vec3(.85, .035, .015), (cov(abs(fract((u.x - u.y) * 3.) - .5) - .22) * .6 + .18) * pulse)
       if ((f & 128) != 0) INK(vec3(.95, .03, .015), (.35 + .5 * smoothstep(1.3, .2, length(u))) * pulse)
       if ((f & 1) != 0) INK(vec3(1.1, .52, .05), (cov(box(u, vec2(.96))) - cov(box(u, vec2(.82)))) * step(.42, min(abs(u.x), abs(u.y))) + .26 * cov(box(u, vec2(.96))))
@@ -181,6 +182,11 @@ void main() {
   c += emi * 3.;
   c += uGlowCol * uGlow * (.16 + .9 * pow(1. - nv, 2.5));
   c += vec3(1., .8, .55) * uFlash * (dif * 2.5 + .1);
+  if (uHz.w > 0.) { // kužel světla pod lampou: prach ve vzduchu podél pohledu
+    vec3 d = vP - uEye; float len = length(d); d /= len; vec2 e = uEye.xz - uHz.xz; float t0 = clamp(-dot(e, d.xz) / max(dot(d.xz, d.xz), .001), 0., len), s = 0.;
+    for (int i = 0; i < 14; i++) { float t = t0 + (float(i) - 6.5) * .95; if (t < 0. || t > len) continue; vec3 q = uEye + d * t; float h = uHz.y - q.y; if (h < 0. || h > 11.) continue; float R = uHz.w * .96 + h * .5; s += smoothstep(R, R * .35, length(q.xz - uHz.xz)) * exp(-h * .2); }
+    c += uLampCol * s * (uHz.w < 1.5 ? .012 : .034);
+  }
   c *= uExpo;
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));

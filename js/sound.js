@@ -1,5 +1,5 @@
 // Zvuk krytu, celý syntetizovaný: žádné nahrávky. Vypnutý, když je sv-zvuk 'off'.
-import { Music } from './hudba.js?v=3';
+import { Music } from './hudba.js?v=4';
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'false'); } catch { this.air = false; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'true'); } catch { this.music = true; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
@@ -35,7 +35,9 @@ export class Sound {
       suplik() { S.hiss(t, 0.5, { f: 320, to: 620, a: 0.2, at: 0.1, q: 1.2 }); S.tone(96, t + 0.46, 0.14, { a: 0.32, to: 60 }); S.hiss(t + 0.46, 0.05, { f: 1900, a: 0.16 }); },
       skartace() { for (let i = 0; i < 9; i++) S.hiss(t + i * 0.045, 0.05, { f: 1900 + Math.random() * 1600, a: 0.14, q: 0.8 }); },
       pojistka() { for (let i = 0; i < 4; i++) S.hiss(t + i * 0.085, 0.05, { f: 2300 - i * 120, a: 0.09, q: 3 }); S.tone(180, t + 0.4, 0.06, { a: 0.24, to: 110 }); S.hiss(t + 0.4, 0.03, { f: 3000, a: 0.18 }); },
-      dvere() { for (const [d, k] of [[0.2, 1], [0.8, 0.6]]) { S.hiss(t + d - 0.17, 0.2, { f: 420, to: 760, a: 0.12 * k, at: 0.08, q: 5 }); S.tone(330, t + d - 0.17, 0.2, { type: 'sawtooth', a: 0.02 * k, to: 410, at: 0.05 }); S.tone(66, t + d + 0.02, 0.5, { a: 0.55 * k, to: 38 }); S.hiss(t + d + 0.02, 0.08, { f: 900, a: 0.36 * k }); S.tone(207, t + d + 0.02, 0.9, { type: 'triangle', a: 0.06 * k, to: 196 }); } },
+      dvere() { for (const [d, k] of [[0.2, 1], [0.8, 0.6]]) S.tone(66, t + d, 0.6, { a: 0.62 * k, to: 38 }); }, // jen hluboký úder do pancíře
+      jistic() { S.hiss(t, 0.02, { f: 2600, a: 0.3, q: 2 }); S.tone(240, t + 0.004, 0.05, { type: 'square', a: 0.08, to: 120 }); S.tone(120, t + 0.01, 0.09, { a: 0.3, to: 70 }); },
+      dvirka() { S.hiss(t, 0.32, { f: 700, to: 1100, a: 0.06, at: 0.1, q: 6 }); S.tone(150, t + 0.36, 0.12, { a: 0.26, to: 90 }); S.hiss(t + 0.36, 0.04, { f: 1500, a: 0.16 }); },
       krok() { S.hiss(t, 0.5, { f: 260, to: 520, a: 0.05, at: 0.15 }); },
       vyber() { S.tone(620, t, 0.05, { type: 'triangle', a: 0.07 }); S.hiss(t, 0.02, { f: 3400, a: 0.06 }); },
       kostka() { for (const d of [0, 0.3]) { S.hiss(t + d, 0.05, { f: 900, a: d ? 0.3 : 0.1 }); S.tone(d ? 210 : 260, t + d, 0.09, { a: d ? 0.26 : 0.08, to: 120 }); } },
