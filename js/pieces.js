@@ -1,6 +1,6 @@
 // Figury a stůl jako trojrozměrná tělesa. Jednotka = strana pole; figura stojí na výšce 0, výška nahoru.
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=5';
-import { chain, cross, norm } from './mat.js?v=5';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=6';
+import { chain, cross, norm } from './mat.js?v=6';
 
 // Materiály (čísla se posílají do shaderu)
 export const M = { BODY: 0, ACCENT: 1, STEEL: 2, DARK: 3, LAMP: 4, WHITE: 5, RED: 6, CONCRETE: 7, BRASS: 8, INNER: 9, FACE: 10, /* 10–15 strany kostky */

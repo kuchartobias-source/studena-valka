@@ -1,9 +1,9 @@
 // Předpis ŠCH–1: kniha, která přiletí z poličky, otevře se a listuje se v ní opravdovými listy.
 // Text je z PRAVIDLA.md, stránky se zalomí podle velikosti knihy; psací stroj je předpis, pero jsou poznámky předchozí služby.
-import { ICONS } from './icons.js?v=5';
-import { cover } from './signs.js?v=5';
-import { line, path } from './ink.js?v=5';
-import { mul, trans } from './mat.js?v=5';
+import { ICONS } from './icons.js?v=6';
+import { cover } from './signs.js?v=6';
+import { line, path } from './ink.js?v=6';
+import { mul, trans } from './mat.js?v=6';
 
 // ---------- obrázky ----------
 const paths = (n) => ICONS[n].map((d) => `<path d="${d}"/>`).join('');
@@ -38,7 +38,7 @@ function md(src) {
   return out.join('');
 }
 let book = null;
-const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=5')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
+const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=6')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
 
 // ---------- poznámky perem: jen to, co z předpisu plyne ----------
 const NOTE = { 0: 'Tak hlavně neuhnout dřív, než vím, co má on!', 1: 'rohem ano, hranou NE', 2: 'silo chodí jako král, ne jako věž!!', 3: 'krok = Výzkum, skok = Těžba, úkrok = Obohacení. Naučit nazpaměť!', 4: 'míň než čtyři tahy kostkami = maketa', 5: 'dáma vedle sila vidí dovnitř → hlídat si ji', 6: 'mít kam utéct! král v rohu je mrtvý král', 7: 'mám maketu → tvářit se klidně', 8: 'dvě krize už jsem prohrál…', 9: 'propiska zase zmizela' };

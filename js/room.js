@@ -1,11 +1,11 @@
 // Místnost krytu: stěny, světla, nábytek a věci, které něco dělají. Stejné jednotky jako stůl (1 = pole šachovnice).
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=5';
-import { chain, cross, norm } from './mat.js?v=5';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=6';
+import { chain, cross, norm, sub } from './mat.js?v=6';
 
-export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30 };
+export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30, ROCK: 31, GRAVEL: 23 };
 export const RMATS = { // barva, drsnost, kov, lak
   32: ['#64856d', 0.4, 0, 0], 33: ['#d9d2b6', 0.8, 0, 0], 34: ['#b2ae9e', 0.95, 0, 0], 35: ['#8f9788', 0.4, 0, 0], 36: ['#56625a', 0.4, 0, 0], 37: ['#ffffff', 0.5, 0, 0], 38: ['#8b908b', 0.4, 0, 0.3], 39: ['#8f8c84', 0.4, 0, 0.3], // zhasnutá zářivka i žárovka jsou šedé, rozsvícené svítí samy
-  24: ['#9a7a48', 0.95, 0, 0], 25: ['#3c2016', 0.2, 0, 1], 26: ['#d2ab5e', 0.34, 0.14, 0.5], 30: ['#ece2c4', 0.36, 0, 0.5], 27: ['#0b0d0b', 0.95, 0, 0], 28: ['#1d3a24', 0.12, 0, 1], 29: ['#5c6f62', 0.42, 0.1, 0.5],
+  31: ['#7f7c75', 0.92, 0, 0], 23: ['#6f6b64', 0.95, 0, 0], 24: ['#9a7a48', 0.95, 0, 0], 25: ['#3c2016', 0.2, 0, 1], 26: ['#d2ab5e', 0.34, 0.14, 0.5], 30: ['#ece2c4', 0.36, 0, 0.5], 27: ['#0b0d0b', 0.95, 0, 0], 28: ['#1d3a24', 0.12, 0, 1], 29: ['#5c6f62', 0.42, 0.1, 0.5],
   40: ['#a8321f', 0.38, 0, 0.5], 41: ['#7d958e', 0.46, 0, 0.35], 42: ['#4b514d', 0.5, 0.3, 0], 43: ['#7c5a37', 0.55, 0, 0.3], 44: ['#e8e4d4', 0.25, 0, 0.8], 45: ['#191816', 0.25, 0, 0.9], 46: ['#c0924a', 0.36, 0.4, 0.2], 47: ['#587563', 0.44, 0, 0.5],
   48: ['#b3241a', 0.22, 0, 1], 49: ['#f6eaca', 0.92, 0, 0], 50: ['#d3c9a6', 0.4, 0, 0.5], 51: ['#98a196', 0.5, 0.1, 0.2], 52: ['#7a8058', 0.6, 0, 0.1], 53: ['#aab1ab', 0.36, 0.35, 0.3], 54: ['#1b1d1b', 0.85, 0, 0],
   55: ['#b0814c', 0.96, 0, 0], 56: ['#7d4c24', 0.5, 0, 0.25], 57: ['#d8b777', 0.9, 0, 0], 58: ['#ffffff', 0.3, 0, 0.3], 59: ['#2c5a8a', 0.34, 0, 0.6], 60: ['#f3e3ae', 0.92, 0, 0], 61: ['#dbe5e1', 0.92, 0, 0], 62: ['#5d8a89', 0.5, 0, 0.35], 63: ['#c9a262', 0.9, 0, 0],
@@ -53,14 +53,35 @@ export const RADIO = { w: 6.4, h: 6, dial: { x: 0, y: 1.36, w: 5.1, h: 2.386 }, 
 export const BREAKERS = { w: 5.8, h: 4.2, at: [0, 1, 2, 3, 4, 5].map((i) => [(i - 2.5) * 0.93, 0.5]) };
 export function plan(N) {
   return N
-    ? { N, lo: [-10.4, -7, -17], hi: [10.4, 14, 23.5], tube: 5.4, desk: at(0.35, 4.2, -15.3), deskW: 6.9, rs: 0.5, ps: 0.55, cab: { x: -6.78, y: 0.2, z: -15.66, k: 0.74, go: 6.3 }, tunnel: [2.6, 1.7], board: [-6.78, 7.95], book: [3.0, 3.02, 0.7], door: [7, 0.74], clock: [0, 10.25, 0.72], fuse: at(6.95, 7.55, -16.5), title: [0, 0, 10.6], num: [0, 2.8, 6.6, 11], open: 5 }
-    : { N, lo: [-19, -7, -17], hi: [19, 14, 22], tube: 8.5, desk: at(-16.6, 0, -2.7, Math.PI / 2), deskW: 9.2, rs: 0.62, ps: 0.66, cab: { x: -13.35, y: 0, z: -15.2, k: 1, go: 8.7 }, tunnel: [3.6, 2.6], board: [-13.35, 7.25], book: [5.9, 2.0, 1], door: [13.4, 1], clock: [0, 7.1, 1], fuse: at(18.5, 2.3, -5.6, -Math.PI / 2), title: [0.35, -0.75, 16.6], num: [0, 2.6, 12, 12], open: 5 };
+    ? { N, lo: [-10.4, -7, -17], hi: [10.4, 14, 23.5], tube: 5.4, desk: at(0.35, 4.2, -15.3), deskW: 6.9, rs: 0.5, ps: 0.55, cab: { x: -6.78, y: 0.2, z: -15.66, k: 0.74, go: 6.3 }, tunnel: [2.3, 1.25, 3.3, 2.35], board: [-6.78, 7.95], book: [3.0, 3.02, 0.7], door: [7, 0.74], clock: [0, 10.25, 0.72], fuse: at(6.95, 7.55, -16.5), title: [0, 0, 10.6], num: [0.1, 4.7, 6.1], open: 5 }
+    : { N, lo: [-19, -7, -17], hi: [19, 14, 22], tube: 8.5, desk: at(-16.6, 0, -2.7, Math.PI / 2), deskW: 9.2, rs: 0.62, ps: 0.66, cab: { x: -13.35, y: 0, z: -15.2, k: 1, go: 8.7 }, tunnel: [3.15, 2.0, 4.45, 3.25], board: [-13.35, 7.25], book: [5.9, 2.0, 1], door: [13.4, 1], clock: [0, 7.1, 1], fuse: at(18.5, 2.3, -5.6, -Math.PI / 2), title: [0.35, -0.75, 16.6], num: [0.3, 4.1, 9.4], open: 5 };
 } // rs, ps = zmenšení rádia a telefonu, aby odpovídaly dveřím (ty mají dva metry); go = o kolik odjede skříň; num = kde a jak velké je číslo na zadní stěně
 export const CAB = { cols: 3, dx: 3.25, at: (i) => [((i >> 2) - 1) * 3.25, 2.1 - (i & 3) * 2.5, 1.7] }; // zásuvky číslované po sloupcích, souřadnice uvnitř skříně
 
+// ---- vylámaná štola: klenba po krátkých záběrech, hrubé plošky, uprostřed pěšina, po stranách násyp a kamení ----
+const hash = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+function facet(g, a, b, c, to, m, ao = 1) { let n = cross(sub(b, a), sub(c, a)); if (Math.hypot(...n) < 1e-7) return; n = norm(n); const d = to && sub(to, a); if (to && n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) { n = n.map((v) => -v); [b, c] = [c, b]; } const i = g.vert(a, n, [0, 0], m, ao); g.vert(b, n, [0, 0], m, ao); g.vert(c, n, [0, 0], m, ao); g.tri(i, i + 1, i + 2); }
+const face4 = (g, a, b, c, d, to, m, ao) => { facet(g, a, b, c, to, m, ao); facet(g, a, c, d, to, m, ao); };
+function cave(wall, P) { // do zdi přibude vylámaný okraj otvoru, vrací samotnou štolu
+  const [w, top, W2, T2] = P.tunnel, cx = P.cab.x, y0 = P.lo[1], z0 = P.lo[2], H = top - y0, k = P.cab.k, n = 58, g = new Mesh();
+  const raw = Array.from({ length: 401 }, (_, i) => { const t = Math.PI * (1 - i / 400), c = Math.cos(t), s = Math.max(0, Math.sin(t)); return [Math.sign(c) * Math.abs(c) ** 0.62 * w, s ** 0.62 * H]; }), len = [0]; for (let i = 1; i <= 400; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const L = Array.from({ length: n + 1 }, (_, i) => { const q = len[400] * i / n; let a = 1; while (a < 400 && len[a] < q) a++; const u = (q - len[a - 1]) / (len[a] - len[a - 1]), p = [0, 1].map((r) => raw[a - 1][r] + (raw[a][r] - raw[a - 1][r]) * u), d = norm([p[0] / (w * w), Math.max(0, p[1] / H - 0.45) / H, 0]); return [...p, d[0], d[1]]; }); // obrys klenby po stejných kouscích
+  const arch = (i, d, z) => { const p = L[i]; return [cx + p[0] + p[2] * d, i % n ? y0 + p[1] + p[3] * d : y0 - 0.02, z]; };
+  const rock = (i, z) => { const p = L[i], b = Math.round((z0 - z) / 2.1), y = p[1] + Math.sin(z * 0.5 + b) * 0.3 + p[0] * 0.12, l = Math.floor(y / (0.62 * k) + hash(b, 3)), e = p[0] < 0 ? 1 : 2; return ((hash(l, b, e) - 0.5) * 0.85 + (hash(l >> 1, b >> 1, e + 4) - 0.5) * 0.5 + (hash(i, Math.round(z * 9), 3) - 0.5) * 0.3 - 0.1 * ((z0 - z) / 2.1 - b)) * k; }; // skála se láme po vodorovných vrstvách a po záběrech
+  const E = [], F = [], O = [], h = T2 - y0, q = Math.round(n * h / (2 * h + 2 * W2)); for (let i = 0; i <= n; i++) { E.push(arch(i, rock(i, z0 - 0.3) * 0.8, z0 - 0.3 - hash(i, 5) * 0.2)); F.push(arch(i, (0.44 + (hash(i >> 1, 2) - 0.3) * 0.5 + (hash(i, 14) - 0.5) * 0.22) * k, z0)); O.push(i <= q ? [cx - W2, y0 + h * i / q, z0] : i >= n - q ? [cx + W2, y0 + h * (n - i) / q, z0] : [cx - W2 + 2 * W2 * (i - q) / (n - 2 * q), T2, z0]); }
+  for (let i = 0; i < n; i++) { face4(wall, F[i], F[i + 1], O[i + 1], O[i], null, RM.WALL); face4(g, E[i], E[i + 1], F[i + 1], F[i], null, RM.ROCK, 0.9); }
+  let A = E, z = z0 - 0.4; const Z = [z0]; for (let j = 1; z > z0 - 34; j++) { z -= (0.26 + hash(j, 9) * 0.26) * (1 + j * 0.022); Z.push(z); const zz = z, B = E.map((_, i) => arch(i, rock(i, zz), zz + (hash(i, j, 6) - 0.5) * 0.22));
+    for (let i = 0; i < n; i++) { const ao = 0.62 + 0.38 * Math.min(1, Math.max(0, 0.6 - rock(i, zz) / k)); hash(i, j, 7) < 0.5 ? face4(g, A[i], B[i], B[i + 1], A[i + 1], null, RM.ROCK, ao) : face4(g, A[i + 1], A[i], B[i], B[i + 1], null, RM.ROCK, ao); } A = B; }
+  const X = [-1.12, -0.86, -0.66, -0.5, -0.43, -0.2, 0, 0.2, 0.43, 0.5, 0.66, 0.86, 1.12], Y = [1.15, 0.86, 0.72, 0.62, 0.06, 0.02, 0, 0.02, 0.06, 0.62, 0.72, 0.86, 1.15], row = (j) => X.map((v, i) => { const side = Math.abs(i - 6) > 2; return [cx + v * w + (side ? (hash(i, j, 11) - 0.5) * 0.24 * k : 0), y0 + 0.02 + (Y[i] * Math.min(1, j / 3.5) + (hash(i, j, 12) - 0.5) * (side ? 0.3 * Math.min(1, j / 2) : 0.07)) * k, Z[j]]; }); // pěšina a násypy
+  for (let j = 0, a = row(0); j + 1 < Z.length; j++) { const b = row(j + 1); for (let i = 0; i + 1 < X.length; i++) face4(g, a[i], a[i + 1], b[i + 1], b[i], null, i > 3 && i < 8 ? RM.GRAVEL : RM.ROCK, 0.8 + 0.2 * hash(i, j, 13)); a = b; }
+  for (let s = 0; s < 230; s++) { const path = s % 5 === 0, d = 0.7 + 24 * hash(s, 21) ** 2, e = hash(s, 22) < 0.5 ? -1 : 1, u = path ? (hash(s, 23) - 0.5) * 0.7 : e * (0.47 + hash(s, 23) * 0.5), r = (path ? 0.05 + hash(s, 24) * 0.1 : 0.1 + hash(s, 24) ** 2 * 0.36) * k, C = [cx + u * w, y0 + (path ? 0.05 : (0.6 + Math.max(0, Math.abs(u) - 0.5) * 0.9) * Math.min(1, d / 1.6)) * k + r * 0.4, z0 - d], t = hash(s, 25) * 3; // kameny
+    const V = [0, 1, 2, 3, 4, 5, 6, 7].map((b) => { const p = [b & 1 ? 1 : -1, b & 2 ? 0.7 : -0.7, b & 4 ? 1 : -1].map((v, a) => v * r * (0.55 + hash(s, b, a) * 0.75)); return [C[0] + p[0] * Math.cos(t) + p[2] * Math.sin(t), C[1] + p[1], C[2] - p[0] * Math.sin(t) + p[2] * Math.cos(t)]; });
+    for (const Q of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) { const c = [0, 1, 2].map((a) => (V[Q[0]][a] + V[Q[1]][a] + V[Q[2]][a] + V[Q[3]][a]) / 4 * 2 - C[a]); face4(g, ...Q.map((v) => V[v]), c.map((v, a) => v + (v - C[a]) * 9), RM.ROCK, 1); } }
+  quad(g, [cx - w * 2, y0 - 1, z + 0.4], [w * 4, 0, 0], [0, H + 4, 0], [0, 0, 1], RM.DARK); return g;
+}
 export function shell(P) {
   const g = new Mesh(), [x0, y0, z0] = P.lo, [x1, y1, z1] = P.hi, W = x1 - x0, H = y1 - y0, D = z1 - z0;
-  { const [w, top] = P.tunnel, a = P.cab.x - w, b = P.cab.x + w; for (const [p, q, r] of [[x0, a, y0], [b, x1, y0], [a, b, top]]) quad(g, [p, r, z0], [q - p, 0, 0], [0, y1 - r, 0], [0, 0, 1], RM.WALL); } // za skříní je ve zdi otvor
+  { const [, , w, top] = P.tunnel, a = P.cab.x - w, b = P.cab.x + w; for (const [p, q, r] of [[x0, a, y0], [b, x1, y0], [a, b, top]]) quad(g, [p, r, z0], [q - p, 0, 0], [0, y1 - r, 0], [0, 0, 1], RM.WALL); } // za skříní je ve zdi otvor
   quad(g, [x1, y0, z1], [-W, 0, 0], [0, H, 0], [0, 0, -1], RM.WALL);
   quad(g, [x0, y0, z1], [0, 0, -D], [0, H, 0], [1, 0, 0], RM.WALL); quad(g, [x1, y0, z0], [0, 0, D], [0, H, 0], [-1, 0, 0], RM.WALL);
   quad(g, [x0, y0, z1], [W, 0, 0], [0, 0, -D], [0, 1, 0], RM.FLOOR); quad(g, [x0, y1, z0], [W, 0, 0], [0, 0, D], [0, -1, 0], RM.CEIL);
@@ -115,14 +136,12 @@ export function build(atlas, P) {
     items.kartoteka = { meshData: g, T, group: 'archiv' }; meshes.stitek = new Mesh();
     for (let i = 0; i < 12; i++) { items['zasuvka' + i] = { mesh: 'drawer', T: trans(...CAB.at(i)), local: trans(...CAB.at(i)), rider: 'kartoteka', group: 'archiv' }; items['stitek' + i] = { meshData: one('stitek' + i, 1.12), local: trans(0, 0.68, 0.14), T: trans(0, 0, 0), rider: 'zasuvka' + i, group: 'archiv' }; }
     P.cabBox = boxes.length / 2; occ([C.x, C.y - 1.75 * C.k, C.z], [w / 2 * C.k, 5.2 * C.k, 1.65 * C.k]); hit('archiv', [C.x - w / 2 * C.k, C.y - 7 * C.k, -17], [C.x + w / 2 * C.k, C.y + 3.5 * C.k, C.z + 2 * C.k]);
-    const [tw, top] = P.tunnel, u = new Mesh(), a = C.x - tw, b = C.x + tw, y0 = P.lo[1], D = 34, z = -17, H = top - y0; // tajná chodba do tmy
-    quad(u, [a, y0, z], [0, 0, -D], [0, H, 0], [1, 0, 0], RM.CEIL); quad(u, [b, y0, z - D], [0, 0, D], [0, H, 0], [-1, 0, 0], RM.CEIL); quad(u, [a, y0, z], [2 * tw, 0, 0], [0, 0, -D], [0, 1, 0], RM.CEIL); quad(u, [a, top, z - D], [2 * tw, 0, 0], [0, 0, D], [0, -1, 0], RM.CEIL); quad(u, [a, y0, z - D], [2 * tw, 0, 0], [0, H, 0], [0, 0, 1], RM.DARK);
-    for (let i = 0; i < 7; i++) { const q = z - 0.32 - i * 4.4; for (const s of [-1, 1]) { box(u, 0.34, H, 0.4, RM.IRON, trans(C.x + s * (tw - 0.17), y0 + H / 2, q), 0.05); box(u, 1.9, 0.3, 0.36, RM.IRON, chain(trans(C.x + s * (tw - 0.75), top - 0.75, q), rot(-s * 0.785, 0, 0, 1)), 0.05); } box(u, tw * 2, 0.34, 0.4, RM.IRON, trans(C.x, top - 0.17, q), 0.05); }
-    for (const s of [-1, 1]) u.add(rod([C.x + s * tw * 0.42, y0 + 0.1, z], [C.x + s * tw * 0.42, y0 + 0.1, z - D], 0.1, { mat: RM.STEEL, seg: 8 })); for (let i = 0; i < 16; i++) box(u, tw * 1.2, 0.08, 0.5, RM.WOOD, trans(C.x, y0 + 0.03, z - 0.9 - i * 2), 0.02); u.add(rod([a + 0.45, top - 1.7, z], [a + 0.45, top - 1.7, z - D], 0.07, { mat: RM.RUBBER, seg: 8 }));
-    items.tunel = { meshData: u, T: trans(0, 0, 0), hide: true }; }
+    P.cabRest = [[C.x, (C.y + 3.45 * C.k - 9) / 2, C.z], [w / 2 * C.k - 0.07, (C.y + 3.45 * C.k + 9) / 2 - 0.07, 1.65 * C.k - 0.07]]; // místo, kde skříň stála, když se číslo malovalo
+    items.tunel = { meshData: cave(S, P), T: trans(0, 0, 0), hide: true }; }
   // spisy: zadní deska s ouškem, pár křivě založených papírů a z každého čouhá něco jiného; víko je zvlášť, protože se otvírá (hřbet dole)
   { const K = [RM.KRAFT, RM.KRAFT2], tabs = N ? [-0.6, 0.6] : [-0.82, 0, 0.82], out = ['mapa', 'noviny', 'obalka', 'telegram', 'plan', 'obalka'];
     for (let i = 0; i < 6; i++) { const g = new Mesh(), t = tabs[i % tabs.length], o = i % 2 ? -1 : 1, free = N ? -t : t > 0.4 ? -0.55 : t < -0.4 ? 0.6 : 0.78 * o; g.add(slab(2.42, 1.7, 0.03, 0.05, K[i % 2], 3), trans(0, 0, 0)); box(g, N ? 1.14 : 0.78, 0.5, 0.028, K[i % 2], trans(t, 1.0, 0), 0.012);
+      decal(g, 'jmeno' + i, N ? 1.04 : 0.7, trans(t, 1.045, 0.0165));
       for (const [k, [x, y, r, m]] of [[0.05, 0.1, 0.05, RM.PAPER2], [-0.12, 0.13, -0.07, RM.PAPER], [0.1, 0.06, -0.025, RM.PAPER3]].entries()) g.add(slab(2.05, 1.5, 0.012, 0.012, m, 2), chain(trans(x * o, y - (i * 7 % 5) * 0.012, 0.024 + k * 0.012), rot(r * o * (0.7 + (i * 3 % 4) * 0.22), 0, 0, 1)));
       { const n = out[i], w = n === 'telegram' ? 0.72 : 1.0, T = chain(trans(free * 0.86, n === 'telegram' ? 0.76 : 0.74, 0.066), rot([0.09, -0.12, 0.16, -0.05, 0.1, -0.2][i], 0, 0, 1)), h = w * atlas.asp[n]; g.add(slab(w + 0.02, h + 0.02, 0.008, 0.01, RM.PAPER, 2), T); decal(g, n, w, mul(T, trans(0, 0, 0.0065))); }
       if (i % 3 === 0) box(g, 0.09, 0.34, 0.03, RM.STEEL, trans(free * 0.86 + 0.3, 1.0, 0.075), 0.012); // sponka
@@ -143,10 +162,12 @@ export function build(atlas, P) {
   // ---- tlakové dveře: zvenku zajištěné, kolem se dá jen lomcovat ----
   { const [x, k] = P.door, y0 = P.lo[1], T = chain(trans(x, y0, -16.6), scale(k, k, 1), trans(0, 6.9, 0)), D = new Mesh(); box(D, 7.2, 13.4, 0.9, RM.DOOR, trans(0, 0, 0), 0.5); box(D, 6.0, 0.5, 0.4, RM.DOOR, trans(0, 3.6, 0.55), 0.08); box(D, 6.0, 0.5, 0.4, RM.DOOR, trans(0, -3.6, 0.55), 0.08); box(D, 0.5, 11.6, 0.3, RM.DOOR, trans(-2.2, 0, 0.5), 0.08); box(D, 0.5, 11.6, 0.3, RM.DOOR, trans(2.2, 0, 0.5), 0.08);
     for (const y of [-4.6, 4.6]) { box(D, 1.7, 0.55, 0.5, RM.IRON, trans(-3.4, y, 0.4), 0.08); D.add(cyl(0.34, 1.3, { mat: RM.IRON, seg: 18 }), trans(-3.95, y - 0.65, 0.35)); }
+    D.add(lathe([[0, 0], [0.62, 0, RM.IRON, 1], [0.6, 0.12], [0.36, 0.2], [0.3, 0.34, RM.STEEL, 1], [0, 0.34]], { seg: 32, mat: RM.IRON }), chain(trans(0, 0.3, 0.42), toZ)); box(D, 0.24, 0.24, 0.4, RM.STEEL, trans(0, 0.3, 0.86), 0.03); for (let i = 0; i < 6; i++) D.add(cyl(0.055, 0.05, { mat: RM.STEEL, seg: 6 }), chain(trans(Math.cos(i * 1.047) * 0.48, 0.3 + Math.sin(i * 1.047) * 0.48, 0.56), toZ));
     decal(D, 'dvere', 3.4, trans(0, 5.05, 0.47)); items.dvere = { meshData: D, T, group: 'vychod' };
     box(S, 8.6 * k, 0.8 * k, 0.8, RM.IRON, trans(x, y0 + 14.1 * k, -16.7), 0.1); for (const s of [-1, 1]) box(S, 0.8 * k, 14.2 * k, 0.8, RM.IRON, trans(x + s * 4 * k, y0 + 7 * k, -16.7), 0.1); occ([x, y0 + 7 * k, -16.8], [4.3 * k, 7.3 * k, 0.5]);
-    const w = new Mesh(), R = 1.15; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, b = (i + 1) / 40 * 6.2832; w.add(rod([Math.cos(a) * R, Math.sin(a) * R, 0], [Math.cos(b) * R, Math.sin(b) * R, 0], 0.1, { mat: RM.RED, seg: 10 })); } for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.5; w.add(rod([0, 0, 0], [Math.cos(a) * R, Math.sin(a) * R, 0], 0.08, { mat: RM.RED, seg: 10 })); } w.add(cyl(0.26, 0.9, { mat: RM.STEEL, seg: 20 }), chain(trans(0, 0, -0.7), toZ));
-    items.kolo = { meshData: w, T: chain(T, trans(0, 0.3, 1.0), scale(1.12)), group: 'vychod' }; hit('vychod', [x - 4 * k, y0, -17], [x + 4 * k, y0 + 14 * k, -15]); }
+    const w = new Mesh(), R = 1.15; w.add(skin(Array.from({ length: 73 }, (_, i) => { const a = i / 72 * 6.28319; return Array.from({ length: 14 }, (_, q) => { const b = -q / 14 * 6.28319, r = R + Math.cos(b) * 0.1; return [Math.cos(a) * r, Math.sin(a) * r, Math.sin(b) * 0.1]; }); }), RM.RED, false)); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.5; w.add(rod([0, 0, 0], [Math.cos(a) * R, Math.sin(a) * R, 0], 0.08, { mat: RM.RED, seg: 10 })); } w.add(cyl(0.26, 0.9, { mat: RM.STEEL, seg: 20 }), chain(trans(0, 0, -0.7), toZ));
+    items.kolo = { meshData: w, T: chain(T, trans(0, 0.3, 1.0), scale(1.12)), group: 'vychod' }; { const c = new Mesh(), h = 1.9 * atlas.asp.zavycvik; c.add(slab(1.94, h + 0.04, 0.02, 0.02, RM.PAPER2, 2), trans(0, 0, 0)); decal(c, 'zavycvik', 1.9, trans(0, 0, 0.0125)); items.cedulka = { meshData: c, T: trans(0, 0, 0), local: chain(trans(0.06, -1.5, 0.12), rot(-0.05, 0, 0, 1)), rider: 'kolo', hide: true, group: 'vycvik' }; }
+    hit('vychod', [x - 4 * k, y0, -17], [x + 4 * k, y0 + 14 * k, -15]); }
   // ---- stůl spojení: rádio a telefon (na telefonu police, pod kterou projede skříň) ----
   { const T0 = P.desk, g = new Mesh(), W = P.deskW, R = RADIO, rx = N ? 0.12 : 1.5, TR = chain(T0, trans(rx, -0.98 + (R.h / 2 + 0.2) * P.rs, N ? 0.55 : 0.5), scale(P.rs)); // TR = střed čelní desky rádia
     if (N) { box(g, W, 0.24, 3.2, RM.WOOD, trans(0, -1.12, -0.05), 0.06); for (const s of [-1, 1]) g.add(rod([s * (W / 2 - 0.12), -1.05, 1.4], [s * (W / 2 - 0.12), 1.3, -1.68], 0.06, { mat: RM.IRON, seg: 10 })); } else { box(g, W, 0.4, 4.6, RM.WOOD, trans(0, -1.2, 0), 0.08); for (const s of [-1, 1]) { box(g, 2.3, 5.4, 4.2, RM.GREY, trans(s * (W / 2 - 1.35), -4.2, 0), 0.08); for (const y of [-2.5, -4.1, -5.7]) { box(g, 1.96, 1.46, 0.1, RM.GREY, trans(s * (W / 2 - 1.35), y, 2.1), 0.04); box(g, 0.7, 0.1, 0.16, RM.STEEL, trans(s * (W / 2 - 1.35), y + 0.35, 2.2), 0.03); } } } S.add(g, T0);
@@ -202,13 +223,13 @@ export function grain(size = 512) { // dlaždicový šum: R jemný, G skvrny, B 
   return { data: o, size };
 }
 
-export function atlas(list, W = 2048, H = 2048) { // [{ n, w, h, draw(ctx, w, h) }]
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), uv = {}, asp = {};
+export function atlas(list, W = 2048, H = 2304) { // [{ n, w, h, draw(ctx, w, h) }]
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), uv = {}, asp = {}, px = {};
   let X = 4, Y = 4, row = 0;
   for (const it of [...list].sort((a, b) => b.h - a.h)) {
     if (X + it.w + 4 > W) { X = 4; Y += row + 8; row = 0; }
     x.save(); x.translate(X, Y); x.beginPath(); x.rect(0, 0, it.w, it.h); x.clip(); it.draw(x, it.w, it.h); x.restore();
-    if (Y + it.h > H) console.warn('Atlas je plný:', it.n); uv[it.n] = [X / W, 1 - (Y + it.h) / H, (X + it.w) / W, 1 - Y / H]; asp[it.n] = it.h / it.w; X += it.w + 8; row = Math.max(row, it.h);
+    if (Y + it.h > H) console.warn('Atlas je plný:', it.n); uv[it.n] = [X / W, 1 - (Y + it.h) / H, (X + it.w) / W, 1 - Y / H]; asp[it.n] = it.h / it.w; px[it.n] = [X, Y, it.w, it.h]; X += it.w + 8; row = Math.max(row, it.h);
   }
-  return { canvas: c, uv, asp };
+  return { canvas: c, uv, asp, px };
 }

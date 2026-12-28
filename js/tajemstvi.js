@@ -1,7 +1,7 @@
 // Co se v krytu skrývá: ztracené jističe, svítící číslo, čas na hodinách a chodba za kartotékou. Nikde ve hře se o tom nemluví.
-import { PEOPLE } from './people.js?v=5';
-import { rot } from './mat.js?v=5';
-import * as store from './store.js?v=5';
+import { PEOPLE } from './people.js?v=6';
+import { rot } from './mat.js?v=6';
+import * as store from './store.js?v=6';
 
 export const FIVE = Object.keys(PEOPLE).filter((k) => !PEOPLE[k].retired);
 // ---------- poražení velitelé: { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------
@@ -30,8 +30,11 @@ export function clockSet(app, v) {
   clearTimeout(wait); if (app.latch || Math.abs(v - RIGHT) > 0.7) return;
   wait = setTimeout(() => { if (Math.abs(app.table.minutes - RIGHT) > 0.7) return; setLatch(app, true); app.sound.play('zapadka'); app.say('Vpravo něco cvaklo.'); }, 800);
 }
-export async function wheel(app) {
-  const t = app.table, w = t.things.kolo; if (busy || !w) return; busy = true; const a = app.moved || 0, back = a >= 4, b = back ? 0 : a + 1, dir = back ? 1 : -1; setMoved(app, b); app.sound.play('kolo');
-  await t.tween(1500, (q) => { w.move = rot(dir * 6.28319 * q, 0, 0, 1); }); w.move = null; app.sound.play('skrin'); if (back) app.sound.play('skrin', 1.7);
-  app.say(back ? 'Skříň se vrátila na místo.' : b < 4 ? 'Skříň se kousek posunula.' : 'Za skříní je chodba.'); await t.tween(back ? 3600 : 2100, (q) => t.slide1((a + (b - a) * q) / 4)); t.slide1(b / 4); busy = false;
+export const jam = (app) => part('kolo') === 2 && (app.moved || 0) >= 4; // skříň je na konci, kolo už se neotočí
+export async function wheel(app) { // jedna otočka kola = čtvrtina cesty; obojí jede jedním pohybem, vrátit to jde jen Klíčníkem
+  const t = app.table, w = t.things.kolo, a = app.moved || 0; if (busy || !w || a >= 4) return; busy = true; const b = a + 1; setMoved(app, b); app.sound.play('kolo'); app.sound.play('skrin');
+  app.say(b < 4 ? 'Kolo se otočilo a skříň se kousek posunula.' : 'Za skříní je štola.'); await t.tween(2700, (q) => { w.move = rot(-6.28319 * q, 0, 0, 1); t.slide1((a + q) / 4); }); w.move = null; t.slide1(b / 4); busy = false;
+}
+export async function mount(app, cam) { // hráč nasadí kolo na hřídel
+  const t = app.table, w = t.things.kolo; if (busy || !w) return; busy = true; setPart('kolo', 2); w.hide = false; w.W = t.hold(cam, t.w * 0.55, t.h * 1.35, t.h * 0.5, 2.6, rot(0.6, 1, 0, 0)); app.sound.play('klik'); await t.carry('kolo', null, 900, 0.5); app.sound.play('jistic'); app.say('Kolo je zpátky na dveřích.'); busy = false;
 }

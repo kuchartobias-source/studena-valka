@@ -1,6 +1,6 @@
 // Dedukce: co všechno může soupeř tajit, když vidím jen veřejné tahy a hlášení. Žádné hádání, jen výčet možností s vahami.
-import { P, JOB, STEP, FWD, STRIKE, LOAD, TURN, PASS } from './pos.js?v=5';
-import { Game, RULES, zone, inZone, work, wipe, fits, near } from './game.js?v=5';
+import { P, JOB, STEP, FWD, STRIKE, LOAD, TURN, PASS } from './pos.js?v=6';
+import { Game, RULES, zone, inZone, work, wipe, fits, near } from './game.js?v=6';
 
 // Zvyklosti hráčů, odměřené na odehraných partiích: kolikrát pravděpodobnější je pohyb kostky, který něco vyrobí, než klamný
 // (na = krok vpřed, lure = krok stranou nebo zpět, spin = otočení na místě); bluff = jak ochotně nabije ten, kdo hlavici nemá; prior = jak moc lidé staví tam, kam to mají kostky blízko

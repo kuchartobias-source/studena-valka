@@ -1,9 +1,9 @@
 // Klíčník: vývojářské menu k tajemstvím krytu. Otevře ho slovo „klicnik“ napsané na klávesnici, na telefonu sedm rychlých klepnutí na podlahu místnosti.
 // Mění jen hádanku v tomto prohlížeči, partií ani poražených velitelů se nedotkne.
-import * as store from './store.js?v=5';
-import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=5';
-import { setBreakers } from './places.js?v=5';
-import { listina } from './listina.js?v=5';
+import * as store from './store.js?v=6';
+import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=6';
+import { setBreakers } from './places.js?v=6';
+import { listina } from './listina.js?v=6';
 
 const WORD = 'klicnik', PLACE = ['ztracený', 'u hráče', 'v rozvaděči'], DR = [2, 8, 11];
 const light = (k) => (v) => { if (v) setPart(k, 2); store.set(k, !v); }, breaker = (k) => (v) => { setPart(k, v); if (v < 2) store.set(k, true); };
@@ -20,8 +20,9 @@ export async function open(app) {
     ['Jistič zářivek', 'za výhru nad všemi veliteli', PLACE, () => part('zarivky'), breaker('zarivky')],
     ['Lustr', 'bez jističe zhasnout nejde', ['svítí', 'zhasnutý'], () => (lit('lustr') ? 0 : 1), light('lustr')],
     ['Zářivky', 'když nesvítí ani lustr, ukáže se 1137', ['svítí', 'zhasnuté'], () => (lit('zarivky') ? 0 : 1), light('zarivky')],
-    ['Kolo na dveřích', 'odjistí ho čas 11:37 na hodinách', ['zajištěné', 'odjištěné'], () => (app.latch ? 1 : 0), (v) => setLatch(app, !!v)],
-    ['Skříň se zásuvkami', 'každá otočka kola ji posune o čtvrtinu', ['na místě', '¼', '½', '¾', 'odsunutá'], () => app.moved || 0, (v) => { setMoved(app, v); if (!t.flat) { const a = (t.slid || 0) / t.plan.cab.go; t.tween(700, (q) => t.slide1(a + (v / 4 - a) * q)); } }],
+    ['Kolo od dveří', 'za splněný výcvik visí na nástěnce', ['ztracené', 'u hráče', 'na dveřích'], () => part('kolo'), (v) => setPart('kolo', v)],
+    ['Zámek kola', 'odjistí ho čas 11:37 na hodinách', ['zajištěný', 'odjištěný'], () => (app.latch ? 1 : 0), (v) => setLatch(app, !!v)],
+    ['Skříň se zásuvkami', 'otočka kola ji posune o čtvrtinu, zpátky jde jen tady', ['na místě', '¼', '½', '¾', 'odsunutá'], () => app.moved || 0, (v) => { setMoved(app, v); if (!t.flat) { const a = (t.slid || 0) / t.plan.cab.go; t.tween(700, (q) => t.slide1(a + (v / 4 - a) * q)); } }],
   ];
   dlg = document.createElement('dialog'); dlg.className = 'klicnik'; dlg.setAttribute('aria-label', 'Klíčník');
   dlg.innerHTML = `<h2>Klíčník</h2><p>Mění jen hádanku v krytu, a to jen v tomhle prohlížeči. Partie a poražení velitelé zůstanou, jak jsou.</p>${ROWS.map(([name, how, opts], i) => `<div class="kl-r" role="group" aria-label="${name}"><span><b>${name}</b><small>${how}</small></span><span class="kl-v">${opts.map((o, j) => `<button data-r="${i}" data-v="${j}">${o}</button>`).join('')}</span></div>`).join('')}<div class="kl-d"><button data-do="cas">Hodiny na 11:37</button><button data-do="listina">Ukázat listinu s jističem</button><button data-do="reset">Začít hádanku od začátku</button><button data-do="zavrit">Zavřít</button></div>`;
@@ -29,7 +30,7 @@ export async function open(app) {
   const clock = (v) => { store.set('cas', v); if (!t.flat && app.place !== 'hra') { t.minutes = v; t.need(); } };
   dlg.onclick = async (e) => {
     if (e.target === dlg) return dlg.close(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset; app.sound.play('klik'); if (d.r) { ROWS[d.r][4](+d.v); return apply(); }
-    if (d.do === 'reset') { setPart('lustr', 0); setPart('zarivky', 0); for (const k of ['lustr', 'zarivky', 'supliky']) store.del(k); setLatch(app, false); ROWS[6][4](0); clock(499); return apply(); }
+    if (d.do === 'reset') { setPart('lustr', 0); setPart('zarivky', 0); setPart('kolo', 0); for (const k of ['lustr', 'zarivky', 'supliky']) store.del(k); setLatch(app, false); ROWS[7][4](0); clock(499); return apply(); }
     dlg.close(); if (d.do === 'cas') { setLatch(app, false); clock(23); clockSet(app, 23); }
     if (d.do === 'listina') { if (app.place === 'hra') await app.go('kryt'); if (!part('zarivky')) setPart('zarivky', 1); apply(); listina(app, {}, { kind: 'vzdal', win: 0, me: 0, foe: 'Generál Buck', score: [3, 0], why: 'Východ se vzdal.', no: 1137, after: 'Ukázka z Klíčníku.', again: false, record: false, prize: true }); }
   };

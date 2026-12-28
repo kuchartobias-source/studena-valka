@@ -1,20 +1,20 @@
 // Shadery stolu. Světlo: lampa nad stolem (se stínem) + odraz místnosti s dvěma zářivkami na stropě.
 export const VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv; layout(location=3) in float aMat; layout(location=4) in float aAo;
-uniform mat4 uVP, uM, uSM;
-out vec3 vP, vN; out vec2 vUv; flat out int vMat; out vec4 vS; out float vAo;
+uniform mat4 uVP, uM, uSM, uR; // uR = kde věc stála, když se malovalo číslo
+out vec3 vP, vN, vQ; out vec2 vUv; flat out int vMat; out vec4 vS; out float vAo;
 void main() {
   vec4 p = uM * vec4(aPos, 1.);
-  vP = p.xyz; vN = mat3(uM) * aNor; vUv = aUv; vMat = int(aMat + .5); vAo = aAo; vS = uSM * p;
+  vQ = (uR * vec4(aPos, 1.)).xyz; vP = p.xyz; vN = mat3(uM) * aNor; vUv = aUv; vMat = int(aMat + .5); vAo = aAo; vS = uSM * p;
   gl_Position = uVP * p;
 }`;
 
 export const FS = `
-in vec3 vP, vN; in vec2 vUv; flat in int vMat; in vec4 vS; in float vAo;
+in vec3 vP, vN, vQ; in vec2 vUv; flat in int vMat; in vec4 vS; in float vAo;
 uniform vec3 uEye, uLamp, uLampCol, uBody, uAccent, uPaint, uGlowCol, uSignal;
 uniform vec4 uA[64];            // barva (lineárně) + drsnost
 uniform vec4 uB[64];            // kov, lak, svit, –
-uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx, uGas, uNum; uniform vec4 uNumP; uniform vec3 uNumE; uniform vec3 uLo, uHi;
+uniform sampler2D uGrain, uDecal; uniform vec4 uBox[24]; uniform int uBoxN; uniform float uTube, uRed, uTx, uGas, uNum; uniform float uNumK; uniform vec3 uNumP, uNumE, uCabC, uCabH; uniform sampler2D uNumT; uniform vec3 uLo, uHi;
 uniform float uGlow, uAlpha, uLit, uDim, uTime, uFlash, uExpo;
 uniform vec4 uHz; // ústí lampy a jeho poloměr; 0 = lampa není vidět
 uniform sampler2DArray uFaces; uniform sampler2D uBoard, uBoardN, uAO, uMarks; uniform sampler2DShadow uShadow;
@@ -75,14 +75,17 @@ vec3 bump(vec3 n, float h, float k) {
   vec3 a = cross(dy, n), b = cross(n, dx); float det = dot(dx, a);
   return normalize(abs(det) * n - sign(det) * (hx * a + hy * b) * k);
 }
-float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
-// Číslo 1137 přes zadní stěnu a všechno, co na ní je; p v násobcích výšky číslice
-float cislo(vec2 p) {
-  float i = clamp(floor((p.x + 1.6) / .8), 0., 3.); p.x -= -1.5 + i * .8;
-  if (i < 1.5) return min(seg(p, vec2(.34, -.5), vec2(.34, .5)), seg(p, vec2(.34, .5), vec2(.08, .24)));
-  if (i > 2.5) return min(seg(p, vec2(.04, .5), vec2(.58, .5)), seg(p, vec2(.58, .5), vec2(.22, -.5)));
-  vec2 q = p - vec2(.27, -.2); float a = atan(q.y, q.x), r = a > 1.45 || a < -2.6 ? min(length(q - vec2(.036, .298)), length(q - vec2(-.257, -.155))) : abs(length(q) - .3);
-  return min(r, min(seg(p, vec2(.04, .5), vec2(.54, .5)), seg(p, vec2(.54, .5), vec2(.27, .1))));
+// Namalované číslo je nakřivo o 12° a nanesené z místa, odkud se hráč dívá. Kam štětec přes skříň nedosáhl, tam barva není.
+const vec2 TILT = vec2(.9781, .2079);
+vec2 malba(vec3 p, float lod) {
+  vec3 d = p - uNumE, a = (uCabC - uCabH - uNumE) / d, b = (uCabC + uCabH - uNumE) / d, l = min(a, b), h = max(a, b); float n = max(max(l.x, l.y), l.z), f = min(min(h.x, h.y), h.z); if (n < f && n < .999 && f > 0.) return vec2(0.);
+  vec2 q = (uNumE.xy + d.xy * (uLo.z - uNumE.z) / d.z - uNumP.xy) / uNumP.z; q = vec2(q.x * TILT.x + q.y * TILT.y, q.y * TILT.x - q.x * TILT.y) / vec2(3.5, 1.8) + .5;
+  return q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1. ? vec2(0.) : textureLod(uNumT, q, lod).rg;
+}
+// Slabé světlo, které jde jen z té stěny: pět bodů podél nápisu, dopad i vyzařování podle úhlu
+vec3 svit(vec3 p, vec3 n) {
+  float k = 0.; for (int i = 0; i < 5; i++) { vec3 L = vec3(uNumP.xy + TILT * (float(i) - 2.) * .66 * uNumP.z, uLo.z) - p; float d = dot(L, L); L /= sqrt(d); k += max(dot(n, L), 0.) * max(-L.z, 0.) / (d + 12.); }
+  return vec3(.24, 1.45, .62) * k * uNum;
 }
 float box(vec2 q, vec2 b) { vec2 d = abs(q) - b; return max(d.x, d.y); }
 float cov(float d) { float w = fwidth(d); return clamp(.5 - d / max(w, 1e-5), 0., 1.); }
@@ -156,6 +159,10 @@ void main() {
       float worn = smoothstep(.55, .8, g1.b); ro = mix(.34, .62, worn) + .12 * fine; col *= mix(1., 1.12, worn); N = bump(N, g3.a * .02 - gr * .02, 1.);
     } else if (m == 37 || m == 58) { vec4 t = texture(uDecal, vUv); col = pow(t.rgb / max(t.a, .001), vec3(2.2)); if (t.a < .5) discard; ro = .5; col *= .9 + .2 * bl; if (m == 58) { ro = .3; emi = col * vec3(1., .8, .5) * .2 * uLit; } }
     else if (m == 55) { float k = texture(uGrain, w * 1.7).r * .6 + g3.g * .4; col *= .62 + .75 * smoothstep(.3, .75, k) - .25 * step(.8, g3.b); N = bump(N, g3.a * .03, 1.); }
+    else if (m == 31 || m == 23) { // skála: šedé vrstvy, trhliny a u vchodu okrová; pěšina je z drti
+      vec2 q = vec2(w.x * .05 + w.y * .02, w.y * .30) + (g1.rg - .5) * .10; float st = texture(uGrain, q).g, s2 = texture(uGrain, q * vec2(1.7, 3.1) + .4).r, lay = abs(fract(vP.y * .8 + (g1.g - .5) * 1.6 + (g2.r - .5) * .35) - .5);
+      col *= (.40 + .75 * bl) * (.55 + .85 * st); if (m == 31) { float ok = smoothstep(.50, .74, g1.b * .65 + g2.g * .4) * smoothstep(-5., 1., vP.y) * smoothstep(-14., -1., vP.z - uLo.z + 1.); col = mix(col, col * vec3(1.55, 1., .46), ok); col *= 1. - .45 * smoothstep(.06, .0, lay) * smoothstep(.35, .6, s2 + g2.b * .3); } else col *= .66 + .7 * step(.62, g3.g);
+      ro = .93; N = bump(N, (g3.a * .35 + g2.a * .8 + st * .9 + s2 * .4) * (m == 31 ? .11 : .05), 1.); }
     else if (m == 24) { col *= .45 + .75 * smoothstep(-.3, .6, sin(vUv.x * 190.) * sin(vUv.y * 90.)) * (.6 + .6 * g3.r); }
     else if (m == 28) { emi = vec3(.012, .20, .045); }
     else if (m == 29) { col *= .74 + .5 * smoothstep(.35, .7, texture(uGrain, w * 1.3).b); N = bump(N, texture(uGrain, w * 1.3).b * .05, 1.); }
@@ -186,13 +193,14 @@ void main() {
     vec3 tc = mix(vec3(1.), vec3(1.6, .10, .05), uRed);
     c += dif * (t1 + t2) * tc * .98 * uTube * ao + (s1 + s2) * tc * vec3(.8, .98, .9) * uTube * (Fr + coat * .05) * mix(5., .7, clamp(ro * 1.6, 0., 1.)) * ao;
     c += dif * mix(vec3(.21, .225, .20), vec3(.20, .03, .02), uRed) * uTube * ao;
-    if (uNum > 0.) { // svítivá barva: číslo leží na všem u zadní stěny a místnost po něm lehce zezelená
-      float zz = vP.z - uLo.z; c += dif * vec3(.022, .092, .042) * uNum * (.4 + .6 * clamp(.5 - .5 * N.z, 0., 1.)) / (1. + max(zz, 0.) * .05) * ao;
-      if (zz < 5. && zz > -.2 && N.z > -.5) { float n1 = texture(uGrain, vP.xy * .09).g, n2 = texture(uGrain, vP.xy * .5).r, d = cislo((uNumE.xy + (vP.xy - uNumE.xy) * (uLo.z - uNumE.z) / (vP.z - uNumE.z) - uNumP.xy) / uNumP.zw) + (n1 - .5) * .035; emi += vec3(.018, .105, .042) * uNum * smoothstep(.092, .068, d) * (.55 + .75 * n1) * (.8 + .35 * n2) + vec3(.0035, .020, .008) * uNum * smoothstep(.24, .05, d); }
+    float lod = clamp(log2(max(length(dFdx(vQ)), length(dFdy(vQ))) / uNumP.z * 430.), 0., 3.);
+    if (uNum > 0.) { c += dif * svit(vP, N) * ao; if (uNumK > 0. && vQ.z - uLo.z < 5. && vQ.z > uLo.z - .2 && vN.z > -.5) { vec2 k = malba(vQ, lod); emi += vec3(.016, .094, .038) * uNum * k.r * (.7 + .5 * texture(uGrain, vQ.xy * .09).g) + vec3(.0022, .013, .0055) * uNum * k.g; } }
+    if (vP.z < uLo.z - .02) { // štola: světlo jde jen vchodem a směrem dozadu se ztrácí ve tmě
+      vec3 e = vec3(uCabC.x, uLo.y + 7.5, uLo.z + 6.) - vP; e /= length(e); c = dif * (vec3(.74, .79, .73) * uTube * min(1., uTube * 6.) + uLampCol * .05) * (max(dot(N, e), 0.) * 1.5 + .16) * vAo * exp((vP.z - uLo.z) * .105); emi = vec3(0.);
     }
-    if (vP.z < uLo.z - .02) { float deep = exp((vP.z - uLo.z) * .17); c *= deep; emi *= deep; } // chodba za zdí se ztrácí ve tmě
   }
 #else
+  if (uNum > 0.) c += dif * svit(vP, N) * ao;
   c += dif * amb(N) * ao + room(vP, R, ro) * Fr * so;
   if (coat > .01) c += room(vP, R, .03) * (.04 + .96 * pow(1. - nv, 5.)) * coat * so;
 #endif

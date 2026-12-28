@@ -1,8 +1,8 @@
 // Pult velitele: trezor se zásobami, zápisník rozvědky, dálnopis, hodiny a světelná tabule. Jen kreslí to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=5';
-import { Blok } from './blok.js?v=5';
-import { name } from './pos.js?v=5';
-import { zone } from './game.js?v=5';
+import { svgIcon, JOBS } from './icons.js?v=6';
+import { Blok } from './blok.js?v=6';
+import { name } from './pos.js?v=6';
+import { zone } from './game.js?v=6';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'středisko'], OBJ4 = ['důl', 'rafinerii', 'výzkumné středisko'], SIGN = ['Těžba', 'Obohacení', 'Výzkum'];
 export const WORDS = [[0.01, 'vyloučeno'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš ostré'], [2, 'jistě ostré']];

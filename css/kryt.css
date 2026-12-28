@@ -10,7 +10,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tma); 
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
-:focus-visible { outline: 3px solid var(--zluta); outline-offset: 3px; }
+:focus-visible { outline: none; } .klavesy :focus-visible { outline: 3px solid var(--zluta); outline-offset: 3px; }
 .skryt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #stul { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
 .scena { position: fixed; inset: 0; pointer-events: none; }
@@ -280,3 +280,5 @@ body.plocho { background: radial-gradient(circle at 50% 20%, #3a4d44, #18201c 75
 .kl-r { display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid #26241d3a; } .kl-r b { display: block; font: 700 21px/1.1 var(--text); } .kl-r small { font: 500 16px/1.15 var(--text); color: #5b5138; } .kl-v { display: flex; } .kl-v button { padding: 7px 11px 8px; font: 600 18px/1 var(--text); box-shadow: inset 0 0 0 1px #26241d55; margin-left: -1px; } .kl-v button:hover { background: #1e3c7a18; } .kl-v [aria-pressed=true] { background: #1f4138; color: #f3e9cd; }
 .kl-d { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid #26241d3a; } .kl-d button { padding: 9px 13px 10px; font: 600 18px/1 var(--text); background: #26241d14; box-shadow: inset 0 0 0 1px #26241d55; } .kl-d button:hover { background: #1e3c7a22; } .kl-d [data-do=zavrit] { margin-left: auto; background: #1f4138; color: #f3e9cd; }
 .plocho .suplik.cte .spis { display: none; }
+.spis > * { opacity: 0; } .plocho .spis > * { opacity: 1; }
+.vzit { border-radius: 50%; } .nastenka.skolem { visibility: hidden; }

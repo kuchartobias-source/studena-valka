@@ -1,6 +1,6 @@
 // Počítačový soupeř ve vlastním vlákně. Dostane jen to, co smí vědět: svůj tajný list a veřejný průběh partie.
-import { Game } from './game.js?v=5';
-import { Brain, STYLES } from './ai.js?v=5';
+import { Game } from './game.js?v=6';
+import { Brain, STYLES } from './ai.js?v=6';
 const LEVELS = [{ depth: 1, noise: 45 }, { depth: 2, noise: 20 }, { depth: 3, noise: 9, time: 1200 }, { depth: 5, noise: 3, time: 2600 }];
 self.onmessage = ({ data: q }) => {
   const { id, side, style, level, site, rules, events, ask } = q, sec = [null, null]; sec[side] = site;
