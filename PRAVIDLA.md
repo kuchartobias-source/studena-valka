@@ -24,7 +24,7 @@ Tah má **dva pohyby** v tomto pořadí:
 - **Nejdřív Lid:** převalte jednu kostku.
 - **Potom figura:** táhněte kteroukoli jinou figurou, odpalte raketu, nebo nabijte silo.
 
-Každý z obou pohybů smíte nahradit **otočením kterékoli své kostky na místě**. Natočit ji můžete, jak chcete, vždy to stojí jeden pohyb. Musí jen skončit jinak, než stála. Na konci tahu jedna kostka tajně pracuje, viz Práce.
+Každý z obou pohybů smíte nahradit **otočením kterékoli své kostky na místě**. Natočit ji můžete, jak chcete, vždy to stojí jeden pohyb. Na počítači se otáčí šipkami na klávesnici, na telefonu přejetím prstu. Musí jen skončit jinak, než stála. Na konci tahu jedna kostka tajně pracuje, viz Práce.
 
 Přes oponu smí jen **Špión a Vůdce**. Všechno ostatní zůstává na své půlce desky. „Za oponou“ je pro Západ 5. až 8. řada, pro Východ 4. až 1. řada. Vynechat pohyb se nesmí.
 
@@ -45,17 +45,17 @@ Kostka může pracovat, když na konci vašeho tahu **stojí na vaší základn�
 | Rafinerie | Rafinace | 1 uran se změní na 1 rafinovaný uran |
 | Výzkumná stanice | Výzkum | +1 výzkum, nejvýš do čtyř |
 
-**Bomba** potřebuje **čtyři rafinované urany a čtyři výzkumy** (4 + 4). To je dvanáct prací, takže nabít ji jde nejdřív ve třináctém tahu. Kdo nabije dřív, má v silu jistě maketu.
+**Bomba** potřebuje **čtyři rafinované urany a čtyři výzkumy** (4 + 4). To je dvanáct prací, takže nabít ji jde nejdřív ve třináctém tahu. Jakmile máte obojí, **bomba je hotová** a čeká ve skladu: čtyři urany z rafinerie zmizí v ní a zásah ji už nevezme. Výzkum vám zůstane, takže na další bombu stačí další čtyři urany. Kdo nabije dřív, má v silu jistě maketu.
 
 ## 5. Figury
 
 - **Špión** chodí jako dáma. Stojí-li za oponou a pracuje-li soupeřova kostka na poli v jeho okolí 3 × 3, musí soupeř po tahu ohlásit „činnost“. Neříká kde ani co. Na své půlce Špión nic neslyší a do sila nevidí nikdy.
 - **Kontrarozvědčík** skáče jako jezdec, jen na své půlce. Má jediný úkol: **chytit Špióna**, který tam pronikl. Chycený Špión je z partie venku. Nic jiného se v téhle hře brát nedá.
 - **Raketa** chodí šikmo nejvýš o tři pole a nesmí nic přeskočit. Místo pohybu ji můžete **odpálit** na pole soupeřova pásma, které leží šikmo nejvýš tři pole daleko; střílí se i přes překážky a figurám se nic nestane. Soupeř ohlásí jen zásah, nebo vedle; co jste zasáhli, neprozradí. Odpalovač zůstane stát a nabije se znovu, když přijde na svou první řadu. Vypálil-li přímo z ní, musí odejít a vrátit se.
-- **Zničená základna** bere všechno, co v ní bylo: s dolem přijde majitel o všechen nerafinovaný uran, s rafinerií o všechen rafinovaný, se stanicí o celý dosavadní výzkum. Hned ji tajně postaví na jiném poli pásma a může tam pracovat ještě týž tah. Uran v nabité bombě zásah rafinerie nevezme.
+- **Zničená základna** bere všechno, co v ní bylo: s dolem přijde majitel o všechen nerafinovaný uran, s rafinerií o všechen rafinovaný, se stanicí o celý dosavadní výzkum. Hned ji tajně postaví na jiném poli pásma a může tam pracovat ještě týž tah. Hotovou bombu zásah nevezme, ať čeká ve skladu, nebo je v silu.
 - **Civilní obrana** chodí o jedno pole kterýmkoli směrem, jen na své půlce. Zasáhne-li Raketa základnu na jejím poli nebo na kterémkoli poli hned vedle, i rohem, **zásoby zůstanou**. Základnu je přesto třeba postavit jinde. Zachránit umí jednou a soupeř to vidí. Potom musí na svou první řadu pro nové zásoby.
 - **Spáleniště:** na pole, kam dopadla raketa, už majitel pásma do konce partie stavět nesmí, ať to byl zásah, nebo rána vedle. Figury i Lid tam stát mohou, ale znovu se tam nestřílí. Skončí-li na něm váš tah **Civilní obrana**, je uklizené a stavět i střílet se tam zase smí. Uklízí i bez zásob. Nezbude-li pro základnu pole stranou od ostatních, smí i hned vedle nich. Nezbude-li vůbec žádné, je základna pryč nadobro.
-- **Vůdce** chodí o jedno pole. **Dokud je za oponou, vidí, kolik má soupeř rafinovaného uranu.** Soupeř mu to číslo přesně hlásí po každém tahu, svém i jeho. Počítá se i uran v nabité bombě, takže samotné nabití neprozradí, co v silu je. Vzít ho nejde.
+- **Vůdce** chodí o jedno pole. **Dokud je za oponou, vidí, kolik má soupeř rafinovaného uranu.** Soupeř mu to číslo přesně hlásí po každém tahu, svém i jeho. Počítá se i uran v hotové bombě, ve skladu i v silu, takže číslo neprozradí ani to, že je bomba hotová, ani čím je nabito. Vzít ho nejde.
 - **Silo** chodí o jedno pole kterýmkoli směrem a odpaluje bombu.
 
 Hlášení jsou povinná a pravdivá.
@@ -63,7 +63,7 @@ Hlášení jsou povinná a pravdivá.
 ## 6. Krize
 
 - Bomba letí **jen dopředu**: do stran kamkoli, na délku nejvýš **čtyři řady**. Zasáhne i vlastní řadu sila, za silo nedoletí. Figury v cestě jí nevadí. Nabít smíte, jen když je v dosahu soupeřův Vůdce. Na Vůdce v jeho první řadě tedy dostřelí až silo, které dojede k oponě.
-- Při nabití tajně zvolíte **bombu** (zaplatíte všechny čtyři rafinované urany a musíte mít čtyři výzkumy), nebo **maketu** (nestojí nic). Soupeř vidí jen to, že je nabito. Práce z tahu, ve kterém nabíjíte, se do té bomby už nepočítá.
+- Při nabití tajně zvolíte **bombu** (musíte ji mít hotovou ve skladu), nebo **maketu** (nestojí nic). Soupeř vidí jen to, že je nabito. Práce z tahu, ve kterém nabíjíte, se do té bomby už nepočítá.
 - Nabitím začíná **krize**. Kdo nabil, čeká, a soupeř odehraje **tři tahy po sobě**. Smí v nich všechno jako jindy, i dodělat vlastní bombu. Nabité silo se nehýbe.
 - **Ústup:** soupeř smí kdykoli v krizi ustoupit. Partie končí 2 : 1 pro toho, kdo nabil, a obsah sila se ukáže.
 - **Útěk:** dostane-li se Vůdce z dosahu, krize pomine. Bomba se vrátí do skladu a hraje se dál. Utíká se dopředu, za záda sila, takže šanci má jen Vůdce, který včas vyšel z domova.

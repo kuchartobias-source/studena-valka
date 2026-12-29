@@ -1,10 +1,10 @@
 // Hra na dálku. Žádný server partii nesoudí: každý prohlížeč drží svoje tajemství a hlásí za ně pravdu.
 // Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, směna, obsah sila, klíč) a po partii se vše odkryje.
 // Spolehlivost: každá strana má číslovanou řadu svých zpráv a v pravidelném tepu říká, kolik jich od druhé má; co chybí, pošle se znovu.
-import { Channel, newRoomId, clientId } from './net.js?v=9';
-import { Game, zone, fits } from './game.js?v=9';
-import { LOAD, name } from './pos.js?v=9';
-import * as store from './store.js?v=9';
+import { Channel, newRoomId, clientId } from './net.js?v=10';
+import { Game, zone, fits } from './game.js?v=10';
+import { LOAD, name } from './pos.js?v=10';
+import * as store from './store.js?v=10';
 
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const seal = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 32);
@@ -38,8 +38,8 @@ export class Wire {
   rx(t) { const L = this.s.inn; while (this.pi < L.length) { const b = L[this.pi++]; if (b.t === t) return Promise.resolve(b); if (b.t !== 'vitej' && !SIDEWAYS.has(b.t)) console.warn('Nečekaná zpráva', b.t, 'místo', t); } if (this.m?.g.over && t !== 'odkryti') return Promise.resolve(null); this.since = Date.now(); return new Promise((ok) => { this.wait = { t, ok }; }); }
   behind() { return this.pd < this.s.dec.length || this.s.inn.slice(this.pi).some((b) => !SIDEWAYS.has(b.t) && b.t !== 'vitej'); }
   async decide(fn) { const D = this.s.dec; if (this.pd < D.length) return D[this.pd++]; this.asked = Date.now(); const v = await fn(); this.asked = 0; this.warned = false; if (!v || v.stop) return v; v.salt = salt(); D.push(v); this.pd++; this.save(); return v; }
-  save() { if (!this.done && this.m) store.set('sit5', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
-  over() { this.done = true; store.del('sit5'); }
+  save() { if (!this.done && this.m) store.set('sit6', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
+  over() { this.done = true; store.del('sit6'); }
   close() { clearInterval(this.beat); this.ch.close(); }
   tick() {
     this.pulse(); if (!this.m || this.done) return; this.s.seen = Date.now(); this.save(); if (this.later.length && this.first && !this.behind()) this.aside(this.later.shift()); if (!this.heard) return; const away = Date.now() - this.heard;

@@ -1,5 +1,5 @@
 // Zvuk krytu, celý syntetizovaný: žádné nahrávky. Vypnutý, když je sv-zvuk 'off'.
-import { Music } from './hudba.js?v=9';
+import { Music } from './hudba.js?v=10';
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'false'); } catch { this.air = false; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'true'); } catch { this.music = true; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
@@ -41,6 +41,7 @@ export class Sound {
       kolo() { S.tone(58, t, 1.5, { a: 0.5, to: 41, at: 0.35 }); S.tone(66, t + 1.42, 0.5, { a: 0.6, to: 38 }); },
       skrin() { S.hiss(t, 2.1, { f: 130, to: 190, a: 0.5, at: 0.35, q: 1.1 }); S.tone(43, t, 2.1, { a: 0.34, to: 38, at: 0.4 }); S.tone(74, t + 2.0, 0.3, { a: 0.5, to: 40 }); },
       dvirka() { S.hiss(t, 0.32, { f: 700, to: 1100, a: 0.06, at: 0.1, q: 6 }); S.tone(150, t + 0.36, 0.12, { a: 0.26, to: 90 }); S.hiss(t + 0.36, 0.04, { f: 1500, a: 0.16 }); },
+      lampa() { S.tone(1450, t, 0.5, { type: 'triangle', a: 0.05, to: 1380 }); S.hiss(t, 0.02, { f: 2600, a: 0.12 }); for (const d of [0.5, 1.7]) S.hiss(t + d, 0.16, { f: 1500, to: 1900, a: 0.02, at: 0.06, q: 14 }); }, // ťuknutí do plechu a vrznutí závěsu
       krok() { S.hiss(t, 0.5, { f: 260, to: 520, a: 0.05, at: 0.15 }); },
       vyber() { S.tone(620, t, 0.05, { type: 'triangle', a: 0.07 }); S.hiss(t, 0.02, { f: 3400, a: 0.06 }); },
       kostka() { for (const d of [0, 0.3]) { S.hiss(t + d, 0.05, { f: 900, a: d ? 0.3 : 0.1 }); S.tone(d ? 210 : 260, t + d, 0.09, { a: d ? 0.26 : 0.08, to: 120 }); } },

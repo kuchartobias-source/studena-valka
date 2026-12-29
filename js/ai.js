@@ -1,8 +1,8 @@
 // Počítačový velitel. Vidí jen to, co by viděl člověk na jeho místě: desku, veřejná hlášení a vlastní tajný list.
 // Oceňuje postavení (zbrojení, sila, Špióni, rakety, hlídky, Vůdce) a k němu úsudek o soupeři (belief.js); zkouší všechny své pohyby.
-import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, DIAG, Pos, mv, half } from './pos.js?v=9';
-import { RULES, zone, inZone, near, work, fits } from './game.js?v=9';
-import { Belief, TUNE } from './belief.js?v=9';
+import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, DIAG, Pos, mv, half } from './pos.js?v=10';
+import { RULES, zone, inZone, near, work, fits, stock } from './game.js?v=10';
+import { Belief, TUNE } from './belief.js?v=10';
 
 // ---------- vzdálenost kostky k práci ----------
 const ST = 64 * 24;
@@ -27,6 +27,7 @@ export const dice = (p, side) => { const o = [], c = P | side << 3; for (let s =
 // Kolik pohybů zhruba chybí do hotové hlavice: každá práce je jeden tah (dva pohyby), k tomu cesta kostek na místa
 const A = [new Uint8Array(16), new Uint8Array(16), new Uint8Array(16)];
 export function tempi(D, side, X, R0, b = null) {
+  if (X.bomb > 0) return 0;
   const nV = Math.max(0, R0.res - X.res), nO = Math.max(0, R0.enr - X.enr), nU = Math.max(0, nO - X.raw), n = D.length, need = [nU, nO, nV], use = [];
   if (!nV && !nO) return 0; if (!n) return 60;
   let T = 2 * (nU + nO + nV);
@@ -127,7 +128,7 @@ export class Brain {
   bare(p, site) { const f = this.fog.get(site)[1]; let z = f; for (const [s, q] of this.fog) if (s !== site && p.b[s] === (P | this.side << 3) && JOB[p.o[s]] === 1) z += q[1]; return z > 0 ? f / z : 1; } // s jakou jistotou by Vůdce po této rafinaci poznal, kde rafinerie je
   // Která kostka bude tento tah pracovat: co je nejvíc potřeba, a raději ne vedle cizího Špióna
   shift(g, m) {
-    const S = g.sec[this.side], R0 = this.R, me = this.side, p = g.pos; p.make(m); const L = g.jobs(me), W = L.map((j) => (j === 0 ? (S.raw + S.enr < R0.enr ? 10 : S.raw < 2 ? 2 : 0) : j === 1 ? (S.enr < R0.enr ? 12 : 3) : 11) - (g.spyNear(me ^ 1, S.site[j]) ? 9 * this.st.guard : 0) - (j === 1 && this.eyes && this.veiled(S) ? 12 * this.st.mist * this.bare(p, S.site[1]) : 0) + this.rnd() * 4); p.undo();
+    const S = g.sec[this.side], R0 = this.R, me = this.side, p = g.pos, u = stock(S, R0); p.make(m); const L = g.jobs(me), W = L.map((j) => (j === 0 ? (S.raw + u < R0.enr ? 10 : S.raw < 2 ? 2 : 0) : j === 1 ? (u < R0.enr ? 12 : 3) : 11) - (g.spyNear(me ^ 1, S.site[j]) ? 9 * this.st.guard : 0) - (j === 1 && this.eyes && this.veiled(S) ? 12 * this.st.mist * this.bare(p, S.site[1]) : 0) + this.rnd() * 4); p.undo();
     let b = -1; L.forEach((j, i) => { if (b < 0 || W[i] > W[b]) b = i; }); return b < 0 ? -1 : L[b]; // může-li někdo pracovat, pracuje
   }
   prep(g) { // co si myslím o soupeři: U = neznámo, kde co má; M = očekávaná škoda po zásahu pole; H = pravděpodobnost, že už má hlavici; E = neznámo kolem jeho uranu
@@ -135,7 +136,7 @@ export class Brain {
     if (H.length > 36) { top = []; let c = 0, x = this.rnd() / 36, z = 0; for (const h of H) z += h.w; for (const h of H) { c += h.w / z; let k = 0; while (x < c) { k++; x += 1 / 36; } if (k) top.push({ ...h, w: k / 36 }); } }
     for (const [s, q] of this.foe.sites()) this.U[s] = q[0] * (1 - q[0]) + q[1] * (1 - q[1]) + q[2] * (1 - q[2]);
     this.TF = 0; this.H = 0; const cnt = {};
-    for (const h of top) { const t = tempi(DF, foe, h, R0, p.b); this.TF += h.w * t; const u = h.enr + (h.l ? R0.enr : 0); cnt[u] = (cnt[u] || 0) + h.w; if (t <= 0) this.H += h.w; h.site.forEach((x, j) => { if (x < 0) return; const site = [...h.site]; site[j] = -1; const t2 = tempi(DF, foe, g.guard(foe, x) >= 0 ? { ...h, site } : { ...h, site, raw: j === 0 ? 0 : h.raw, enr: j === 1 ? 0 : h.enr, res: j === 2 ? 0 : h.res }, R0, p.b); this.M[x] += h.w * Math.max(1, t2 - t) * STEP1; }); }
+    for (const h of top) { const t = tempi(DF, foe, h, R0, p.b); this.TF += h.w * t; const u = stock(h, R0) + (h.l ? R0.enr : 0); cnt[u] = (cnt[u] || 0) + h.w; if (t <= 0) this.H += h.w; h.site.forEach((x, j) => { if (x < 0) return; const site = [...h.site]; site[j] = -1; const t2 = tempi(DF, foe, g.guard(foe, x) >= 0 ? { ...h, site } : { ...h, site, raw: j === 0 ? 0 : h.raw, enr: j === 1 ? 0 : h.enr, res: j === 2 ? 0 : h.res }, R0, p.b); this.M[x] += h.w * Math.max(1, t2 - t) * STEP1; }); }
     this.E = 0; for (const k in cnt) if (cnt[k] > 0) this.E -= cnt[k] * Math.log2(cnt[k]); this.SF = this.siloSteps(p, foe);
     this.W = true; this.fog = this.me.sites(); this.eyes = half(me, p.k[foe]); // fog = co o mých základnách může vědět soupeř, eyes = jeho Vůdce mi vidí do rafinerie
   }

@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=9';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=9';
-import { Mesh, roundBox } from './shapes.js?v=9';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=9';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=9';
-import * as SH from './shaders.js?v=9';
-import { paintBoard, HALF } from './board.js?v=9';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=9';
-import { cislo } from './stetec.js?v=9';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=9';
-import { signs, label } from './signs.js?v=9';
+import * as store from './store.js?v=10';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=10';
+import { Mesh, roundBox } from './shapes.js?v=10';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=10';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=10';
+import * as SH from './shaders.js?v=10';
+import { paintBoard, HALF } from './board.js?v=10';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=10';
+import { cislo } from './stetec.js?v=10';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=10';
+import { signs, label } from './signs.js?v=10';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -45,7 +45,7 @@ export class Table {
     this.pieces = new Map(); this.tweens = new Set(); this.fx = []; this.pins = [];
     this.cam = { yaw: 0, pitch: 0.98, dist: 14, shiftX: 0, shiftY: 0, fov: 0.42, shake: 0 };
     this.inset = { l: 0, t: 0, r: 0, b: 0 }; this.dim = 1; this.flash = 0; this.hover = null; this.time = 0; this.blink = false; this.pulse = false;
-    this.far = 1; this.lamp = [-2.2, 7.4, -1.4]; this.lampCol = [1, 0.86, 0.66];
+    this.far = 1; this.lamp = [-2.2, 7.4, -1.4]; /* o kolik je lampa právě vychýlená */ this.sway = [0, 0]; this.lampCol = [1, 0.86, 0.66];
     this.marksData = new Uint8Array(256); this.quality = store.get('ostrost', 1); this.lampK = 1;
     this.init();
     new ResizeObserver(() => this.resize()).observe(canvas);
@@ -135,6 +135,15 @@ export class Table {
     const P = perspective(c.fov, this.w / this.h, Math.max(0.5, c.dist - 12), c.dist + 46);
     P[8] = -c.shiftX; P[9] = -c.shiftY;
     return mul(P, lookAt(eye.map((x, i) => x + sh[i]), [sh[0], sh[1], 0], up));
+  }
+  // Drcnutí do lampy: zhoupne se na drátu, světlo i stíny jdou s ní a během pár vteřin se ustálí. x, z = kam ji to odneslo
+  swing(x, z) {
+    if (this.reduced || !this.things?.lampa) return; const L = this.pend ||= { a: [0, 0], v: [0, 0] }; L.v[0] = Math.max(-0.42, Math.min(0.42, L.v[0] + x)); L.v[1] = Math.max(-0.42, Math.min(0.42, L.v[1] + z)); if (L.on) return; L.on = true; let last = 0; const L0 = [-2.2, 7.4, -1.4];
+    const step = (t) => {
+      const i = this.things.lampa; let ms = last ? Math.min(60, t - last) : 16; last = t; for (; ms > 0; ms -= 8) { const h = Math.min(8, ms) / 1000; for (const k of [0, 1]) { L.v[k] += (-5.2 * L.a[k] - 0.62 * L.v[k]) * h; L.a[k] += L.v[k] * h; } }
+      const still = Math.abs(L.a[0]) + Math.abs(L.a[1]) < 0.0012 && Math.abs(L.v[0]) + Math.abs(L.v[1]) < 0.003; if (still) { L.a = [0, 0]; L.v = [0, 0]; L.on = false; }
+      if (i) i.move = still ? null : chain(trans(0, 14, 0), rot(L.a[0], 0, 0, 1), rot(-L.a[1], 1, 0, 0), trans(0, -14, 0)); this.sway = L.a.map((a) => a * 4.04); this.lamp = [L0[0] + this.sway[0], L0[1], L0[2] + this.sway[1]]; this.shadowDirty = true; this.need(); if (!still) requestAnimationFrame(step);
+    }; requestAnimationFrame(step);
   }
   // Stav kamery nad stolem ve stejném tvaru jako volný pohled
   tableCam() {
@@ -394,7 +403,7 @@ export class Table {
     const gl = this.gl, u = P.u;
     gl.useProgram(P.p);
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uSM, false, this.SM); gl.uniform3fv(u.uEye, this.eye); gl.uniform3fv(u.uLamp, this.lamp); gl.uniform3fv(u.uLampCol, this.lampCol.map((x) => x * this.dim * this.lampK * (this.roomOn ? 1 + 0.55 * this.far : 1)));
-    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, this.dim * k); gl.uniform1f(u.uRed ?? null, this.red ?? 0); if (this.plan) { gl.uniform1f(u.uNum, this.num || 0); gl.uniform3fv(u.uNumP, this.plan.num); gl.uniform3fv(u.uLo, this.plan.lo); } gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.free?.expo ?? 1); gl.uniform4fv(u.uHz, !this.roomOn || (this.eye[1] > 9.9 && !this.free) ? [0, 0, 0, 0] : this.plan.N ? [0, 11.5, 0, 1.26] : [0, 9.96, 0, 2.03]); gl.uniform1iv(u.uFaceMap, [0, 1, 2, 3, 4, 5]);
+    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, this.dim * k); gl.uniform1f(u.uRed ?? null, this.red ?? 0); if (this.plan) { gl.uniform1f(u.uNum, this.num || 0); gl.uniform3fv(u.uNumP, this.plan.num); gl.uniform3fv(u.uLo, this.plan.lo); } gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.free?.expo ?? 1); gl.uniform4fv(u.uHz, !this.roomOn || (this.eye[1] > 9.9 && !this.free) ? [0, 0, 0, 0] : this.plan.N ? [this.sway[0] * 0.63, 11.5, this.sway[1] * 0.63, 1.26] : [this.sway[0], 9.96, this.sway[1], 2.03]); gl.uniform1iv(u.uFaceMap, [0, 1, 2, 3, 4, 5]);
     [[this.tFaces, u.uFaces, gl.TEXTURE_2D_ARRAY], [this.tBoard, u.uBoard], [this.tNorm, u.uBoardN], [this.ao.t, u.uAO], [this.tMarks, u.uMarks], [this.shadow.t, u.uShadow], [this.tGrain, u.uGrain], [this.tDecal, u.uDecal]].forEach(([t, loc, k], i) => { if (!loc) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k || gl.TEXTURE_2D, t); gl.uniform1i(loc, i); });
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 0); gl.uniform3f(u.uSignal, 1, 0.42, 0.08); gl.uniform3f(u.uGlowCol, 1, 0.75, 0.35);

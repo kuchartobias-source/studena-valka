@@ -1,11 +1,11 @@
 // Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé je šest spisů, pět velitelů a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=9';
-import { SIDE } from './hud.js?v=9';
-import { PEOPLE } from './people.js?v=9';
-import { trans, rot, scale, mul, chain } from './mat.js?v=9';
-import { smooth, path } from './ink.js?v=9';
-import { FIVE, beaten, opened, setPart } from './tajemstvi.js?v=9';
-import * as store from './store.js?v=9';
+import { TITLE, rounds } from './play.js?v=10';
+import { SIDE } from './hud.js?v=10';
+import { PEOPLE } from './people.js?v=10';
+import { trans, rot, scale, mul, chain } from './mat.js?v=10';
+import { smooth, path } from './ink.js?v=10';
+import { FIVE, beaten, opened, setPart } from './tajemstvi.js?v=10';
+import * as store from './store.js?v=10';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');

@@ -1,6 +1,6 @@
 // Náhradní plochý stůl pro prohlížeče bez WebGL2: stejné povely jako table.js, jen kreslené shora na obyčejné plátno.
-import { ICONS, FACE_ORDER } from './icons.js?v=9';
-import { MARK } from './table.js?v=9';
+import { ICONS, FACE_ORDER } from './icons.js?v=10';
+import { MARK } from './table.js?v=10';
 const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' }, PATH = {}, icon = (x, n, X, Y, s, c) => { x.save(); x.translate(X - s / 2, Y - s / 2); x.scale(s / 100, s / 100); x.fillStyle = c; for (const p of PATH[n] ||= ICONS[n].map((d) => new Path2D(d))) x.fill(p, 'evenodd'); x.restore(); };
 const mix = (a, b, k) => a + (b - a) * k, ease = (t) => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), sx = (s) => (s & 7) - 3.5, sz = (s) => 3.5 - (s >> 3);
 export class Flat {

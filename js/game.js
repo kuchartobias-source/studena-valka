@@ -1,6 +1,6 @@
 // Pravidla Studené války nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, DIAG, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, name } from './pos.js?v=9';
+import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, DIAG, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, name } from './pos.js?v=10';
 
 export const RULES = {
   enr: 4,      // kolik rafinovaného uranu potřebuje hlavice
@@ -9,9 +9,10 @@ export const RULES = {
   back: 0,     // a kolik řad za něj (0 = jen dopředu a po vlastní řadě)
   fuse: 3,     // kolik tahů po sobě má soupeř, než odbije půlnoc
   quiet: 100,  // tolik tahů bez krize znamená remízu
+  forge: true, // čtyři urany a čtyři výzkumy se samy promění v hotovou bombu ve skladu (do konce roku 2026 ležel uran v rafinerii až do nabití)
   co: true,    // místo druhého sila stojí Civilní obrana (partie zapsané do konce roku 2026 měly sila dvě)
 };
-export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, n = 3 je zrušená krátká partie
+export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4, forge: r > 5 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, n = 3 je zrušená krátká partie
 // Pásmo strany: dvě řady před pěšci až k oponě uprostřed desky
 const ZONES = [[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]];
 export const zone = (side) => ZONES[side];
@@ -21,12 +22,14 @@ export const near = (a, b) => Math.abs((a & 7) - (b & 7)) <= 1 && Math.abs((a >>
 export const fits = (site, s) => site.every((x) => x < 0 || Math.abs((x & 7) - (s & 7)) + Math.abs((x >> 3) - (s >> 3)) > 1);
 // Kam jde zničenou základnu postavit znovu: nikam, kam dopadla raketa. Nezbude-li pole stranou od ostatních základen, smí i vedle nich
 export const sites = (site, side, burnt) => { const L = zone(side).filter((s) => !burnt.has(s) && !site.includes(s)), F = L.filter((s) => fits(site, s)); return F.length ? F : L; };
-export const newSecret = (site) => ({ site: [...site], raw: 0, enr: 0, res: 0, silo: {} }); // site: důl, rafinerie, výzkum; silo[pole] = je v něm ostrá hlavice?
+export const newSecret = (site) => ({ site: [...site], raw: 0, enr: 0, res: 0, bomb: 0, silo: {} }); // site: důl, rafinerie, výzkum; silo[pole] = je v něm ostrá hlavice?
 export const work = (S, j, R0) => { // práce na objektu j; vrací, zda vůbec něco vzniklo
   if (j === 0) { S.raw++; return true; }
   if (j === 1) { if (!S.raw) return false; S.raw--; S.enr++; return true; }
   if (S.res >= R0.res) return false; S.res++; return true;
 };
+export const forge = (S, R0) => { if (R0.forge) while (S.enr >= R0.enr && S.res >= R0.res) { S.enr -= R0.enr; S.bomb = (S.bomb || 0) + 1; } return S; }; // je-li z čeho, bomba se hned postaví a uran z rafinerie zmizí
+export const stock = (S, R0) => S.enr + (S.bomb || 0) * R0.enr; // všechen rafinovaný uran ve skladu, i ten v hotových bombách
 export const wipe = (S, j) => { if (j === 0) S.raw = 0; else if (j === 1) S.enr = 0; else S.res = 0; };
 // Body vítěze a druhé strany. Ustoupit nebo být přistižen s maketou stojí míň než schytat hlavici, proto se vyplatí blafovat i věřit.
 export const SCORE = { uder: [3, 0], vzdal: [3, 0], cas: [3, 0], podvod: [3, 0], ustup: [2, 1], maketa: [2, 1], mir: [2, 2], opakovani: [1, 1], dohoda: [1, 1], klid: [1, 1], zanik: [0, 0] };
@@ -46,7 +49,7 @@ export class Game {
   loaded(side) { return this.silos(side).filter((s) => this.pos.o[s]); }
   reach(s, q, side) { const d = ((q >> 3) - (s >> 3)) * (side ? -1 : 1); return d >= -this.R.back && d <= this.R.range; } // doletí bomba strany side ze sila na poli s na pole q? Počítají se jen řady.
   aims(s, side) { return this.reach(s, this.pos.k[side ^ 1], side); }
-  ready(side) { const s = this.sec[side]; return !!s && s.enr >= this.R.enr && s.res >= this.R.res; }     // má hotovou hlavici ve skladu
+  ready(side) { const s = this.sec[side]; return !!s && (this.R.forge ? s.bomb > 0 : s.enr >= this.R.enr && s.res >= this.R.res); }     // má hotovou hlavici ve skladu
   live(side) { const s = this.sec[side]; return !!s && this.loaded(side).some((x) => s.silo[x]); }          // má ostré silo
   guard(side, s) { const c = C | side << 3, b = this.pos.b, o = this.pos.o; if (b[s] === c && !o[s]) return s; const j = KJ[s]; for (let i = 0; i < j.length; i++) if (b[j[i]] === c && !o[j[i]]) return j[i]; return -1; } // odkud Civilní obrana strany side zachrání zásoby základny na poli s? Stojí na něm nebo hned vedle
   spyNear(side, s) { const b = this.pos.b, q = Q | side << 3, me = side ^ 1; if (b[s] === q) return half(me, s); const j = KJ[s]; for (let i = 0; i < j.length; i++) if (b[j[i]] === q && half(me, j[i])) return true; return false; } // Špión poslouchá jen za oponou
@@ -67,7 +70,7 @@ export class Game {
   // ---------- provedení ----------
   // live = tajná volba při nabití (ostrá, nebo maketa); given = hlášení zvenku tam, kde něčí tajný list neznám. Vrací veřejné hlášení; to stačí komukoli k přehrání partie bez tajností.
   // Všechen rafinovaný uran strany, i ten, který už je v bombě v silu
-  uranium(side) { const S = this.sec[side]; return S.enr + (this.live(side) ? this.R.enr : 0); }
+  uranium(side) { const S = this.sec[side]; return stock(S, this.R) + (this.live(side) ? this.R.enr : 0); }
   // Kdo může na konci tahu pracovat: kostka stojí na svém objektu, má nahoře jeho znak a je z čeho. Pracuje vždy právě jedna a soupeř se nedozví která.
   jobs(side) { const S = this.sec[side], b = this.pos.b, o = this.pos.o, c = P | side << 3; return S ? [0, 1, 2].filter((j) => { const s = S.site[j]; return s >= 0 && b[s] === c && JOB[o[s]] === j && (j !== 1 || S.raw > 0) && (j !== 2 || S.res < this.R.res); }) : []; }
   act(m, live = false, given = {}, job = -1) {
@@ -75,10 +78,10 @@ export class Game {
     p.make(m);
     if (kind === STRIKE) { p.o[from] = 1; this.burnt.add(to); const h = E ? E.site.indexOf(to) : given.hit ? 9 : -1; rep.hit = h >= 0; const c = rep.hit ? this.guard(foe, to) : -1; if (c >= 0) { p.o[c] = 1; rep.saved = c; } if (E && h >= 0) { if (c < 0) wipe(E, h); E.site[h] = -1; } if (rep.hit) this.wait[foe] = to; }
     else if (kind === LOAD) {
-      if (S) { if (live && this.ready(me)) { S.enr -= this.R.enr; S.silo = { [from]: true }; } else S.silo = { [from]: false }; }
+      if (S) { if (live && this.ready(me)) { if (this.R.forge) S.bomb--; else S.enr -= this.R.enr; S.silo = { [from]: true }; } else S.silo = { [from]: false }; }
       p.o[from] = 1; this.quiet = 0; if (!this.fuse) this.fuse = { by: me, left: this.R.fuse, new: true }; else this.fuse.left = 0;
     }
-    const f = this.fuse, done = !p.ph; this.did = -1; if (done && kind !== PASS) { if (S) { const L = this.jobs(me); if (L.length) { const j = this.did = L.includes(job) ? job : L[0]; work(S, j, this.R); if (this.spyNear(foe, S.site[j])) rep.heard = true; } } else if (given.heard) rep.heard = true; }
+    const f = this.fuse, done = !p.ph; this.did = -1; if (done && kind !== PASS) { if (S) { const L = this.jobs(me); if (L.length) { const j = this.did = L.includes(job) ? job : L[0]; work(S, j, this.R); forge(S, this.R); if (this.spyNear(foe, S.site[j])) rep.heard = true; } } else if (given.heard) rep.heard = true; }
     if (done && kind !== PASS) for (const s of this.burnt) if (p.b[s] === (C | me << 3)) { this.burnt.delete(s); rep.clean = s; } // spáleniště, na kterém Civilní obrana končí tah, je uklizené
     this.log.push({ m, rep }); this.ply++; if (done) { this.t++; this.quiet++; }
     if (f && !f.new && me !== f.by && kind !== LOAD) { if (done) f.left--; if (!this.loaded(f.by).some((s) => this.aims(s, f.by))) { rep.fled = true; this.calm(); } } // Vůdce utekl z dosahu: krize pomine
@@ -87,7 +90,7 @@ export class Game {
     return rep;
   }
   calm() { // krize pominula: sila se vyprázdní a ostrá hlavice se vrátí do skladu
-    for (const i of [0, 1]) { const S = this.sec[i]; for (const s of this.loaded(i)) { if (S && S.silo[s]) S.enr += this.R.enr; this.pos.o[s] = 0; } if (S) S.silo = {}; }
+    for (const i of [0, 1]) { const S = this.sec[i]; for (const s of this.loaded(i)) { if (S && S.silo[s]) { if (this.R.forge) S.bomb++; else S.enr += this.R.enr; } this.pos.o[s] = 0; } if (S) S.silo = {}; }
     this.fuse = null; this.midnight = false; this.crises++;
   }
   canYield(side) { return !!this.fuse && !this.over && !this.midnight && this.fuse.by !== side; }

@@ -1,9 +1,9 @@
 // Předpis ŠCH–1: kniha, která přiletí z poličky, otevře se a listuje se v ní opravdovými listy.
 // Text je z PRAVIDLA.md, stránky se zalomí podle velikosti knihy; psací stroj je předpis, pero jsou poznámky předchozí služby.
-import { ICONS } from './icons.js?v=9';
-import { cover } from './signs.js?v=9';
-import { line, path } from './ink.js?v=9';
-import { mul, trans } from './mat.js?v=9';
+import { ICONS } from './icons.js?v=10';
+import { cover } from './signs.js?v=10';
+import { line, path } from './ink.js?v=10';
+import { mul, trans } from './mat.js?v=10';
 
 // ---------- obrázky ----------
 const paths = (n) => ICONS[n].map((d) => `<path d="${d}"/>`).join('');
@@ -38,7 +38,7 @@ function md(src) {
   return out.join('');
 }
 let book = null;
-const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=9')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
+const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=10')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
 
 // ---------- poznámky perem: jen to, co z předpisu plyne ----------
 const NOTE = { 0: 'Tak hlavně neuhnout dřív, než vím, co má on!', 1: 'rohem ano, hranou NE', 2: 'nejdřív kostka, pak figura!!', 3: 'krok = Výzkum, skok = Těžba, úkrok = Rafinace. Naučit nazpaměť!', 4: 'nabil před třináctým kolem = maketa', 5: 'Špión u vlastní první řady nic neslyší', 6: 'z rohu se neutíká', 7: 'mám maketu → tvářit se klidně', 8: 'dvakrát ustoupit = pořád dva body', 9: 'propiska zase zmizela' };
@@ -77,8 +77,8 @@ export function rulebook(app) {
   const marks = (p) => { const k = pages.length - 1, d = one ? 0 : 1; el.style.setProperty('--l', (p / k).toFixed(3)); el.style.setProperty('--r', (1 - p / k).toFixed(3)); let now = 0; starts.forEach((s, i) => { if (s <= p + d) now = i; }); for (const [i, b] of [...$('.usi').children].entries()) { b.classList.toggle('vlevo', !one && starts[i] < p); b.setAttribute('aria-current', i === now); } $('.zpatky').hidden = p <= 0; $('.dal').hidden = p >= last(); };
   // Otočení listu: list je rozříznutý na proužky, okraj předbíhá hřbet, takže se papír při otáčení prohne
   const flip = async (front, back, dir, ms, n = 7, riders = []) => {
-    const s = elm('otoc' + (n === 1 ? ' tvrda' : '')), w = pw / n, parts = []; let host = s;
-    for (let j = 0; j < n; j++) { const q = elm('prouzek'); q.style.cssText = j ? `left:${w}px;width:${w}px` : `width:${w}px`; for (const [src, side] of [[front, 'lic'], [back, 'rub']]) { const f = elm(side), c = src.cloneNode(true), z = elm('stin'); c.style.left = (side === 'lic' ? -j * w : -(n - 1 - j) * w) + 'px'; f.append(c, z); q.append(f); } host.append(q); host = q; parts.push(q); }
+    const s = elm('obrat' + (n === 1 ? ' tvrda' : '')), w = pw / n, parts = []; let host = s;
+    for (let j = 0; j < n; j++) { const q = elm('dilek'); q.style.cssText = j ? `left:${w}px;width:${w}px` : `width:${w}px`; for (const [src, side] of [[front, 'lic'], [back, 'rub']]) { const f = elm(side), c = src.cloneNode(true), z = elm('stin'); c.style.left = (side === 'lic' ? -j * w : -(n - 1 - j) * w) + 'px'; f.append(c, z); q.append(f); } host.append(q); host = q; parts.push(q); }
     for (const b of riders) { const c = b.cloneNode(true); c.className = 'ucho jede'; c.style.setProperty('--i', b.dataset.k); c.style.left = w + 'px'; host.append(c); } // záložka sedí na listu, takže letí s ním
     el.append(s); const N = 16, ang = (j, u) => { const lag = n > 1 ? 0.3 * (1 - j / (n - 1)) : 0, v = Math.min(1, Math.max(0, (u - lag) / (1 - 0.3 * (n > 1)))); return -180 * (v < 0.5 ? 2 * v * v : 1 - 2 * (1 - v) * (1 - v)); }, L = [];
     parts.forEach((q, j) => { const K = [], Z = []; for (let i = 0; i <= N; i++) { const u = dir > 0 ? i / N : 1 - i / N, a = ang(j, u), d = a - (j ? ang(j - 1, u) : 0); K.push({ transform: `rotateY(${d.toFixed(2)}deg)` }); Z.push({ opacity: (0.42 * Math.pow(Math.sin(-a * Math.PI / 180), 1.5)).toFixed(3) }); } L.push(q.animate(K, { duration: ms, fill: 'both' })); for (const z of q.querySelectorAll(':scope > .lic > .stin, :scope > .rub > .stin')) L.push(z.animate(Z, { duration: ms, fill: 'both' })); });
@@ -99,7 +99,7 @@ export function rulebook(app) {
   };
   let closing = null; const shut = () => closing ||= (async () => { // levá půlka se překlopí zpátky a kniha je zavřená
     if (!opened || busy) return; busy = true; const b = one ? blank() : pages[at]; app.sound.play('kniha'); el.classList.remove('otevreny'); left.replaceChildren(); el.style.transition = 'transform .62s cubic-bezier(.4, 0, .3, 1)'; if (!one) el.style.transform = 'translateX(calc(var(--pw) * -.5))'; await openLeaf(face(), b, -1, 620); })();
-  const openLeaf = async (f, b, dir = 1, ms = 900) => { const cv = f.querySelector('canvas'), p = flip(f, b, dir, ms, 1), d = el.querySelector('.otoc .lic canvas'); d.width = cv.width; d.height = cv.height; d.getContext('2d').drawImage(cv, 0, 0); return p; };
+  const openLeaf = async (f, b, dir = 1, ms = 900) => { const cv = f.querySelector('canvas'), p = flip(f, b, dir, ms, 1), d = el.querySelector('.obrat .lic canvas'); d.width = cv.width; d.height = cv.height; d.getContext('2d').drawImage(cv, 0, 0); return p; };
   const load = chapters().then((c) => { C = c; if (dead) return false; size(); typeset(); return true; }).catch(() => { el.classList.add('chyba'); el.innerHTML = '<p>Předpisy se nepodařilo načíst. Zkuste stránku obnovit.</p>'; return false; });
   el.onclick = (e) => { const k = e.target.closest('[data-k]'); if (k) { turn(k.dataset.t ? 0 : starts[+k.dataset.k]); return; } if (swiped) { swiped = false; return; } if (e.target.closest('.dal') || e.target.closest('.misto-p')) turn(at + step()); else if (e.target.closest('.zpatky') || e.target.closest('.misto-l')) turn(at - step()); };
   let x0 = null, swiped = false; el.onpointerdown = (e) => { x0 = e.clientX; swiped = false; }; el.onpointerup = (e) => { if (x0 === null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 44) { swiped = true; turn(at + (d < 0 ? step() : -step())); setTimeout(() => { swiped = false; }, 60); } };

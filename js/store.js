@@ -1,7 +1,7 @@
-// Paměť prohlížeče: nastavení, rozehraná partie (partie4, sit5), archiv (r = podle kterých pravidel se hrálo; 4 = dvě Sila, 5 = Civilní obrana; starší už přehrát nejdou). Když úložiště nejde použít, hra běží dál bez něj.
+// Paměť prohlížeče: nastavení, rozehraná partie (partie4, sit6), archiv (r = podle kterých pravidel se hrálo; 4 = dvě Sila, 5 = Civilní obrana, 6 = hotová bomba leží ve skladu; starší už přehrát nejdou). Když úložiště nejde použít, hra běží dál bez něj.
 const mem = {}, PRE = 'sv-' + (location.search.match(/[?&]zkouska=(\w+)/)?.[1] || ''); // zkouška ve dvou rámech nesmí sdílet paměť
 export const get = (k, d = null) => { try { const v = localStorage.getItem(PRE + k); return v === null ? mem[k] ?? d : JSON.parse(v); } catch { return mem[k] ?? d; } };
 export const set = (k, v) => { mem[k] = v; try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch { /* plno nebo zakázáno */ } };
 export const del = (k) => { delete mem[k]; try { localStorage.removeItem(PRE + k); } catch { /* nic */ } };
-for (const k of ['partie2', 'sit2', 'partie3', 'sit3', 'sit4']) del(k); // rozehrané partie podle starých pravidel už dohrát nejdou
+for (const k of ['partie2', 'sit2', 'partie3', 'sit3', 'sit4', 'sit5']) del(k); // rozehrané partie podle starých pravidel už dohrát nejdou
 export const archive = { list: () => get('archiv', []), add(g) { const a = [{ ...g, r: g.r || 5 }, ...archive.list().filter((x) => x.id !== g.id)].slice(0, 60); set('archiv', a); }, remove(id) { set('archiv', archive.list().filter((x) => x.id !== id)); } };

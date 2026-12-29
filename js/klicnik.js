@@ -1,9 +1,9 @@
 // Klíčník: vývojářské menu k tajemstvím krytu. Otevře ho slovo „klicnik“ napsané na klávesnici, na telefonu sedm rychlých klepnutí na podlahu místnosti.
 // Mění jen hádanku v tomto prohlížeči, partií ani poražených velitelů se nedotkne.
-import * as store from './store.js?v=9';
-import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=9';
-import { setBreakers } from './places.js?v=9';
-import { listina } from './listina.js?v=9';
+import * as store from './store.js?v=10';
+import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=10';
+import { setBreakers } from './places.js?v=10';
+import { listina } from './listina.js?v=10';
 
 const WORD = 'klicnik', PLACE = ['ztracený', 'u hráče', 'v rozvaděči'], DR = [2, 8, 11];
 const light = (k) => (v) => { if (v) setPart(k, 2); store.set(k, !v); }, breaker = (k) => (v) => { setPart(k, v); if (v < 2) store.set(k, true); };
@@ -17,7 +17,7 @@ export async function open(app) {
   const t = app.table, ROWS = [
     ['Zásuvky 2, 8 a 11', 'po všech třech leží v zásuvce 11 jistič', ['neotevřené', 'otevřené'], () => (DR.every((k) => store.get('supliky', []).includes(k)) ? 1 : 0), (v) => store.set('supliky', v ? DR : [])],
     ['Jistič lustru', 'ze zásuvky 11', PLACE, () => part('lustr'), breaker('lustr')],
-    ['Jistič zářivek', 'za výhru nad všemi veliteli', PLACE, () => part('zarivky'), breaker('zarivky')],
+    ['Jistič zářivek', 'za výhru nebo mír se všemi veliteli', PLACE, () => part('zarivky'), breaker('zarivky')],
     ['Lustr', 'bez jističe zhasnout nejde', ['svítí', 'zhasnutý'], () => (lit('lustr') ? 0 : 1), light('lustr')],
     ['Zářivky', 'když nesvítí ani lustr, ukáže se 1137', ['svítí', 'zhasnuté'], () => (lit('zarivky') ? 0 : 1), light('zarivky')],
     ['Kolo od dveří', 'za splněný výcvik visí na nástěnce', ['ztracené', 'u hráče', 'na dveřích'], () => part('kolo'), (v) => setPart('kolo', v)],

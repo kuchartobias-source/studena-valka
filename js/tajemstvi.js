@@ -1,17 +1,17 @@
 // Co se v krytu skrývá: ztracené jističe, svítící číslo, čas na hodinách a chodba za kartotékou. Nikde ve hře se o tom nemluví.
-import { PEOPLE } from './people.js?v=9';
-import { rot } from './mat.js?v=9';
-import * as store from './store.js?v=9';
+import { PEOPLE } from './people.js?v=10';
+import { rot } from './mat.js?v=10';
+import * as store from './store.js?v=10';
 
 export const FIVE = Object.keys(PEOPLE).filter((k) => !PEOPLE[k].retired);
-// ---------- poražení velitelé: { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------
+// ---------- poražení velitelé (výhrou, nebo mírem): { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------
 export function wins() {
   const W = store.get('porazeni', {}); let more = false;
-  for (const g of store.archive.list()) { const s = g.over?.score; if (g.mode !== 'ai' || !s || !(s[g.side] > s[g.side ^ 1]) || !PEOPLE[g.style]) continue; const L = (W[g.style] ||= [0, 0, 0, 0]); if (!L[g.level]) { L[g.level] = 1; more = true; } }
+  for (const g of store.archive.list()) { const s = g.over?.score; if (g.mode !== 'ai' || !s || !(s[g.side] > s[g.side ^ 1] || g.over.kind === 'mir') || !PEOPLE[g.style]) continue; const L = (W[g.style] ||= [0, 0, 0, 0]); if (!L[g.level]) { L[g.level] = 1; more = true; } }
   if (more) store.set('porazeni', W); return W;
 }
 export const beaten = (k, level = null) => { const L = wins()[k]; return !!L && (level === null ? L.some(Boolean) : !!L[level]); };
-// Výhra nad počítačem; vrátí true, když jí hráč porazil posledního z pěti velitelů a patří mu jistič
+// Výhra nad počítačem nebo mír s ním; vrátí true, když jí hráč porazil posledního z pěti velitelů a patří mu jistič
 export function award(style, level) { const W = wins(), L = (W[style] ||= [0, 0, 0, 0]); L[level] = 1; store.set('porazeni', W); if (part('zarivky') || !FIVE.every((k) => beaten(k))) return false; setPart('zarivky', 1); return true; }
 
 // ---------- jističe lustru a zářivek: 0 = ztracený, 1 = hráč ho má u sebe, 2 = zpátky v rozvaděči ----------

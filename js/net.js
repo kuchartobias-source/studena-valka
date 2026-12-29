@@ -10,7 +10,7 @@ const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084
 // Kód místnosti: 12 znaků
 export const ROOM_RE = /^[a-z0-9]{12}$/;
 // Verze protokolu = verze pravidel. Kanály jsou jiné než u Schizmatu, takže se obě hry nikdy nepotkají.
-const APP = 'sv5'; // sv1 až sv4 = dřívější pravidla; s nimi se hrát nedá
+const APP = 'sv6'; // sv1 až sv5 = dřívější pravidla; s nimi se hrát nedá
 const SETTLE = 1500; // jak dlouho po přihlášení k odběru sbíráme uloženou historii
 
 export function newRoomId() {

@@ -1,6 +1,6 @@
 // Místnost krytu: stěny, světla, nábytek a věci, které něco dělají. Stejné jednotky jako stůl (1 = pole šachovnice).
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=9';
-import { chain, cross, norm, sub } from './mat.js?v=9';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=10';
+import { chain, cross, norm, sub } from './mat.js?v=10';
 
 export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30, ROCK: 31, GRAVEL: 23 };
 export const RMATS = { // barva, drsnost, kov, lak
@@ -113,6 +113,7 @@ export function build(atlas, P) {
   lamp.add(rod([0, 11.8, 0], [0, 14, 0], 0.05, { mat: RM.RUBBER, seg: 8 }));
   lamp.add(lathe([[0, 9.2, RM.BULB], [0.66, 9.06, RM.BULB], [1.46, 8.52, RM.BULB], [2.03, 8.06, RM.ENAMEL, 1], [2.1, 8.06, RM.GREEN, 1], [2.06, 8.14], [1.5, 8.64], [0.7, 9.2], [0.42, 9.44], [0.36, 9.92], [0.2, 10.02], [0, 10.02]], { seg: 56, mat: RM.GREEN }), trans(0, 1.9, 0));
   lamp.add(ball(0.5, { mat: RM.BULB, seg: 20 }), trans(0, 10.12, 0));
+  hit('lampa', N ? [-1.1, 12, -1.1] : [-2.2, 9.9, -2.2], N ? [1.1, 14, 1.1] : [2.2, 13.9, 2.2]);
   items.lampa = { meshData: lamp, T: N ? chain(trans(0, 7.1, 0), scale(0.5)) : trans(0, 0, 0), over: true }; // shora by zakrývala desku, proto ji stůl z výšky nekreslí
   // ---- stůl: ocelový podstavec ----
   box(S, 10.5, 0.5, 10.5, RM.GREEN, trans(0, -0.56, 0), 0.08); box(S, 8.6, 0.5, 8.6, RM.IRON, trans(0, -1.0, 0));
