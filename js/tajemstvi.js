@@ -1,7 +1,7 @@
 // Co se v krytu skrývá: ztracené jističe, svítící číslo, čas na hodinách a chodba za kartotékou. Nikde ve hře se o tom nemluví.
-import { PEOPLE } from './people.js?v=8';
-import { rot } from './mat.js?v=8';
-import * as store from './store.js?v=8';
+import { PEOPLE } from './people.js?v=9';
+import { rot } from './mat.js?v=9';
+import * as store from './store.js?v=9';
 
 export const FIVE = Object.keys(PEOPLE).filter((k) => !PEOPLE[k].retired);
 // ---------- poražení velitelé: { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------

@@ -27,6 +27,7 @@ export const ICONS = {
   // Diplomat: holubice s ratolestí
   diplomat: ['M4 41L17 35C20 26 30 21 39 26C43 28 46 32 48 37C47 24 53 11 68 3C68 11 70 16 74 20L82 12C83 19 84 24 88 28L97 24C95 42 86 56 70 62L95 72L89 77L95 84L62 79C49 87 32 83 25 70C20 61 22 50 21 44Z' + disc(29.5, 34, 3)],
 };
+ICONS.obrana = [disc(50, 50, 46) + disc(50, 50, 38), 'M50 19L78 67H22Z']; // znak Civilní obrany: trojúhelník v kruhu
 ICONS.tezba = ICONS.hornik; ICONS.vyzkum = ICONS.vedec;
 export const JOBS = ['tezba', 'obohaceni', 'vyzkum'];                 // pořadí jako v pos.js
 export const FACE_ORDER = ['tezba', 'tezba', 'vyzkum', 'vyzkum', 'obohaceni', 'obohaceni']; // nahoře, dole, vpředu, vzadu, vpravo, vlevo

@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=8';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=8';
-import { Mesh, roundBox } from './shapes.js?v=8';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=8';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=8';
-import * as SH from './shaders.js?v=8';
-import { paintBoard, HALF } from './board.js?v=8';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=8';
-import { cislo } from './stetec.js?v=8';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=8';
-import { signs, label } from './signs.js?v=8';
+import * as store from './store.js?v=9';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=9';
+import { Mesh, roundBox } from './shapes.js?v=9';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=9';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=9';
+import * as SH from './shaders.js?v=9';
+import { paintBoard, HALF } from './board.js?v=9';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=9';
+import { cislo } from './stetec.js?v=9';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=9';
+import { signs, label } from './signs.js?v=9';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -253,6 +253,7 @@ export class Table {
     fn(this.m[p.type], B);
     if (p.type === 'Q') fn(this.m.dish, mul(B, rot(p.dish || 0, 0, 1, 0)));
     if (p.type === 'B' && p.rocket) fn(this.m.rocket, p.fly ? p.fly : B);
+    if (p.type === 'C' && p.rocket) fn(this.m.siren, mul(B, rot(p.wail || 0, 0, 1, 0)));
     if (p.type === 'R') {
       for (const k of [0, 1]) fn(this.m.hatch, chain(B, trans(0, 0.645, 0), rot(k * Math.PI, 0, 1, 0), trans(-0.232, 0, 0), rot(-1.9 * p.open, 0, 0, 1), trans(0.232, 0, 0)));
       if (p.rise > 0.01 && !p.fired && !p.icbm) fn(this.m.warhead, mul(B, trans(0, 0.22 - 0.42 * (1 - p.rise), 0)));
@@ -315,6 +316,11 @@ export class Table {
       p.fly = chain(trans(...c), M0, trans(0, -0.225, 0));
       if (t - last > 0.035) { last = t; this.puff([c[0] - d[0] * 0.1, c[1] - d[1] * 0.1, c[2] - d[2] * 0.1], { life: 0.8, s0: 0.06, s1: 0.26, a: 0.6, rise: 0.05 }); this.puff(c, { kind: 1, life: 0.12, s0: 0.22, s1: 0.1, col: [1, 0.6, 0.25], a: 0.9, rise: 0 }); }
     }, ease.lin).then(() => { p.fly = null; p.rocket = false; this.shadowDirty = true; return this.boom(to); });
+  }
+  // Civilní obrana zachraňuje: houkačka se roztočí a zásoby z ní zmizí
+  save(id, { dur = 1150 } = {}) {
+    const p = this.pieces.get(id); if (!p) return Promise.resolve(); const done = () => { p.wail = 0; p.rocket = false; this.shadowDirty = true; this.need(); }; if (this.reduced) { done(); return Promise.resolve(); } let last = 0;
+    return this.tween(dur, (k, t) => { p.wail = 15 * t * t; if (t - last > 0.16) { last = t; this.puff([p.x, 0.1, p.z], { kind: 2, life: 0.6, s0: 0.3, s1: 1.7, col: [1, 0.72, 0.25], a: 0.5, rise: 0 }); } }, ease.lin).then(done);
   }
   // Strategická střela: vyletí ze sila mimo obraz
   launch(id, { dur = 1500 } = {}) {

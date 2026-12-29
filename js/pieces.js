@@ -1,13 +1,13 @@
 // Figury a stůl jako trojrozměrná tělesa. Jednotka = strana pole; figura stojí na výšce 0, výška nahoru.
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=8';
-import { chain, cross, norm } from './mat.js?v=8';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=9';
+import { chain, cross, norm } from './mat.js?v=9';
 
 // Materiály (čísla se posílají do shaderu)
 export const M = { BODY: 0, ACCENT: 1, STEEL: 2, DARK: 3, LAMP: 4, WHITE: 5, RED: 6, CONCRETE: 7, BRASS: 8, INNER: 9, FACE: 10, /* 10–15 strany kostky */
   RIM: 16, BOARD: 17, TRIM: 18, PLATE: 19, GLASS: 20, PIN: 21 };
 
 export const DIE = 0.56;            // hrana kostky
-export const HEIGHT = { K: 1.22, Q: 1.0, R: 0.74, B: 0.98, N: 0.92, P: DIE };
+export const HEIGHT = { K: 1.22, Q: 1.0, R: 0.74, B: 0.98, N: 0.92, C: 0.9, P: DIE };
 
 const base = (r = 0.37) => [[0, 0], [r - 0.015, 0, M.DARK, 1], [r, 0.02, M.DARK], [r, 0.05, M.DARK, 1], [r, 0.05, M.BODY, 1], [r - 0.006, 0.085], [r - 0.045, 0.115, M.BODY, 1],
   [r - 0.045, 0.115, M.ACCENT, 1], [r - 0.045, 0.145, M.ACCENT, 1], [r - 0.045, 0.145, M.BODY, 1], [r - 0.075, 0.165]];
@@ -177,6 +177,19 @@ function knight() {
   return g;
 }
 
+function shelter() { // Civilní obrana: sloup poplachové sirény; houkačka je zvlášť, po záchraně zmizí
+  const g = new Mesh();
+  g.add(lathe([...base(), [0.22, 0.195], [0.15, 0.27], [0.112, 0.38], [0.1, 0.5], [0.112, 0.57, M.BODY, 1], [0.18, 0.582], [0.19, 0.6], [0.18, 0.618, M.BODY, 1],
+    [0.13, 0.624, M.BODY, 1], [0.13, 0.624, M.ACCENT, 1], [0.13, 0.645, M.ACCENT, 1], [0.13, 0.645, M.STEEL, 1], [0, 0.65, M.STEEL]], { seg: 48 }));
+  return g;
+}
+function siren() { // dvě trouby proti sobě na motoru
+  const g = new Mesh();
+  g.add(lathe([[0.075, 0.64, M.STEEL, 1], [0.075, 0.67, M.STEEL, 1], [0.098, 0.68, M.BODY, 1], [0.1, 0.84, M.BODY], [0.085, 0.862, M.BODY, 1], [0.05, 0.866, M.ACCENT, 1], [0.045, 0.892, M.ACCENT], [0, 0.9, M.ACCENT]], { seg: 32 }));
+  for (const s of [1, -1]) g.add(lathe([[0.05, 0], [0.062, 0.05], [0.09, 0.11], [0.135, 0.17], [0.15, 0.185, M.BODY, 1], [0.158, 0.188, M.ACCENT, 1], [0.162, 0.2, M.ACCENT], [0.155, 0.21, M.ACCENT, 1], [0.142, 0.205, M.INNER, 1], [0.085, 0.13, M.INNER], [0.05, 0.08, M.INNER], [0, 0.075, M.INNER]], { seg: 32 }), chain(trans(s * 0.075, 0.765, 0), rot(-s * Math.PI / 2, 0, 0, 1)));
+  return g;
+}
+
 function die() { // strany: 0 nahoře, 1 dole, 2 vpředu, 3 vzadu, 4 vpravo, 5 vlevo; střed v počátku
   return roundBox(DIE, DIE, DIE, 0.055, { face: (f) => M.FACE + f, n: 4 });
 }
@@ -191,5 +204,5 @@ function pin() { // špendlík na mapu
 }
 
 export function buildMeshes() {
-  return { K: king(), Q: queen(), dish: dish(), R: rook(), hatch: hatch(), B: bishop(), rocket: bishopRocket(), warhead: warhead(), N: knight(), P: die(), lamp: lamp(), pin: pin() };
+  return { K: king(), Q: queen(), dish: dish(), R: rook(), hatch: hatch(), B: bishop(), rocket: bishopRocket(), warhead: warhead(), N: knight(), C: shelter(), siren: siren(), P: die(), lamp: lamp(), pin: pin() };
 }

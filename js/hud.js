@@ -1,9 +1,9 @@
 // Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=8';
-import { Blok } from './blok.js?v=8';
-import { name } from './pos.js?v=8';
-import { zone } from './game.js?v=8';
-import { VECI, telefon, vlajka, reproduktor, smerovka, fax, sipka, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=8';
+import { svgIcon, JOBS } from './icons.js?v=9';
+import { Blok } from './blok.js?v=9';
+import { name } from './pos.js?v=9';
+import { zone } from './game.js?v=9';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, sipka, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=9';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];

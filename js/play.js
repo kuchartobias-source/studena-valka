@@ -1,19 +1,19 @@
 // Řízení partie: kdo je na tahu, co smí kdo vidět, co se odehraje na stole a co se napíše na pultu.
-import { P, N, B, R, Q, K, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, LOOK, spinPath, Pos, mv, half as onHalf, name } from './pos.js?v=8';
-import { Game, bomb, zone, inZone, fits } from './game.js?v=8';
-import { Belief } from './belief.js?v=8';
-import { Brain, tempi, dice } from './ai.js?v=8';
-import { MARK } from './table.js?v=8';
-import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=8';
-import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=8';
-import { person, telegram } from './people.js?v=8';
-import { listina } from './listina.js?v=8';
-import { award } from './tajemstvi.js?v=8';
-import * as store from './store.js?v=8';
+import { P, N, B, R, Q, K, C, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, LOOK, spinPath, Pos, mv, half as onHalf, name } from './pos.js?v=9';
+import { Game, old, zone, inZone, fits } from './game.js?v=9';
+import { Belief } from './belief.js?v=9';
+import { Brain, tempi, dice } from './ai.js?v=9';
+import { MARK } from './table.js?v=9';
+import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=9';
+import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=9';
+import { person, telegram } from './people.js?v=9';
+import { listina } from './listina.js?v=9';
+import { award } from './tajemstvi.js?v=9';
+import * as store from './store.js?v=9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const LET = ' PNBRQK', CZ = ['', '', 'K', 'R', 'S', 'Š', 'V'], WHO = ['', 'Lid', 'Kontrarozvědčík', 'Raketa', 'Silo', 'Špión', 'Vůdce'];
+const LET = ' PNBRQKC', CZ = ['', '', 'K', 'R', 'S', 'Š', 'V', 'C'], WHO = ['', 'Lid', 'Kontrarozvědčík', 'Raketa', 'Silo', 'Špión', 'Vůdce', 'Civilní obrana'];
 const LOST = ['Přišli jste o všechen nerafinovaný uran.', 'Přišli jste o všechen rafinovaný uran.', 'Přišli jste o celý dosavadní výzkum.'], HIT = ['váš důl', 'vaši rafinerii', 'vaši výzkumnou stanici'];
 export const parts = (n) => (n ? `${n} ${n === 1 ? 'díl' : n < 5 ? 'díly' : 'dílů'} rafinovaného uranu` : 'žádný rafinovaný uran');
 const turns3 = (n) => (n === 1 ? 'Poslední tah' : `Zbývají ${n} tahy`);
@@ -35,12 +35,12 @@ export const TITLE = { mir: 'Mír', zanik: 'Zánik', dohoda: 'Remíza', opakovan
 const HOLD = mv(0, 0, PASS);
 
 export class Match {
-  // bomb = za kolik dílů uranu a výzkumů je bomba (4, krátká partie 3)
+  // r = podle kterých pravidel se hraje (5 = Civilní obrana místo druhého Sila), bomb = za kolik dílů je bomba; obojí se liší jen v uložených partiích
   // opts: { mode: 'ai' | 'hot' | 'net', side, style, level, sites?, events?, notes?, link?, id?, title? }
   constructor(app, opts) {
-    this.app = app; Object.assign(this, { mode: 'ai', side: 0, style: 'vyvazeny', level: 1, bomb: 4, sites: [null, null], events: [], notes: [{}, {}], id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, opts);
+    this.app = app; Object.assign(this, { mode: 'ai', side: 0, style: 'vyvazeny', level: 1, bomb: 4, r: opts.saved ? 4 : 5, sites: [null, null], events: [], notes: [{}, {}], id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, opts);
     if (this.side === 'los') this.side = Math.random() < 0.5 ? 0 : 1;
-    this.at = new Map(); this.uid = 0; this.R = bomb(this.bomb); this.g = new Game([null, null], this.R); this.eye = [null, null]; /* co právě vidí Vůdce za oponou */ this.kn = [null, null]; this.sel = -1; this.look = this.mode === 'hot' ? null : this.side; this.yaw = this.mode === 'hot' ? 0 : this.side; this.spots = []; this.open = false; this.jobs = new Map();
+    this.at = new Map(); this.uid = 0; this.R = old(this.bomb, this.r); this.g = new Game([null, null], this.R); this.eye = [null, null]; /* co právě vidí Vůdce za oponou */ this.kn = [null, null]; this.sel = -1; this.look = this.mode === 'hot' ? null : this.side; this.yaw = this.mode === 'hot' ? 0 : this.side; this.spots = []; this.open = false; this.jobs = new Map();
     this.title ||= this.mode === 'ai' ? person(this.style).name : this.mode === 'hot' ? 'U jednoho stolu' : 'Na dálku';
   }
   men(v) { return this.mode === 'hot' || v === this.side; }                         // sedí za stranou v člověk u tohoto zařízení?
@@ -84,7 +84,7 @@ export class Match {
       if (g.midnight) await this.midnight(); else if (g.wait[t] >= 0) await this.build(t); else await this.turn(t);
     }
   }
-  pack() { return { mode: this.mode, side: this.side, style: this.style, level: this.level, bomb: this.bomb, sites: this.sites, events: this.events, notes: this.notes, id: this.id, title: this.title }; }
+  pack() { return { mode: this.mode, side: this.side, style: this.style, level: this.level, bomb: this.bomb, r: this.r, sites: this.sites, events: this.events, notes: this.notes, id: this.id, title: this.title }; }
   save() { if (this.mode !== 'net' && !this.lesson && !this.g.over) store.set('partie4', this.pack()); this.link?.save(); }
   leave() { this.dead = true; this.hear?.abort(); this.worker?.terminate(); this.link?.close(); this.hud?.choice(null); $('#okno').hidden = true; $('#okno').classList.remove('se-listinou', 'odlozeno'); $('#predani').hidden = true; $('#predani').className = ''; $('#hra').replaceChildren(); const T = this.app.table; T.marks([]); T.red = 0; T.tubes = 1; T.minutes = 7; T.cam.yaw = 0; T.cam.pitch = 0.98; T.edge = undefined; T.setInset({ l: 0, r: 0, t: 0, b: 0 }); }
 
@@ -93,10 +93,10 @@ export class Match {
     const T = this.app.table, p = this.g.pos; T.clear(); this.at.clear();
     for (let s = 0; s < 64; s++) if (p.b[s]) this.stand(s);
   }
-  stand(s) { const p = this.g.pos, t = p.b[s] & 7, c = p.b[s] >> 3, id = 'f' + ++this.uid; this.at.set(s, id); this.app.table.put({ id, type: LET[t], side: c ? 'b' : 'w', sq: s, ori: t === P ? worldOri(c, p.o[s]) : undefined, armed: t === R && !!p.o[s], empty: t === B && !!p.o[s] }); return id; }
+  stand(s) { const p = this.g.pos, t = p.b[s] & 7, c = p.b[s] >> 3, id = 'f' + ++this.uid; this.at.set(s, id); this.app.table.put({ id, type: LET[t], side: c ? 'b' : 'w', sq: s, ori: t === P ? worldOri(c, p.o[s]) : undefined, armed: t === R && !!p.o[s], empty: (t === B || t === C) && !!p.o[s] }); return id; }
   check() { // po každém tahu: stojí na stole totéž co v pozici?
     const T = this.app.table, p = this.g.pos; let bad = T.pieces.size !== p.b.reduce((n, x) => n + (x ? 1 : 0), 0);
-    for (let s = 0; s < 64 && !bad; s++) { const q = this.at.has(s) && T.pieces.get(this.at.get(s)); bad = p.b[s] ? !q || q.sq !== s || q.type !== LET[p.b[s] & 7] || (q.side === 'b') !== p.b[s] > 7 || (q.type === 'R' && !!q.open !== !!p.o[s]) || (q.type === 'B' && q.rocket === !!p.o[s]) : !!q; }
+    for (let s = 0; s < 64 && !bad; s++) { const q = this.at.has(s) && T.pieces.get(this.at.get(s)); bad = p.b[s] ? !q || q.sq !== s || q.type !== LET[p.b[s] & 7] || (q.side === 'b') !== p.b[s] > 7 || (q.type === 'R' && !!q.open !== !!p.o[s]) || ((q.type === 'B' || q.type === 'C') && q.rocket === !!p.o[s]) : !!q; }
     if (bad) { this.fixed = (this.fixed || 0) + 1; this.deal(); }
   }
   layout() {
@@ -117,7 +117,7 @@ export class Match {
 
   // Pohyb na stole; b = co platilo před ním. Ukázat ho jde i dřív, než se provede v pravidlech (this.shown), aby se práce vybírala až po něm
   async show(m, rep, b) {
-    const done = this.shown === m; this.shown = undefined; if (!done) await this.move(m, b); if (this.dead || !rep.fled) return;
+    const done = this.shown === m; this.shown = undefined; if (!done) await this.move(m, b); if (this.dead) return; if (rep.saved !== undefined) { this.app.sound.play('poplach'); await this.app.table.save(this.at.get(rep.saved)); } if (this.dead || !rep.fled) return;
     this.app.sound.play('silo'); await Promise.all(b.armed.map((s) => this.app.table.arm(this.at.get(s), false, 420)));
   }
   way(d, me) { return [[0, me ? 1 : -1], [0, me ? -1 : 1], [me ? -1 : 1, 0], [me ? 1 : -1, 0]][d]; } // směr z očí majitele → směr na stole
@@ -133,7 +133,7 @@ export class Match {
       if (Math.abs(dz) === 2) { const mid = ROLL[b.o * 4 + FWD]; S.play('kostka', 0.3); await T.roll2(id, f + st[FWD], t, dir, worldOri(b.me, mid), worldOri(b.me, ROLL2[b.o])); }
       else await T.roll(id, t, dir, worldOri(b.me, ROLL[b.o * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]));
     } else { S.play('tah'); await T.slide(id, t); }
-    if (this.dead) return; if (b.t === B && t >> 3 === (b.me ? 7 : 0)) T.pieces.get(id).rocket = true; // doma se odpalovač nabije
+    if (this.dead) return; if ((b.t === B || b.t === C) && t >> 3 === (b.me ? 7 : 0)) { T.pieces.get(id).rocket = true; T.shadowDirty = true; } // doma se odpalovač nabije a Civilní obrana doplní zásoby
   }
 
   // ---------- značky na desce ----------
@@ -156,6 +156,7 @@ export class Match {
         else if (t === Q && onHalf(g.turn ^ 1, to)) x.f |= MARK.LISTEN; L.push(x); }
       for (const m of this.ord) if ((m & 63) === s && (m >> 12 & 15) === STRIKE) L.push({ sq: m >> 6 & 63, f: MARK.AIM });
       if (t === R && !g.fuse) { const k = p.k[g.turn ^ 1]; for (let q = 0; q < 64; q++) if (q !== s && this.inRange(q, s)) L.push({ sq: q, f: MARK.LISTEN }); if (this.inRange(k, s)) L.push({ sq: k, f: MARK.AIM }); }
+      if (t === C && !p.o[s]) for (const q of [s, ...KJ[s]]) if (inZone(g.turn, q)) L.push({ sq: q, f: MARK.LISTEN });
       if (t === Q && !g.fuse && onHalf(g.turn ^ 1, s)) for (const q of KJ[s]) if (inZone(g.turn ^ 1, q)) L.push({ sq: q, f: MARK.LISTEN });
     }
     this.app.table.marks(L);
@@ -172,6 +173,7 @@ export class Match {
       else if (s > P && !g.ph) h.say('Nejdřív se hýbe Lidem, figury přijdou na řadu potom.', 'pozor');
       else if (s === P) h.say(g.ph ? 'Druhým pohybem jde kostku jen otočit na místě.' : 'Táhněte na pole, nebo kostku šipkami otočte na místě.');
       else if (s === B) h.say(o ? 'Tahle Raketa už vzlétla. Novou dostanete doma v první řadě.' : 'Raketa popojde po své půlce, nebo vzlétne na některé ze zaměřených polí.');
+      else if (s === C) h.say(o ? 'Zásoby už vydala. Nové dostane doma v první řadě.' : 'Civilní obrana zachrání zásoby základny, u které stojí, a uklidí spáleniště pod sebou.');
       else if (s === N) h.say('Kontrarozvědčík chytá cizího Špióna na vaší půlce. Nic jiného neumí.');
       else if (s === Q) h.say('Za oponou Špión slyší práci na polích kolem sebe.');
       else if (s === R) h.say(o ? 'Silo je nabité, hýbat se nemůže.' : g.aims(this.sel, t) ? 'Cizí Vůdce je v dosahu, silo můžete nabít.' : 'Silo dostřelí čtyři řady před sebe. Cizí Vůdce je mimo.');
@@ -189,8 +191,8 @@ export class Match {
     const h = this.hud, sg = (j) => svgIcon(JOBS[j]); if (!h || e.build) return;
     if (e.night) { const r = e.rep, d = (i) => (r.had[i] ? (r.live[i] ? 'bomba' : 'maketa') + (r.solo ? '' : e.keys[i] ? ', klíč otočen' : ', klíč v klidu') : 'prázdné'); h.line({ side: null, html: this.g.over?.kind === 'mir' && !this.open ? 'PŮLNOC<br>nikdo neotočil klíčem' : `PŮLNOC<br>Západ: ${d(0)}<br>Východ: ${d(1)}` }); return; }
     if (b.forced) return; const m = e.m, r = e.rep, f = m & 63, t = m >> 6 & 63, k = m >> 12 & 15, g = this.g, y = []; let x;
-    if (k === STRIKE) { x = `R${name(f)} pálí ${name(t)}`; y.push(r.hit ? 'zásah' : 'vedle'); } else if (k === LOAD) x = `S${name(f)} nabito`; else if (k === TURN) x = `${name(f)} otočka ${sg(JOB[g.pos.o[t]])}`; else x = `${CZ[b.t]}${name(f)}–${name(t)}${b.t === P ? ' ' + sg(JOB[g.pos.o[t]]) : ''}`;
-    if (b.cap) y.push('Špión chycen'); for (const v of [0, 1]) if (b.saw?.[v]) y.push(`${SIDE[v]} vidí ${parts(b.saw[v].n)}`); if (r.heard) y.push('činnost');
+    if (k === STRIKE) { x = `R${name(f)} pálí ${name(t)}`; y.push(r.saved !== undefined ? 'zásah, zásoby zachráněny' : r.hit ? 'zásah' : 'vedle'); } else if (k === LOAD) x = `S${name(f)} nabito`; else if (k === TURN) x = `${name(f)} otočka ${sg(JOB[g.pos.o[t]])}`; else x = `${CZ[b.t]}${name(f)}–${name(t)}${b.t === P ? ' ' + sg(JOB[g.pos.o[t]]) : ''}`;
+    if (b.cap) y.push('Špión chycen'); for (const v of [0, 1]) if (b.saw?.[v]) y.push(`${SIDE[v]} vidí ${parts(b.saw[v].n)}`); if (r.heard) y.push('činnost'); if (r.clean !== undefined) y.push(`uklizeno ${name(r.clean)}`);
     h.line({ n: b.n, side: b.me, add: b.ph === 1, html: x + (y.length ? `<em>${y.join(', ')}</em>` : '') }); if (k === LOAD && !b.fuse) h.line({ side: null, html: `KRIZE<br>${SIDE[b.me ^ 1]} má tři tahy` }); if (r.fled) h.line({ side: null, html: 'Vůdce je z dosahu, krize pominula' });
   }
   aloud(e, b) { // soupeřův pohyb slovy, pro čtečku obrazovky
@@ -200,9 +202,10 @@ export class Match {
   tell(e, b) { // co z pohybu plyne pro toho, kdo se dívá; vrací [text, tón]
     const r = e.rep, v = this.eyes(), k = e.m >> 12 & 15, t = name(e.m >> 6 & 63), mine = v === b.me, g = this.g, S = g.sec[v], out = []; let tone = '';
     if (b.cap) { out.push(mine ? 'Kontrarozvědčík chytil cizího Špióna. Soupeř teď poslouchat nemá kým.' : `Kontrarozvědčík na ${t} vám chytil Špióna.`); tone = mine ? '' : 'zle'; }
-    if (r.hit !== undefined) { if (mine) out.push(r.hit ? `Zásah! Na ${t} něco stálo.` : `Vedle. Na ${t} nic není.`); else if (r.hit) { out.push(`Raketa zasáhla ${HIT[b.obj] || 'základnu'} na ${t}. ${LOST[b.obj] || ''}`); tone = 'zle'; } else out.push(`Raketa dopadla na ${t}, vedle.`); }
+    if (r.hit !== undefined) { const sv = r.saved !== undefined; if (mine) out.push(sv ? `Zásah! Na ${t} něco stálo, ale zásoby zachránila Civilní obrana.` : r.hit ? `Zásah! Na ${t} něco stálo.` : `Vedle. Na ${t} nic není.`); else if (r.hit) { out.push(`Raketa zasáhla ${HIT[b.obj] || 'základnu'} na ${t}. ${sv ? 'Zásoby zachránila Civilní obrana.' : LOST[b.obj] || ''}`); tone = 'zle'; } else out.push(`Raketa dopadla na ${t}, vedle.`); }
     if (mine && b.had && S) { if (S.raw > b.had.raw) out.push('Důl vytěžil uran.'); if (S.enr > b.had.enr && !r.fled) out.push(`Rafinerie dodala ${S.enr}. díl.`); if (S.res > b.had.res) out.push(`Výzkum pokročil: ${S.res} ze ${g.R.res}.`); if (g.ready(v) && k !== LOAD && !r.fled && (S.enr > b.had.enr || S.res > b.had.res)) out.push('Bomba je hotová!'); }
     if (v !== null && b.saw) { const a = b.saw[v], c = b.saw[v ^ 1]; if (a) { out.push(a.was === null ? `Vůdce je za oponou a vidí, že soupeř má ${parts(a.n)}.` : a.n > a.was ? `Vůdce vidí, že soupeři přibyl uran. Má ${parts(a.n)}.` : `Vůdce vidí, že soupeři zbyl${a.n ? 'o' : ''} ${parts(a.n)}.`); tone = 'pozor'; } if (c && c.was === null) { out.push('Cizí Vůdce je za oponou a vidí, kolik máte rafinovaného uranu.'); tone = 'pozor'; } }
+    if (r.clean !== undefined) out.push(mine ? `Spáleniště na ${name(r.clean)} je uklizené, můžete tu zase stavět.` : `Soupeř uklidil spáleniště na ${name(r.clean)}.`);
     if (r.heard) { out.push(mine ? 'Cizí Špión to zaslechl.' : 'Špión hlásí: kolem něj se pracuje.'); tone = 'pozor'; }
     if (k === LOAD) { out.push(b.fuse ? (mine ? 'Odpověděli jste vlastním silem. Odbíjí půlnoc.' : 'Soupeř odpověděl vlastním silem. Odbíjí půlnoc.') : mine ? 'Krize! Soupeř má tři tahy, vy čekáte.' : 'Soupeř nabil silo! Máte tři tahy.'); tone = mine ? 'pozor' : 'zle'; }
     if (r.fled) { out.push(mine ? 'Váš Vůdce je z dosahu a krize pominula.' : 'Soupeřův Vůdce utekl z dosahu a krize pominula.' + (S && S.enr > b.hadE ? ' Bomba je zpátky ve skladu.' : '')); tone = mine ? '' : 'pozor'; }
@@ -306,7 +309,7 @@ export class Match {
   // ---------- počítač ----------
   ask(kind) {
     const v = this.side ^ 1, events = this.events.map((e) => (e.build ? { build: [e.build[0], e.build[0] === v ? e.build[1] : -1] } : e.night ? { night: true, rep: e.rep } : { m: e.m, rep: e.rep, live: e.by === v ? e.live : undefined, job: e.by === v ? e.job : undefined }));
-    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=8', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
+    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=9', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
     return new Promise((ok) => { const id = ++this.uid; this.jobs.set(id, ok); this.worker.postMessage({ id, side: v, style: this.style, level: this.level, site: this.sites[v], rules: this.R, events, ask: kind }); });
   }
   fallback(kind) { const g = this.g; if (kind === 'midnight') return { turn: false, live: g.live(this.side ^ 1) }; if (kind === 'rebuild') return { sq: g.freeSites(this.side ^ 1)[0] }; const l = g.chess(); return { m: l[Math.floor(Math.random() * l.length)], live: false, job: -1 }; }
@@ -336,11 +339,11 @@ export class Match {
     if (this.shown !== undefined || this.twist) { this.shown = undefined; this.twist = null; this.deal(); } this.hud.spinner(null); const v = this.mode === 'hot' ? null : this.side; if (this.mode !== 'net') store.del('partie4'); this.hud.job(null); if (this.link) { this.task = true; this.hud.say('Partie skončila. Odtajňují se oba trezory.', 'ceka'); await this.link.reveal(); this.link.over(); if (this.dead) return; } const g = this.g; this.open = true; if (this.mode === 'hot') this.side = this.yaw;
     const s = g.over.score, win = s[0] === s[1] ? null : s[0] > s[1] ? 0 : 1, kind = g.over.kind, S = this.app.sound; S.play(win === null ? (kind === 'mir' ? 'mir' : 'prohra') : v === null || win === v ? 'vyhra' : 'prohra'); this.task = true; this.refresh();
     const head = TITLE[kind] || (v === null ? `${SIDE[win]} vítězí` : win === v ? 'Vítězství' : 'Porážka'), why = plain[kind][win !== null && v !== null && win !== v ? 1 : 0] || plain[kind][0]; this.hud.say(`${head}. ${why}`, win !== null && v !== null && win !== v ? 'zle' : '');
-    if (!this.lesson && g.sec[0] && g.sec[1]) { this.stored = { id: this.id, date: Date.now(), mode: this.mode, style: this.style, level: this.level, bomb: this.bomb, side: this.side, title: this.title, sites: this.sites, events: this.events, over: g.over, ply: g.t }; store.archive.add(this.stored); } if (this.lesson) return this.lesson.end?.(g.over);
+    if (!this.lesson && g.sec[0] && g.sec[1]) { this.stored = { id: this.id, date: Date.now(), mode: this.mode, style: this.style, level: this.level, bomb: this.bomb, r: this.r, side: this.side, title: this.title, sites: this.sites, events: this.events, over: g.over, ply: g.t }; store.archive.add(this.stored); } if (this.lesson) return this.lesson.end?.(g.over);
     await wait(this.app.reduced ? 0 : 1100); if (this.dead) return;
     const me = v ?? (win ?? 0), prize = this.mode === 'ai' && win === v && win !== null && award(this.style, this.level);
     const r = await listina(this.app, this.hud, { kind, win, me, foe: this.mode === 'ai' ? this.title : this.mode === 'net' ? 'velitel druhého krytu' : '', score: s, why, no: store.archive.list().length, after: this.after() + (this.link && kind !== 'podvod' ? (this.link.checked ? ' Hlášení obou stran souhlasí se zápisem.' : ' Soupeř svůj list neodkryl, takže jeho hlášení nešlo ověřit.') : ''), again: this.mode !== 'net', record: !!this.stored, prize });
-    if (r === 'znovu') this.app.play({ mode: this.mode, side: this.mode === 'ai' ? this.side ^ 1 : 0, style: this.style, level: this.level, bomb: this.bomb }); else if (r === 'archiv') this.app.replay(this.stored); else if (r === 'kryt') this.app.home();
+    if (r === 'znovu') this.app.play({ mode: this.mode, side: this.mode === 'ai' ? this.side ^ 1 : 0, style: this.style, level: this.level }); else if (r === 'archiv') this.app.replay(this.stored); else if (r === 'kryt') this.app.home();
   }
   after() { // co se po odtajnění ukáže jako první
     const g = this.g, L = this.events.filter((e) => e.m !== undefined && (e.m >> 12 & 15) === LOAD), n = L.filter((e) => e.live).length, z = L.length - n; if (!L.length) return `Partie trvala ${rounds(g.t)} a nikdo nenabil jediné Silo.`;

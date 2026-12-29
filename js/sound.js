@@ -1,5 +1,5 @@
 // Zvuk krytu, celý syntetizovaný: žádné nahrávky. Vypnutý, když je sv-zvuk 'off'.
-import { Music } from './hudba.js?v=8';
+import { Music } from './hudba.js?v=9';
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'false'); } catch { this.air = false; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'true'); } catch { this.music = true; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
@@ -50,6 +50,7 @@ export class Sound {
       hlaseni() { for (let i = 0; i < 7; i++) S.hiss(t + i * 0.055, 0.018, { f: 2100 + (i % 3) * 300, a: 0.12 }); S.tone(1180, t + 0.42, 0.12, { a: 0.07 }); },
       silo() { S.hiss(t, 0.7, { f: 180, to: 320, a: 0.22, at: 0.08 }); S.tone(74, t, 0.7, { type: 'sawtooth', a: 0.05, to: 98 }); S.tone(140, t + 0.68, 0.2, { a: 0.35, to: 60 }); },
       sirena() { for (let i = 0; i < 2; i++) { S.tone(330, t + i * 1.5, 1.5, { type: 'triangle', a: 0.11, to: 560, at: 0.4 }); S.tone(333, t + i * 1.5, 1.5, { type: 'sawtooth', a: 0.025, to: 566, at: 0.4 }); } },
+      poplach() { S.tone(300, t, 1.1, { type: 'triangle', a: 0.1, to: 620, at: 0.3 }); S.tone(303, t, 1.1, { type: 'sawtooth', a: 0.02, to: 626, at: 0.3 }); },
       tik() { S.hiss(t, 0.02, { f: 2900, a: 0.16, q: 3 }); S.tone(1250, t, 0.03, { a: 0.05 }); },
       strela() { S.hiss(t, 1, { f: 500, to: 2600, a: 0.22, at: 0.1 }); },
       vybuch() { S.hiss(t, 1.4, { f: 900, to: 60, type: 'lowpass', a: 0.7 }); S.tone(70, t, 1.1, { a: 0.6, to: 28 }); },

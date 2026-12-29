@@ -1,10 +1,10 @@
 // Hra na dálku. Žádný server partii nesoudí: každý prohlížeč drží svoje tajemství a hlásí za ně pravdu.
 // Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, směna, obsah sila, klíč) a po partii se vše odkryje.
 // Spolehlivost: každá strana má číslovanou řadu svých zpráv a v pravidelném tepu říká, kolik jich od druhé má; co chybí, pošle se znovu.
-import { Channel, newRoomId, clientId } from './net.js?v=8';
-import { Game, zone, fits } from './game.js?v=8';
-import { LOAD, name } from './pos.js?v=8';
-import * as store from './store.js?v=8';
+import { Channel, newRoomId, clientId } from './net.js?v=9';
+import { Game, zone, fits } from './game.js?v=9';
+import { LOAD, name } from './pos.js?v=9';
+import * as store from './store.js?v=9';
 
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const seal = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 32);
@@ -16,7 +16,7 @@ const localLinks = (ch) => { const bc = new BroadcastChannel(ch.topic); const l 
 export class Wire {
   // s = { room, host, side, id, peer, out, inn, dec } (dá se uložit a po obnovení stránky pokračovat)
   constructor(s, { onPeer, onFull, onState } = {}) {
-    this.s = { out: [], inn: [], dec: [], peer: null, bomb: 4, id: LOCAL ? 'zk' + location.search.slice(-1) + newRoomId().slice(0, 5) : clientId(), side: null, ...s }; this.po = this.pi = this.pd = 0; this.wait = null; this.onPeer = onPeer; this.onFull = onFull; this.onState = onState || (() => {}); this.heard = 0; this.seals = {}; this.later = []; this.gap = this.s.seen ? Date.now() - this.s.seen : 0; // jak dlouho jsem byl pryč
+    this.s = { out: [], inn: [], dec: [], peer: null, id: LOCAL ? 'zk' + location.search.slice(-1) + newRoomId().slice(0, 5) : clientId(), side: null, ...s }; this.po = this.pi = this.pd = 0; this.wait = null; this.onPeer = onPeer; this.onFull = onFull; this.onState = onState || (() => {}); this.heard = 0; this.seals = {}; this.later = []; this.gap = this.s.seen ? Date.now() - this.s.seen : 0; // jak dlouho jsem byl pryč
     this.ch = new Channel(this.s.room, { id: this.s.id, onMessage: (m) => this.hear(m), onStatus: (st) => this.onState(st), links: LOCAL ? localLinks : null }); this.ch.connect(); this.beat = setInterval(() => this.tick(), 2500); setTimeout(() => this.pulse(), 300);
   }
   pulse() { this.ch.send({ k: 'tep', id: this.s.id, to: this.s.peer, host: this.s.host, have: this.s.inn.length, sent: this.s.out.length }); }
@@ -24,22 +24,22 @@ export class Wire {
   hear(m) {
     const s = this.s; if (!m.id || m.id === s.id || (m.to && m.to !== s.id)) return;
     if (m.k === 'gone') { if (m.id === s.peer) { this.heard = Math.min(this.heard, Date.now() - 9000); this.tick(); } return; } if (m.k === 'plno') { this.onFull?.(); return; } if (m.k !== 'tep' && m.k !== 'zpr') return;
-    if (!s.peer) { if (!!m.host === !!s.host || (m.k === 'tep' && m.to && m.to !== s.id)) return; s.peer = m.id; if (s.host && !s.out.length) this.tx({ t: 'vitej', side: s.side ^ 1, bomb: s.bomb }); this.pulse(); }
+    if (!s.peer) { if (!!m.host === !!s.host || (m.k === 'tep' && m.to && m.to !== s.id)) return; s.peer = m.id; if (s.host && !s.out.length) this.tx({ t: 'vitej', side: s.side ^ 1 }); this.pulse(); }
     if (m.id !== s.peer) { if (s.host && !m.host) this.ch.send({ k: 'plno', id: s.id, to: m.id }); return; }
     const was = this.heard; this.heard = Date.now(); if (was) this.gap = Math.max(this.gap, this.heard - was); if (this.lostNow) { this.lostNow = false; this.m?.hud?.job(null); this.m?.flash('Soupeř je zpátky na lince.'); } if (!was) this.pulse();
     if (m.k === 'tep') { if (s.host && this.onPeer && m.have > 0) { this.onPeer(); this.onPeer = null; } for (let n = m.have; n < Math.min(s.out.length, m.have + 12); n++) this.push(n); if (m.sent > s.inn.length) this.pulse(); return; }
     if (m.n === s.inn.length) { s.inn.push(m.b); this.save(); this.arrived(m.b); } else if (m.n > s.inn.length) this.pulse();
   }
   arrived(b) {
-    if (b.t === 'vitej' && this.s.side === null) { this.s.side = b.side; this.s.bomb = b.bomb === 3 ? 3 : 4; this.save(); this.onPeer?.(); this.onPeer = null; this.pulse(); } else if (this.s.host && this.onPeer) { this.onPeer(); this.onPeer = null; }
+    if (b.t === 'vitej' && this.s.side === null) { this.s.side = b.side; this.save(); this.onPeer?.(); this.onPeer = null; this.pulse(); } else if (this.s.host && this.onPeer) { this.onPeer(); this.onPeer = null; }
     if (SIDEWAYS.has(b.t)) { this.aside(b); return; } if (this.wait) { const w = this.wait; this.wait = null; this.rx(w.t).then(w.ok); }
   }
   tx(b) { if (this.po < this.s.out.length) { this.po++; while (this.po < this.s.out.length && SIDEWAYS.has(this.s.out[this.po]?.t)) this.po++; return; } this.s.out.push(b); this.po++; this.save(); this.push(this.s.out.length - 1); }
   rx(t) { const L = this.s.inn; while (this.pi < L.length) { const b = L[this.pi++]; if (b.t === t) return Promise.resolve(b); if (b.t !== 'vitej' && !SIDEWAYS.has(b.t)) console.warn('Nečekaná zpráva', b.t, 'místo', t); } if (this.m?.g.over && t !== 'odkryti') return Promise.resolve(null); this.since = Date.now(); return new Promise((ok) => { this.wait = { t, ok }; }); }
   behind() { return this.pd < this.s.dec.length || this.s.inn.slice(this.pi).some((b) => !SIDEWAYS.has(b.t) && b.t !== 'vitej'); }
   async decide(fn) { const D = this.s.dec; if (this.pd < D.length) return D[this.pd++]; this.asked = Date.now(); const v = await fn(); this.asked = 0; this.warned = false; if (!v || v.stop) return v; v.salt = salt(); D.push(v); this.pd++; this.save(); return v; }
-  save() { if (!this.done && this.m) store.set('sit4', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
-  over() { this.done = true; store.del('sit4'); }
+  save() { if (!this.done && this.m) store.set('sit5', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
+  over() { this.done = true; store.del('sit5'); }
   close() { clearInterval(this.beat); this.ch.close(); }
   tick() {
     this.pulse(); if (!this.m || this.done) return; this.s.seen = Date.now(); this.save(); if (this.later.length && this.first && !this.behind()) this.aside(this.later.shift()); if (!this.heard) return; const away = Date.now() - this.heard;

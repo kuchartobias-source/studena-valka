@@ -1,17 +1,17 @@
 // Výcvik: dvanáct lekcí přímo na stole, od toho, o co se hraje, až po půlnoc. Každý krok má úkol; když se nepovede, postaví se pozice znovu.
-import { Match } from './play.js?v=8';
-import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, B, R } from './pos.js?v=8';
-import { Game } from './game.js?v=8';
-import { Hud } from './hud.js?v=8';
-import * as store from './store.js?v=8';
+import { Match } from './play.js?v=9';
+import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, B, R, C } from './pos.js?v=9';
+import { Game } from './game.js?v=9';
+import { Hud } from './hud.js?v=9';
+import * as store from './store.js?v=9';
 const $ = (s) => document.querySelector(s);
 const TOPS = { t: 0, v: ROLL[FWD], o: ROLL[RIGHT] }; // kostka s daným znakem nahoře
 
 // 'Ke1 Ra1 c2 d3v' → figury jedné strany; kostka smí mít za polem t, v, o = co má nahoře
-function board(w, b) { const p = new Pos(); p.b.fill(0); [w, b].forEach((L, c) => { for (const x of L.split(' ')) { const big = /^[KQRBN]/.test(x), s = sq(big ? x.slice(1) : x); p.b[s] = (big ? ' PNBRQK'.indexOf(x[0]) : 1) | c << 3; if (big && x[0] === 'K') p.k[c] = s; if (!big) p.o[s] = TOPS[x[2] || 't']; } }); return p; }
+function board(w, b) { const p = new Pos(); p.b.fill(0); [w, b].forEach((L, c) => { for (const x of L.split(' ')) { const big = /^[KQRBNC]/.test(x), s = sq(big ? x.slice(1) : x); p.b[s] = (big ? ' PNBRQKC'.indexOf(x[0]) : 1) | c << 3; if (big && x[0] === 'K') p.k[c] = s; if (!big) p.o[s] = TOPS[x[2] || 't']; } }); return p; }
 const top = (g, m) => JOB[g.pos.o[m >> 6 & 63]];
 
-const FULL = { w: 'Ke1 Qd1 Ra1 Rh1 Bc1 Bf1 Nb1 Ng1 a2 b2 c2 d2 e2 f2 g2 h2', b: 'Ke8 Qd8 Ra8 Rh8 Bc8 Bf8 Nb8 Ng8 a7 b7 c7 d7 e7 f7 g7 h7' };
+const FULL = { w: 'Ke1 Qd1 Ra1 Ch1 Bc1 Bf1 Nb1 Ng1 a2 b2 c2 d2 e2 f2 g2 h2', b: 'Ke8 Qd8 Ra8 Ch8 Bc8 Bf8 Nb8 Ng8 a7 b7 c7 d7 e7 f7 g7 h7' };
 const to = (m) => m >> 6 & 63, kind = (m) => m >> 12 & 15, row = (...r) => r.flatMap((y) => Array.from({ length: 8 }, (_, x) => (y - 1) * 8 + x)), S = (...L) => L.map(sq);
 const Z0 = ['a4', 'e3', 'c3']; // důl, rafinerie, stanice v lekcích
 // ph = kterým pohybem tahu se cvičí: 0 Lid, 1 figura; bez ph se hraje celý tah po pořádku
@@ -35,6 +35,7 @@ export const LESSONS = [
     { ph: 1, text: 'Otočením smíte nahradit <b>kterýkoli z obou pohybů</b>. Záleží i na tom, co zůstane vpředu a z boku: podle toho se kostka příště převalí. Na d3 máte důl a ten chce Těžbu.', task: 'Otočte kostku na d3 Těžbou nahoru.', ok: (g) => g.sec[0].raw === 1 }] },
   { id: 'figury3', name: 'Jak chodí figury', text: 'Pro toho, kdo šachy nehrál.', w: 'Ke1 Ra1', b: 'Kg8 a7', steps: [
     { ph: 1, text: '<b>Silo</b> vypadá jako věž, ale chodí o jedno pole, kterýmkoli směrem. Zůstává na své půlce.', task: 'Klepněte na Silo a pak na pole b2.', ok: (g, m) => to(m) === sq('b2') && (g.pos.b[to(m)] & 7) === R },
+    { ph: 1, set: { w: 'Ke1 Ch1 h2', b: 'Kg8 a7' }, text: '<b>Civilní obrana</b> je sloup se sirénou. V šachu by tu stála druhá věž, ale Silo máte jen jedno. Chodí také o jedno pole a jen po své půlce.', task: 'Dojděte Civilní obranou na g2.', ok: (g, m) => to(m) === sq('g2') && (g.pos.b[to(m)] & 7) === C },
     { ph: 1, set: { w: 'Ke1 Bf1', b: 'Kg8 d7' }, text: '<b>Raketa</b>, tedy střelec, chodí šikmo a nejvýš o tři pole. Přes figury neskáče a na druhou půlku nesmí.', task: 'Dojděte Raketou na c4.', ok: (g, m) => to(m) === sq('c4') },
     { ph: 1, set: { w: 'Ke1 Nb1 a2 b2 c2 d2', b: 'Kg8 h6' }, text: '<b>Kontrarozvědčík</b> skáče jako jezdec: dvě pole rovně a jedno stranou, i přes ostatní figury. Přes oponu ale ne.', task: 'Přeskočte vlastní kostky na c3.', ok: (g, m) => to(m) === sq('c3') && (g.pos.b[sq('c3')] & 7) === 2 },
     { ph: 1, set: { w: 'Ke1 Qd1', b: 'Kg8 b7' }, text: '<b>Špión</b> je dáma. Chodí rovně i šikmo, jak daleko chce, a smí <b>přes železnou oponu</b>.', task: 'Pošlete Špióna jedním tahem na h5.', ok: (g, m) => to(m) === sq('h5') },
@@ -48,7 +49,7 @@ export const LESSONS = [
     { text: 'Na a4 máte <b>důl</b>. Kostka v něm pracuje, když tam na konci tahu stojí <b>Těžbou nahoru</b>. Skok o dvě pole ji nechá nahoře.', task: 'Skočte kostkou a2 na a4 a tah dokončete kteroukoli figurou.', ok: (g) => g.sec[0].raw === 1, tries: 2 },
     { text: 'Na c3 stojí <b>výzkumná stanice</b>. Krok dopředu ukáže Výzkum. Důl by mohl pracovat dál, ale <b>každý tah pracuje právě jedna kostka</b>. Až dohrajete figurou, vyberete která. Soupeř se to nedozví.', task: 'Pošlete kostku na c3, táhněte figurou a na směnu vyberte stanici.', ok: (g) => g.sec[0].res === 1, tries: 2 },
     { text: 'Rafinerie na e3 chce nahoře <b>Rafinaci</b>. Tu má kostka z boku: přijde ze strany, nebo se na místě otočí. Z jednoho uranu udělá jeden rafinovaný.', task: 'Vyrobte rafinovaný uran. Stačí dva tahy.', ok: (g) => g.sec[0].enr === 1, tries: 4 },
-    { ph: 1, set: { w: 'Kg1 Rd3 a2 b2 c2 h2', b: 'Kg8 f7 g7 h7', sites: Z0, stock0: [0, 4, 4] }, text: 'Bomba potřebuje <b>čtyři rafinované urany a čtyři výzkumy</b>, dohromady dvanáct prací. V krátké partii stačí tři a tři. Tady už hotová je a chybí jí jen Silo na dostřel.', task: 'Posuňte Silo na čtvrtou řadu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === R && g.aims(to(m), 0) },
+    { ph: 1, set: { w: 'Kg1 Rd3 a2 b2 c2 h2', b: 'Kg8 f7 g7 h7', sites: Z0, stock0: [0, 4, 4] }, text: 'Bomba potřebuje <b>čtyři rafinované urany a čtyři výzkumy</b>, dohromady dvanáct prací. Tady už hotová je a chybí jí jen Silo na dostřel.', task: 'Posuňte Silo na čtvrtou řadu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === R && g.aims(to(m), 0) },
     { ph: 1, text: 'Vůdce na g8 je v dosahu a Silo jde nabít. Soupeř uvidí, že jste nabili, ale ne čím.', task: 'Klepněte na Silo a nabijte bombu.', ok: (g, m, e) => kind(m) === LOAD && e.live, bad: (g, m) => (kind(m) === LOAD ? 'To byla maketa. Tady už máte opravdovou bombu.' : null) },
     { text: 'Krize začala. Soupeř má <b>tři tahy po sobě</b> a vy čekáte, co udělá. Neuhne-li, o půlnoci jste vyhráli 3 : 0.', next: true }] },
   { id: 'spion3', name: 'Špión naslouchá', text: 'A kdo ho umí chytit.', w: 'Kg1 Qd1 a2 h2', b: 'Kb8 Rh8 c7 f7', sites: [null, ['c5', 'f6', 'e5']], steps: [
@@ -58,7 +59,9 @@ export const LESSONS = [
     { text: 'Pozor tedy na pole, kam doskočí soupeřovi Kontrarozvědčíci. A na vlastní půlce Špión neslyší nic, <b>do Sila nevidí nikdy</b>.', next: true }] },
   { id: 'raketa3', name: 'Raketa boří', text: 'Co s místem, které znáte.', w: 'Kg1 Bf3 a2 h2', b: 'Kg8 f7 h6o c7', sites: [null, ['h5', 'd5', 'f6']], stock: [1, 2, 1], steps: [
     { ph: 1, text: 'Na d5 se podle Špióna pracuje. Raketa může místo pohybu <b>vzlétnout</b> na kterékoli pole soupeřova pásma, šikmo a nejvýš tři pole daleko. Figury v cestě nevadí.', task: 'Zasáhněte základnu na d5.', ok: (g, m, e) => !!e.rep.hit },
-    { ph: 1, text: 'Co jste zasáhli, soupeř neřekne. My to víme: stála tu rafinerie, přišel o <b>všechen rafinovaný uran</b> a musí ji postavit jinde. <b>Na spáleniště už stavět nesmí</b>, a to platí i tam, kam Raketa dopadla vedle. Odpalovač je teď prázdný a novou Raketu dostane <b>ve své první řadě</b>.', task: 'Dojděte odpalovačem pro novou Raketu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === B && !g.pos.o[to(m)], tries: 2 }] },
+    { ph: 1, text: 'Co jste zasáhli, soupeř neřekne. My to víme: stála tu rafinerie, přišel o <b>všechen rafinovaný uran</b> a musí ji postavit jinde. <b>Na spáleniště už stavět nesmí</b>, a to platí i tam, kam Raketa dopadla vedle. Odpalovač je teď prázdný a novou Raketu dostane <b>ve své první řadě</b>.', task: 'Dojděte odpalovačem pro novou Raketu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === B && !g.pos.o[to(m)], tries: 2 },
+    { ph: 1, set: { w: 'Kg1 Bf3 a2 h2', b: 'Kg8 Ce6 f7 h6o c7', sites: [null, ['h5', 'd5', 'f6']], stock: [1, 2, 1] }, text: 'Stejná rána, ale vedle rafinerie teď stojí cizí <b>Civilní obrana</b>. Chrání své pole a všechna pole kolem.', task: 'Zasáhněte základnu na d5.', ok: (g, m, e) => e.rep.saved !== undefined },
+    { ph: 1, set: { w: 'Kg1 Cd2 a2 h2', b: 'Kg8 h7', burnt: ['d3'] }, text: 'Základnu musí postavit jinde, <b>uran mu ale zůstal</b>. Civilní obrana zásoby vydala a nové dostane až doma v první řadě. Umí i <b>uklidit spáleniště</b>: stačí, když na něm skončí tah.', task: 'Ukliďte spáleniště na d3.', ok: (g, m, e) => e.rep.clean === sq('d3') }] },
   { id: 'vudce3', name: 'Vůdce za oponou', text: 'Kolik má soupeř uranu?', w: 'Kd4 a2 h2', b: 'Kg8 Rf5 b7 h7', sites: [null, ['b5', 'f6', 'h5']], stock: [1, 2, 3], steps: [
     { ph: 1, text: 'Dokud je váš <b>Vůdce za oponou</b>, vidí soupeři do rafinerie. Pořád přesně víte, kolik má rafinovaného uranu.', task: 'Udělejte Vůdcem krok přes oponu.', ok: (g, m, e) => e.rep.count?.[0] != null },
     { text: 'Dva díly. Kdyby soupeř nabil hned teď, <b>byla by to maketa</b>. Číslo se vám mění před očima, dokud Vůdce zůstane tady. Počítá se do něj i uran, který už je v bombě v Silu.', next: true },
@@ -88,7 +91,7 @@ export class Lesson extends Match {
   status() { const s = this.l.steps[this.k]; if (this.news) this.hud.say(this.news.text, this.news.tone); else if (s) this.hud.say(s.task || this.l.name); }
   open0() {
     const l = this.l, S = (l.sites || [null, null]).length === 3 ? [l.sites, null] : l.sites || [null, null], g = new Game(S.map((x) => x && x.map(sq)), this.R); this.eye = [null, null]; g.pos = board(l.w, l.b);
-    if (l.stock && g.sec[1]) [g.sec[1].raw, g.sec[1].enr, g.sec[1].res] = l.stock; if (l.stock0) [g.sec[0].raw, g.sec[0].enr, g.sec[0].res] = l.stock0; for (const n of l.armed || []) { const s = sq(n); g.pos.o[s] = 1; const o = g.sec[g.pos.b[s] >> 3]; if (o) o.silo = { [s]: n === l.hot }; } if (l.fuse) g.fuse = { by: 1, left: l.fuse }; return g;
+    if (l.stock && g.sec[1]) [g.sec[1].raw, g.sec[1].enr, g.sec[1].res] = l.stock; if (l.stock0) [g.sec[0].raw, g.sec[0].enr, g.sec[0].res] = l.stock0; for (const n of l.armed || []) { const s = sq(n); g.pos.o[s] = 1; const o = g.sec[g.pos.b[s] >> 3]; if (o) o.silo = { [s]: n === l.hot }; } if (l.fuse) g.fuse = { by: 1, left: l.fuse }; for (const n of l.burnt || []) g.burnt.add(sq(n)); return g;
   }
   snap() { const g = this.g, c = structuredClone({ sec: g.sec, fuse: g.fuse, wait: g.wait, burnt: g.burnt }), p = g.pos.clone(), eye = this.eye; return () => { this.eye = eye; Object.assign(g, structuredClone(c)); g.pos = p.clone(); this.hud.choice(null); g.over = null; g.midnight = false; g.seen.clear(); this.deal(); this.refresh(); }; }
   async start() {
@@ -99,7 +102,7 @@ export class Lesson extends Match {
   }
   async step(s) {
     this.pad.turn(this.text({ ...s, text: s.key ? 'Obě Sila jsou nabitá a ve vašem je bomba. ' + s.key : s.text }), this.k, this.l.steps.length);
-    if (s.set) { this.l = { ...this.l, sites: undefined, stock: undefined, stock0: undefined, armed: undefined, fuse: undefined, hot: undefined, ...s.set }; this.g = this.open0(); this.deal(); this.app.sound.play('tah'); }
+    if (s.set) { this.l = { ...this.l, sites: undefined, stock: undefined, stock0: undefined, armed: undefined, fuse: undefined, hot: undefined, burnt: undefined, ...s.set }; this.g = this.open0(); this.deal(); this.app.sound.play('tah'); }
     if (s.next || s.setup) { s.before?.(this); this.show_ = s.show || null; this.refresh(); this.app.say(`${s.text.replace(/<[^>]+>/g, '')} ${s.task || ''}`); if (s.setup) { this.hud.note = () => {}; await this.setup(0); this.look = 0; } else await this.pad.ask(); if (this.dead) return; this.hud.job(null); this.show_ = null; this.refresh(); return; }
     if (s.before) s.before(this); const phase = () => { this.g.pos.turn = 0; if (s.ph !== undefined) this.g.pos.ph = s.ph; }; phase(); this.refresh(); this.app.say(`${(s.text || '').replace(/<[^>]+>/g, '')} ${s.task || ''}`); const back = this.snap(); let n = 0;
     if (s.key) { const t = await this.hud.keys({ live: true, guess: '', from: 'Hlášení štábu', note: s.key }); const ok = t === !!s.right; this.app.sound.play(ok ? 'hlaseni' : 'prohra'); await this.pad.turn(`<p class="${ok ? 'dobre' : 'ukol-t'}">${ok ? 'Správně.' : 'Tentokrát ne.'}</p><p>${ok ? s.good : s.wrong}</p>`, this.k, this.l.steps.length); await this.pad.ask(); return; }

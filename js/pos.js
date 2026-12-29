@@ -1,7 +1,7 @@
 // Šachová pozice s kostkami místo pěšců. Jen veřejná část hry: žádná tajemství, žádné DOM. Rychlá pole kvůli počítačovému soupeři.
 // Pole 0–63 = a1…h8. Kód figury: druh | strana << 3; strana 0 = Západ (bílé, dole), 1 = Východ (černé).
-export const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
-export const TYPES = ' PNBRQK';
+export const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, C = 7; // C = Civilní obrana
+export const TYPES = ' PNBRQKC';
 export const sq = (n) => 'abcdefgh'.indexOf(n[0]) + 8 * (n[1] - 1);
 export const name = (s) => 'abcdefgh'[s & 7] + ((s >> 3) + 1);
 
@@ -56,11 +56,11 @@ export const DIAG = 3; // Raketa chodí i střílí nejvýš tři pole šikmo
 export class Pos {
   constructor() {
     this.b = new Uint8Array(64);   // figury
-    this.o = new Uint8Array(64);   // kostka: orientace; silo: 1 = nabité; raketa: 1 = odpálená
+    this.o = new Uint8Array(64);   // kostka: orientace; silo: 1 = nabité; raketa: 1 = odpálená; civilní obrana: 1 = zásoby už vydala
     this.turn = 0; this.ph = 0; this.k = [4, 60]; this.hist = []; // ph = kolikátý pohyb tahu: 0 kostka, 1 figura
   }
   static start() {
-    const p = new Pos(), back = [R, N, B, Q, K, B, N, R];
+    const p = new Pos(), back = [R, N, B, Q, K, B, N, C];
     for (let f = 0; f < 8; f++) { p.b[f] = back[f]; p.b[8 + f] = P; p.b[48 + f] = P | 8; p.b[56 + f] = back[f] | 8; }
     return p;
   }
@@ -79,7 +79,7 @@ export class Pos {
           for (let d = 0; d < 4; d++) { if ((d === FWD && r > 2) || (d === BACK && r < 2) || (d === RIGHT && f === (me ? 0 : 7)) || (d === LEFT && f === (me ? 7 : 0))) continue; const to = s + st[d]; if (b[to]) continue; out.push(mv(s, to)); if (d === FWD && r === 1 && !b[to + st[FWD]]) out.push(mv(s, to + st[FWD])); } }
         const z = SPIN[this.o[s]]; for (let i = 0; i < 5; i++) out.push(mv(s, s, TURN, z[i]));
       } else if (!ph) continue;
-      else if (t === N || t === K || t === R) {
+      else if (t === N || t === K || t === R || t === C) {
         if (t === R && this.o[s]) continue; const j = t === N ? NJ[s] : KJ[s]; // přes oponu smí jen Vůdce a Špión
         for (let i = 0; i < j.length; i++) { const x = j[i]; if (t !== K && !half(me, x)) continue; if (!b[x] || (t === N && b[x] === (Q | (me ^ 1) << 3))) out.push(mv(s, x)); }
       } else { const y = RAY[s]; for (let i = t === B ? 4 : 0; i < 8; i++) { const l = y[i]; for (let n = 0; n < l.length && !(t === B && (n >= DIAG || !half(me, l[n]))) && !b[l[n]]; n++) out.push(mv(s, l[n])); } }
@@ -93,7 +93,7 @@ export class Pos {
     if (kind === TURN) { o[from] = m >> 16; return u; } if (kind >= STRIKE) return u;
     u.cap = b[to]; b[to] = p; o[to] = o[from]; b[from] = 0; o[from] = 0; const t = p & 7;
     if (t === P) { const d = to - from, st = STEP[me]; o[to] = d === 2 * st[FWD] ? ROLL2[o[to]] : ROLL[o[to] * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]; }
-    else if (t === K) this.k[me] = to; else if (t === B && o[to] && to >> 3 === (me ? 7 : 0)) o[to] = 0; // na první řadě se odpalovač znovu nabije
+    else if (t === K) this.k[me] = to; else if ((t === B || t === C) && o[to] && to >> 3 === (me ? 7 : 0)) o[to] = 0; // na první řadě se odpalovač znovu nabije a Civilní obrana doplní zásoby
     return u;
   }
   undo() {
