@@ -1,5 +1,5 @@
 // Věci kolem stolu, nakreslené: telefon, vlajka, obálka, guma, spínač, budík, reproduktor… Nic na pultu není jen tlačítko.
-import { ICONS } from './icons.js?v=7';
+import { ICONS } from './icons.js?v=8';
 const svg = (w, h, body, cls = '') => `<svg class="vec ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
 const ik = (n, x, y, s, c = '#1c2421') => `<g transform="translate(${x} ${y}) scale(${s / 100})" fill="${c}" fill-rule="evenodd">${ICONS[n].map((d) => `<path d="${d}"/>`).join('')}</g>`;
 const screw = (x, y, a = 30) => `<g transform="translate(${x} ${y}) rotate(${a})"><circle r="3.4" fill="#8f9a93"/><circle r="3.4" fill="none" stroke="#2b3530" stroke-width=".8"/><path d="M-2.4 0H2.4" stroke="#2b3530" stroke-width="1.2"/></g>`;
@@ -41,6 +41,17 @@ export const reproduktor = () => svg(76, 60, `
 export const smerovka = () => svg(100, 48, `
   <path d="M2 25L24 5H95V45H24Z" fill="#0006" transform="translate(1 3)"/><path d="M2 24L24 4H95V44H24Z" fill="#f1ead5"/><path d="M6.500 24L26 6.700H92.300V41.300H26Z" fill="#1f5c43"/><path d="M58 24H22M33 13.500L21.500 24L33 34.500" fill="none" stroke="#f1ead5" stroke-width="5"/>
   <g transform="translate(66 11)" fill="#f1ead5"><circle cx="9.500" cy="3" r="3.200"/><path d="M4 9L12 6.500L15 12L20 13.500L19.200 16.300L13 14.600L11.600 12.400L10 17L14.500 20.500L13.500 27H10.400L11.200 21.900L6.500 18.500L3 25L0 23.500L4.600 14.500L5.800 11.400L3.800 12.200L2.800 16L0 15.200L1.300 10Z"/></g>${screw(30, 9, 20)}${screw(30, 39, 70)}`, 'smerovka');
+// Fax: sluchátko ve vidlici, malý displej, číselník a dvě velká tlačítka; papír vyjíždí štěrbinou nad ním
+export const fax = () => `${svg(84, 66, `
+  <rect x="3" y="2" width="78" height="62" rx="9" fill="#0003"/><rect x="5" y="4" width="74" height="58" rx="8" fill="#a59d85"/><path d="M16 22H68V46H16Z" fill="#7d7661"/>
+  <path d="M8 12C8 7 14 5 20 5H25C31 5 33 9 33 14C33 19 31 22 31 27V39C31 44 33 47 33 52C33 57 31 61 25 61H20C14 61 8 59 8 54V47C8 43 13 43 13 39V27C13 23 8 23 8 19Z" transform="translate(21.500 0)" fill="#2b2f2c"/>
+  <path d="M10 13C10 9 15 7 20 7H22C15 9 14 14 15 19C16 24 17 24 17 29V37C17 43 13 45 13 50C13 54 15 57 19 59C13 59 10 57 10 53V48C10 44 15 44 15 39V27C15 22 10 22 10 18Z" transform="translate(21.500 0)" fill="#59615c"/>`, 'f-sluchatko')}<div class="f-displej"><span>PŘÍJEM</span></div>${svg(96, 66, `
+  <g fill="#f7f2e2" stroke="#8d866f" stroke-width="1">${[0, 1, 2, 3].flatMap((r) => [0, 1, 2].map((c) => `<rect x="${4 + c * 15}" y="${5 + r * 15}" width="11.500" height="10.500" rx="2.500"/>`)).join('')}</g><g font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="9.500" text-anchor="middle" fill="#2b2f2c">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map((n, i) => `<text x="${9.75 + i % 3 * 15}" y="${13.6 + (i / 3 | 0) * 15}">${n}</text>`).join('')}</g>
+  <rect x="56" y="5" width="36" height="25" rx="5" fill="#14522f"/><rect x="56" y="4" width="36" height="22" rx="5" fill="#2f9b5c"/><path d="M69 9L81 15L69 21Z" fill="#f1ead5"/><rect x="56" y="36" width="36" height="25" rx="5" fill="#701a10"/><rect x="56" y="35" width="36" height="22" rx="5" fill="#c8321f"/><path d="M69 41H79V51H69Z" fill="#f1ead5"/>`, 'f-tlacitka')}`;
+// Šipka natřená na stole: kam se kostka převrátí. Míří od sebe, do ostatních směrů ji otočí styl
+export const sipka = () => svg(44, 44, '<path d="M22 4L39 22H28.500V39H15.500V22H5Z" fill="#14100a" stroke="#14100a" stroke-width="5" stroke-linejoin="round" opacity=".72"/><path class="barva" d="M22 4L39 22H28.500V39H15.500V22H5Z" fill="#ffd23f"/>', 'sipka');
+// Cedulky u otočené kostky: zelená platí, bílá vrací zpátky
+export const cedulka = (yes) => svg(124, 40, `<rect x="2" y="4" width="120" height="35" rx="3" fill="#0006"/><rect x="2" y="1" width="120" height="35" rx="3" fill="#f1ead5"/><rect x="5.500" y="4.500" width="113" height="28" rx="1.500" fill="${yes ? '#1f5c43' : '#f1ead5'}" stroke="${yes ? 'none' : '#1c2421'}" stroke-width="1.600"/>${yes ? '<path d="M13 18L20 25L32 10" fill="none" stroke="#f1ead5" stroke-width="4.500"/>' : '<path d="M14 10L30 26M30 10L14 26" fill="none" stroke="#a82a19" stroke-width="4.500"/>'}`, 'cedulka');
 // Budík: zvonky, kladívko, nožičky; ciferník dovnitř vkládá pult
 export const budik = (dial) => svg(200, 236, `
   <path d="M46 196L30 226L44 230L64 206ZM154 196L170 226L156 230L136 206Z" fill="#59645e"/><path d="M96 14H104V34H96Z" fill="#8f9a93"/>

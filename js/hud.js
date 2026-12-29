@@ -1,9 +1,9 @@
-// Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, dálnopis, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=7';
-import { Blok } from './blok.js?v=7';
-import { name } from './pos.js?v=7';
-import { zone } from './game.js?v=7';
-import { VECI, telefon, vlajka, reproduktor, smerovka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=7';
+// Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
+import { svgIcon, JOBS } from './icons.js?v=8';
+import { Blok } from './blok.js?v=8';
+import { name } from './pos.js?v=8';
+import { zone } from './game.js?v=8';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, sipka, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=8';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];
@@ -11,27 +11,27 @@ export const word = (p) => WORDS.find((w) => p < w[0])[1];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Tužkou nakreslená stupnice: šipka ukazuje, kam se štáb kloní
 const scale = (p, a, b) => { const x = (12 + 176 * p).toFixed(1); return `<svg class="stupnice" viewBox="0 0 200 46" aria-hidden="true"><path d="M8 25C50 23 90 27.500 130 24.500S180 26 192 25M9 19L8.500 31M55 21L54.500 28M100 20L100.500 29M146 21L145.500 28M191.500 19L192 31"/><path class="sipka" d="M${x} 2L${+x + 0.6} 18M${+x - 5} 11L${+x + 0.6} 19L${+x + 6} 11.500"/><text x="2" y="44">${a}</text><text x="198" y="44" text-anchor="end">${b}</text></svg>`; };
-const KEYS = Array.from({ length: 3 }, (_, r) => `<u>${'<i></i>'.repeat(11 - r)}</u>`).join('');
 
 export class Hud {
   constructor(root, m) { // m = Match: poskytuje stav a přijímá povely
     this.root = root; this.m = m; root.classList.remove('s-blokem', 'odtajneno');
     root.innerHTML = `
-      <div class="stolek levy" aria-hidden="true"></div><div class="stolek pravy" aria-hidden="true"></div>
       <div id="tabule"><i></i><div class="stinitko"><p id="hlas" role="status"></p></div><b class="tocitko" aria-hidden="true"></b><b class="tocitko" aria-hidden="true"></b></div>
       <div id="hodiny"></div>
       <aside id="trezor" aria-label="Můj trezor"><div class="dvere"><h2>Trezor</h2><div class="police" id="zasoby"></div><p id="chybi"></p></div><i class="zavora" aria-hidden="true"></i></aside>
       <aside id="rozvedka" aria-label="Notýsek rozvědky"><div class="list-n"><h2></h2><div id="mrizka"></div><div id="odhad"></div></div><i class="tuzka" aria-hidden="true"></i></aside>
-      <aside id="dalnopis" aria-label="Dálnopis, zápis partie"><ol id="zapis"></ol><div class="stroj" aria-hidden="true"><b></b>${KEYS}</div></aside>
+      <aside id="dalnopis" aria-label="Fax, zápis partie"><ol id="zapis"></ol><div class="fax" aria-hidden="true"><b></b>${fax()}</div></aside>
       <button class="zpet" data-a="odejit" aria-label="Odejít od stolu">${smerovka()}</button><button class="zvuk" data-a="zvuk" aria-label="Zvuk">${reproduktor()}</button>
       <div id="cudliky"><button data-a="remiza" class="linka">${telefon()}<b>nabídnout remízu</b></button><button data-a="vzdat">${vlajka()}<b>vzdát se</b></button></div>
       <div id="stitky"></div><div id="napovedy" aria-hidden="true"></div><div id="ukol" hidden></div><div id="volba" hidden></div>
-      <div id="zalozky" role="tablist"><button data-t="trezor" aria-selected="true">Trezor</button><button data-t="rozvedka">Notýsek</button><button data-t="dalnopis">Dálnopis</button></div>`;
+      <div id="otoc" hidden>${['od sebe', 'k sobě', 'doprava', 'doleva'].map((t, d) => `<button class="sm s${d}" data-d="${d}" aria-label="Převrátit kostku ${t}">${sipka()}</button>`).join('')}<div class="platit"><button data-p="1">${cedulka(1)}<b>Potvrdit</b></button><button data-p="0">${cedulka(0)}<b>Zrušit</b></button></div></div>
+      <div id="zalozky" role="tablist"><button data-t="trezor" aria-selected="true">Trezor</button><button data-t="rozvedka">Notýsek</button><button data-t="dalnopis">Fax</button></div>`;
     this.$ = (s) => root.querySelector(s);
     for (const x of root.querySelectorAll('#cudliky, .zpet, .zvuk')) x.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a) m.command(a); };
     root.querySelector('#zalozky').onclick = (e) => { const t = e.target.closest('button')?.dataset.t; if (t) this.tab(t); };
     const M = root.querySelector('#mrizka'); M.onclick = (e) => { const c = e.target.closest('[data-sq]'); if (c) m.pencil(+c.dataset.sq); };
     M.onpointerover = (e) => { const c = e.target.closest('[data-sq]'); m.point(c ? +c.dataset.sq : -1); }; M.onpointerleave = () => m.point(-1);
+    root.querySelector('#otoc').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.d) m.spin(+b.dataset.d); else if (b.dataset.p === '1') m.settle(); else m.untwist(); };
     this.tab('trezor');
   }
   tab(t) { this.root.dataset.tab = t; for (const b of this.root.querySelectorAll('#zalozky button')) b.setAttribute('aria-selected', b.dataset.t === t); const o = this.$('#zapis'); if (t === 'dalnopis') o.scrollTop = o.scrollHeight; }
@@ -48,14 +48,19 @@ export class Hud {
     const m = this.m, v = m.mode === 'hot' ? g.turn : m.side, tel = this.$('#cudliky .linka'), run = !!f && !g.over && !g.midnight && f.by !== v; tel.dataset.a = run ? 'ustoupit' : 'remiza'; tel.classList.toggle('zvoni', run); tel.querySelector('b').textContent = run ? 'ustoupit' : 'nabídnout remízu'; // za krize se telefonem ustupuje
   }
   mode(m) { const s = this.$('[data-a="zvuk"]'); s.setAttribute('aria-pressed', this.m.app.sound.on); this.root.dataset.rezim = m; this.$('#cudliky').hidden = m === 'replay' || m === 'lekce'; if (m === 'lekce') this.$('#zalozky [data-t="rozvedka"]').textContent = 'Lekce'; }
-  // Věci k činu dole u stolu: [{ k: která věc, t: nápis, off, go }]; bez k = proužek z dálnopisu
+  // Věci k činu dole u stolu: [{ k: která věc, t: nápis, off, go }]; bez k = proužek papíru
   job(list, tape = false) {
     const b = this.$('#ukol'); b.hidden = !list; b.className = tape ? 'magnetofon' : ''; b.replaceChildren(); if (!list) return; if (tape) { b.insertAdjacentHTML('beforeend', magnetofon()); b.classList.toggle('bezi', tape === 2); }
     for (const o of list) { if (!o) continue; const e = document.createElement('button'); e.className = tape ? 'klapka' : o.k ? 'vecna v-' + o.k : 'prouzek'; e.innerHTML = tape ? o.html : (o.k ? VECI[o.k]() : '') + `<b>${esc(o.t)}</b>`; e.disabled = !!o.off; if (tape || o.label) e.setAttribute('aria-label', o.label || o.t); e.onclick = () => o.go(); b.append(e); }
   }
+  // Šipky kolem kostky, kterou jde na místě otočit; on = už je pootočená, takže jde potvrdit, nebo zrušit
+  spinner(p) {
+    const b = this.$('#otoc'); b.hidden = !p; if (!p) return; b.classList.toggle('jede', p.on); const L = b.querySelectorAll('.sm'); p.at.forEach((q, i) => { L[i].style.transform = `translate(${Math.round(q.x)}px, ${Math.round(q.y)}px) translate(-50%, -50%)`; });
+    const c = b.querySelector('.platit'); c.hidden = !p.on; if (!p.on) return; c.firstChild.disabled = p.off; const w = c.offsetWidth, h = c.offsetHeight, y = p.low.y + 6 + h < innerHeight - 8 ? p.low.y + 6 : p.top.y - h - 6; c.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - w - 6, p.low.x - w / 2)))}px, ${Math.round(y)}px)`;
+  }
   // Volič směny: kdo bude na konci tahu pracovat. L = kdo může, near = koho by slyšel cizí Špión
   shift(L, near, S) {
-    const b = this.$('#ukol'), T = ['+1 uran', '1 uran → 1 díl', `výzkum ${S.res + 1}`]; b.hidden = false; b.className = 'smena'; b.innerHTML = `<h3>Směna</h3>${L.map((j) => `<button data-j="${j}"><i></i>${svgIcon(JOBS[j])}<b>${OBJ[j].replace('výzkumná ', '')}</b><span>${near.includes(j) ? 'Špión uslyší' : T[j]}</span></button>`).join('')}<button data-j="-1"><i></i><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.500 2.500A9.800 9.800 0 1 0 21.500 16.200 8.200 8.200 0 0 1 15.500 2.500Z"/></svg><b>nikdo</b><span>ticho</span></button>`;
+    const b = this.$('#ukol'), T = ['+1 uran', '1 uran → 1 díl', `výzkum ${S.res + 1}`]; b.hidden = false; b.className = 'smena'; b.innerHTML = `<h3>Směna</h3>${L.map((j) => `<button data-j="${j}"><i></i>${svgIcon(JOBS[j])}<b>${OBJ[j].replace('výzkumná ', '')}</b><span>${near.includes(j) ? 'Špión uslyší' : T[j]}</span></button>`).join('')}`;
     b.querySelector('button').focus({ preventScroll: true }); return new Promise((ok) => { const end = this.close_ = (v) => { if (this.close_ !== end) return; this.close_ = null; b.onclick = null; b.hidden = true; b.className = ''; b.replaceChildren(); ok(v === '' ? -1 : +v); }; b.onclick = (e) => { const t = e.target.closest('[data-j]'); if (!t || t.classList.contains('dole')) return; t.classList.add('dole'); this.m.app.sound.play('klik'); setTimeout(() => end(t.dataset.j), this.m.app.reduced ? 0 : 170); }; });
   }
   tips(list) { this.$('#napovedy').innerHTML = list.map((t) => `<span class="${t.on ? 'ano' : ''}" style="transform:translate(${Math.round(t.x)}px,${Math.round(t.y)}px) translate(-50%,-100%) rotate(-2deg)">${t.text}</span>`).join(''); }
@@ -94,10 +99,10 @@ export class Hud {
     let h = '<span></span>' + cols.map((c) => `<span class="osa">${'abcdefgh'[c]}</span>`).join('');
     for (const r of rows) { h += `<span class="osa">${r + 1}</span>`; for (const c of cols) { const s = r * 8 + c, p = P.get(s), any = p[0] + p[1] + p[2], sure = staff ? p.findIndex((x) => x > 0.999) : -1, n = know.notes[s], vis = know.visits[s] || []; h += `<button data-sq="${s}" class="${any < 0.0005 ? 'nic' : sure >= 0 ? 'jiste' : any > 0.999 ? 'neco' : ''}" aria-label="${name(s)}${any < 0.0005 ? ', prázdné' : sure >= 0 ? ', ' + OBJ[sure] : any > 0.999 ? ', nějaká základna' : ''}">${sure >= 0 ? svgIcon(JOBS[sure]) : ''}<i>${[...new Set(vis)].slice(-2).map((j) => svgIcon(JOBS[j])).join('')}</i>${n ? `<u>${n <= 3 ? svgIcon(JOBS[n - 1]) : n === 4 ? '?' : '×'}</u>` : ''}</button>`; } }
     this.$('#mrizka').innerHTML = h;
-    const L = g.loaded(foe), hot = know.bel.pHot(), c = know.count, seen = c ? `<p class="zaver">Vůdce zjistil: <b>${c.n} raf. uranu</b> (${c.at}. kolo)</p>` : ''; if (!staff) { this.$('#odhad').innerHTML = `${seen}<p class="zaver">${L.length ? `Silo ${L.map(name).join(' a ')} je nabité. ` : ''}Klepnutím do mřížky si píšete.</p>`; return; }
+    const L = g.loaded(foe), hot = know.bel.pHot(), c = know.count, seen = c ? `<p class="zaver">Vůdce ${c.now ? 'vidí' : 'viděl'}: <b>${c.n} raf. uranu</b>${c.now ? '' : ` (${c.at}. kolo)`}</p>` : ''; if (!staff) { this.$('#odhad').innerHTML = `${seen}<p class="zaver">${L.length ? `Silo ${L.map(name).join(' a ')} je nabité. ` : ''}Klepnutím do mřížky si píšete.</p>`; return; }
     this.$('#odhad').innerHTML = L.length ? L.map((s) => { const p = know.bel.pLive(); return `<p>Silo ${name(s)}: <b>${word(p)}</b></p>${scale(p, 'maketa', 'bomba')}`; }).join('') + seen : `<p>Bomba ve skladu: <b>${hot < 0.01 ? 'vyloučeno' : hot < 0.35 ? 'spíš ne' : hot < 0.65 ? 'možná' : hot < 0.985 ? 'spíš ano' : 'jistě'}</b></p>${scale(hot, 'nemá', 'má')}${seen}`;
   }
-  // Dálnopis: řádek = tah a hlášení k němu; add = druhý pohyb téhož tahu se připíše
+  // Fax: řádek = tah a hlášení k němu; add = druhý pohyb téhož tahu se připíše
   line({ n, side, html, add = false }) { const o = this.$('#zapis'); let li = o.lastElementChild; if (add && li && li.dataset.n === `${n}/${side}`) li.insertAdjacentHTML('beforeend', `<span>${html}</span>`); else { li = document.createElement('li'); li.className = side === null ? 'zprava' : side ? 'v' : 'z'; if (side !== null) li.dataset.n = `${n}/${side}`; li.innerHTML = side === null ? html : `<b>${n}${side ? '…' : '.'}</b><span>${html}</span>`; o.append(li); } o.scrollTop = o.scrollHeight; }
   wipe() { this.$('#zapis').replaceChildren(); }
 
@@ -111,10 +116,9 @@ export class Hud {
     box.innerHTML = h;
   }
 
-  // Kostka v ruce: jde s ní otáčet tažením. turns = na co ji lze přetočit na stole místo tahu
-  die({ faces, text, turns }, at, up) {
-    const b = this.$('#volba'); b.replaceChildren(); b.hidden = false; b.className = 'prohlidka'; b.innerHTML = `<div class="kostka3" role="img" aria-label="${text.replace(/<[^>]+>/g, '')}"><div>${faces.map((n, i) => `<i class="s${i}">${svgIcon(n)}</i>`).join('')}</div></div><div class="k-popis"><p>${text}</p>${turns.length ? '<p class="k-misto">Otočit na místě:</p><div class="k-volby"></div>' : ''}</div>`;
-    for (const t of turns) { const e = document.createElement('button'); e.innerHTML = `${svgIcon(t.icon)}<b>${t.t}</b>${t.s ? `<span>${t.s}</span>` : ''}`; e.onclick = () => t.go(); b.querySelector('.k-volby').append(e); }
+  // Kostka v ruce: jde s ní otáčet tažením
+  die({ faces, text }, at) {
+    const b = this.$('#volba'); b.replaceChildren(); b.hidden = false; b.className = 'prohlidka'; b.innerHTML = `<div class="kostka3" role="img" aria-label="${text.replace(/<[^>]+>/g, '')}"><div>${faces.map((n, i) => `<i class="s${i}">${svgIcon(n)}</i>`).join('')}</div></div><div class="k-popis"><p>${text}</p></div>`;
     // Kostka jde za prstem, jako by byla ve skleněné kouli: uprostřed se kutálí, u kraje se stáčí dokola a po puštění doběhne
     const box = b.querySelector('.kostka3'), body = box.firstChild, X = (a, x, y, z = 0) => new DOMMatrix().rotateAxisAngle(x, y, z, a); let M = X(-28, 1, 0).multiply(X(-32, 0, 1)), g = null, spin = null, last = 0; const put = () => { body.style.transform = M.toString(); }; put();
     const ball = (e) => { const r = box.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / r.width / 0.6, y = (e.clientY - r.top - r.height / 2) / r.width / 0.6, d = x * x + y * y, z = d < 0.5 ? Math.sqrt(1 - d) : 0.5 / Math.sqrt(d), l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
@@ -122,9 +126,9 @@ export class Hud {
     box.onpointerdown = (e) => { e.preventDefault(); g = { p: ball(e), t: e.timeStamp }; spin = null; box.setPointerCapture(e.pointerId); };
     box.onpointermove = (e) => { if (!g) return; const p = ball(e), q = g.p, a = [q[1] * p[2] - q[2] * p[1], q[2] * p[0] - q[0] * p[2], q[0] * p[1] - q[1] * p[0]], w = Math.asin(Math.min(1, Math.hypot(...a))) * 57.3; if (w < 0.05) return; M = X(w * 1.35, ...a).multiply(M); spin = { a, v: Math.min(0.7, w * 1.35 / Math.max(4, e.timeStamp - g.t)) }; g = { p, t: e.timeStamp }; put(); };
     box.onpointerup = box.onpointercancel = (e) => { if (!g) return; const idle = e.timeStamp - g.t > 80; g = null; if (idle || this.m.app.reduced) spin = null; else { last = performance.now(); requestAnimationFrame(run); } };
-    this.spot(at, up);
+    this.spot(at);
   }
-  spot(at, up) { const b = this.$('#volba'), w = b.offsetWidth, h = b.offsetHeight, n = this.m.narrow, x = Math.min(innerWidth - w - (n ? 10 : 334), Math.max(n ? 10 : 306, at.x - w / 2)), hi = at.y - h - (up ? 10 : 18), top = n && !this.root.classList.contains('lezato') ? this.$('#tabule').getBoundingClientRect().bottom + 6 : 6, y = hi > Math.max(60, top) ? hi : up ? Math.max(6, hi) : (at.low?.y ?? at.y) + (at.low ? 8 : 34); b.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.min(Math.max(top, y), innerHeight - h - 6))}px)`; }
+  spot(at) { const b = this.$('#volba'), w = b.offsetWidth, h = b.offsetHeight, n = this.m.narrow, x = Math.min(innerWidth - w - (n ? 10 : 334), Math.max(n ? 10 : 306, at.x - w / 2)), hi = at.y - h - 18, top = n && !this.root.classList.contains('lezato') ? this.$('#tabule').getBoundingClientRect().bottom + 6 : 6, y = hi > Math.max(60, top) ? hi : (at.low?.y ?? at.y) + (at.low ? 8 : 34); b.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.min(Math.max(top, y), innerHeight - h - 6))}px)`; }
   choice(list, at) { // malá nabídka u figury: [{ t: nápis, s: podtitul, cls, go }]
     const b = this.$('#volba'); b.className = ''; if (!list) { b.hidden = true; b.replaceChildren(); return; } b.replaceChildren(); b.hidden = false;
     for (const o of list) { const e = document.createElement('button'); e.className = o.cls || ''; e.disabled = !!o.off; e.innerHTML = `${o.pic ? VECI[o.pic]() : ''}<b>${esc(o.t)}</b>${o.s ? `<span>${esc(o.s)}</span>` : ''}`; if (o.on !== undefined) e.setAttribute('aria-pressed', o.on); e.onclick = () => o.go(); b.append(e); }

@@ -114,9 +114,12 @@ void main() {
       vec4 k = texelFetch(uMarks, ivec2(g), 0); int f = int(k.r * 255. + .5); float s = k.a; vec2 u = fract(g) * 2. - 1.;
       float pulse = .82 + .18 * sin(uTime * 5.);
       #define INK(C, W) { float w_ = clamp((W) * s, 0., 1.); mk = vec4(mk.rgb * (1. - w_) + (C) * w_, mk.a + (1. - mk.a) * w_); }
+      if ((f & 16) != 0) { // spáleniště po raketě: ožehlý flek s paprsky, uprostřed kráter
+        vec2 h = floor(g); float a = atan(u.y, u.x) + h.x * 1.7 + h.y * 2.9, r = length(u), j = .5 + .5 * sin(a * 5.) * sin(a * 3. + 1.3), k9 = pow(.5 + .5 * sin(a * 11. + sin(a * 4.) * 2.), 3.), R = .50 + .16 * j + .24 * k9;
+        INK(vec3(.012, .011, .010), smoothstep(R + .14, R - .26, r) * .88) INK(vec3(.22, .13, .07), (smoothstep(.40, .33, r) - smoothstep(.31, .22, r)) * (.45 + .4 * j)) INK(vec3(.004), smoothstep(.27, .12, r) * .9)
+      }
       if ((f & 8) != 0) INK(vec3(.62, .40, .08), (cov(box(u, vec2(.97))) - cov(box(u, vec2(.87)))) * .75 + .12)
       if ((f & 32) != 0) INK(mix(vec3(.02, .22, .52), vec3(.72, .05, .02), step(.2, uRed)), cov(abs(fract((u.x + u.y) * 4.) - .5) - .14) * .5 + .16)
-      if ((f & 16) != 0) INK(vec3(.85, .035, .015), (cov(abs(fract((u.x - u.y) * 3.) - .5) - .22) * .6 + .18) * pulse)
       if ((f & 128) != 0) INK(vec3(.95, .03, .015), (.35 + .5 * smoothstep(1.3, .2, length(u))) * pulse)
       if ((f & 1) != 0) INK(vec3(1.1, .52, .05), (cov(box(u, vec2(.96))) - cov(box(u, vec2(.82)))) * step(.42, min(abs(u.x), abs(u.y))) + .26 * cov(box(u, vec2(.96))))
       if ((f & 4) != 0) INK(vec3(1.05, .07, .02), (cov(box(u, vec2(.96))) - cov(box(u, vec2(.80)))) * step(.38, min(abs(u.x), abs(u.y))) + .2 * cov(box(u, vec2(.96))))

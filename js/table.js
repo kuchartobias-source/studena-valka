@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=7';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=7';
-import { Mesh, roundBox } from './shapes.js?v=7';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=7';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=7';
-import * as SH from './shaders.js?v=7';
-import { paintBoard, HALF } from './board.js?v=7';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=7';
-import { cislo } from './stetec.js?v=7';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=7';
-import { signs, label } from './signs.js?v=7';
+import * as store from './store.js?v=8';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=8';
+import { Mesh, roundBox } from './shapes.js?v=8';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=8';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=8';
+import * as SH from './shaders.js?v=8';
+import { paintBoard, HALF } from './board.js?v=8';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=8';
+import { cislo } from './stetec.js?v=8';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=8';
+import { signs, label } from './signs.js?v=8';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -338,7 +338,7 @@ export class Table {
 
   marks(list) { // [{ sq, f: příznaky, icon: 0–6, ink: 0–2, s: síla }]
     const d = this.marksData; d.fill(0); let live = false;
-    for (const m of list) { const i = m.sq * 4; d[i] |= m.f || 0; if (m.icon) { d[i + 1] = m.icon; d[i + 2] = m.ink || 0; } d[i + 3] = Math.max(d[i + 3], Math.round((m.s ?? 1) * 255)); if ((m.f || 0) & (MARK.BLAST | MARK.CHECK)) live = true; }
+    for (const m of list) { const i = m.sq * 4; d[i] |= m.f || 0; if (m.icon) { d[i + 1] = m.icon; d[i + 2] = m.ink || 0; } d[i + 3] = Math.max(d[i + 3], Math.round((m.s ?? 1) * 255)); if ((m.f || 0) & MARK.CHECK) live = true; }
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tMarks); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, d);
     this.pulse = live && !this.reduced; this.need();
   }

@@ -1,5 +1,5 @@
 // Cedule, ciferník a tiskoviny v místnosti, malované na plátno.
-import { BOARD, notes } from './room.js?v=7';
+import { BOARD, notes } from './room.js?v=8';
 const STROJ = '"Special Elite", "Courier Prime", monospace', PSACI = '"Playwrite CZ", "Marck Script", cursive', RUCNI = '"Caveat", "Segoe Script", cursive';
 const COND = '"Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif', STEN = '"Big Shoulders Stencil", "Big Shoulders Stencil Display", "Saira Stencil One", Impact, sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
 const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };

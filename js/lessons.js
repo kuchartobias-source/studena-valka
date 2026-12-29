@@ -1,9 +1,9 @@
 // Výcvik: dvanáct lekcí přímo na stole, od toho, o co se hraje, až po půlnoc. Každý krok má úkol; když se nepovede, postaví se pozice znovu.
-import { Match } from './play.js?v=7';
-import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, B, R } from './pos.js?v=7';
-import { Game } from './game.js?v=7';
-import { Hud } from './hud.js?v=7';
-import * as store from './store.js?v=7';
+import { Match } from './play.js?v=8';
+import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, B, R } from './pos.js?v=8';
+import { Game } from './game.js?v=8';
+import { Hud } from './hud.js?v=8';
+import * as store from './store.js?v=8';
 const $ = (s) => document.querySelector(s);
 const TOPS = { t: 0, v: ROLL[FWD], o: ROLL[RIGHT] }; // kostka s daným znakem nahoře
 
@@ -30,9 +30,9 @@ export const LESSONS = [
     { ph: 0, text: 'Kostky umějí i couvat. Na poli před sebou vždycky vidíte, který znak bude nahoře.', task: 'Dostaňte nahoru zase Těžbu.', ok: (g, m) => top(g, m) === 0, tries: 3 },
     { ph: 0, set: { w: 'Kg1 Bf1 e2', b: 'Kg8' }, text: 'Z výchozí řady smí kostka i <b>o dvě pole</b> najednou. Převalí se dvakrát, takže nahoře zůstane Těžba. Dál už ne: <b>přes železnou oponu Lid nesmí</b>.', task: 'Skočte kostkou e2 na e4.', ok: (g, m) => to(m) === sq('e4') },
     { ph: 1, text: 'To byl první pohyb. Druhým hýbe <b>jedna z ostatních figur</b> a tím váš tah končí.', task: 'Dokončete tah: krok Vůdcem na f2.', ok: (g, m) => to(m) === sq('f2') }] },
-  { id: 'otocka3', name: 'Kostka v ruce', text: 'Prohlédnout a otočit na místě.', w: 'Kg1 d3v', b: 'Kg8', sites: ['d3', 'b4', 'f4'], steps: [
-    { ph: 0, text: 'Klepnutím vezmete kostku do ruky. Tažením si ji prohlédnete ze všech stran, svou i soupeřovu.', task: 'Klepněte na kostku d3 a otočte ji na místě Rafinací nahoru.', ok: (g, m) => kind(m) === TURN && top(g, m) === 1 },
-    { ph: 1, text: 'Otočením smíte nahradit <b>kterýkoli z obou pohybů</b>. Kostka při něm zůstane stát, zato si znak vyberete. Na d3 máte důl a ten chce Těžbu.', task: 'Otočte kostku na d3 Těžbou nahoru.', ok: (g) => g.sec[0].raw === 1 }] },
+  { id: 'otocka3', name: 'Otočka na místě', text: 'Znak si vyberete sami.', w: 'Kg1 d3v', b: 'Kg8', sites: ['d3', 'b4', 'f4'], steps: [
+    { ph: 0, text: 'Kolem vybrané kostky jsou <b>šipky</b>. Každá ji na místě převrátí na jednu stranu, kolikrát chcete. Teprve <b>Potvrdit</b> stojí jeden pohyb, Zrušit ji vrátí zpátky.', task: 'Klepněte na kostku d3, otočte ji Rafinací nahoru a potvrďte.', ok: (g, m) => kind(m) === TURN && top(g, m) === 1 },
+    { ph: 1, text: 'Otočením smíte nahradit <b>kterýkoli z obou pohybů</b>. Záleží i na tom, co zůstane vpředu a z boku: podle toho se kostka příště převalí. Na d3 máte důl a ten chce Těžbu.', task: 'Otočte kostku na d3 Těžbou nahoru.', ok: (g) => g.sec[0].raw === 1 }] },
   { id: 'figury3', name: 'Jak chodí figury', text: 'Pro toho, kdo šachy nehrál.', w: 'Ke1 Ra1', b: 'Kg8 a7', steps: [
     { ph: 1, text: '<b>Silo</b> vypadá jako věž, ale chodí o jedno pole, kterýmkoli směrem. Zůstává na své půlce.', task: 'Klepněte na Silo a pak na pole b2.', ok: (g, m) => to(m) === sq('b2') && (g.pos.b[to(m)] & 7) === R },
     { ph: 1, set: { w: 'Ke1 Bf1', b: 'Kg8 d7' }, text: '<b>Raketa</b>, tedy střelec, chodí šikmo a nejvýš o tři pole. Přes figury neskáče a na druhou půlku nesmí.', task: 'Dojděte Raketou na c4.', ok: (g, m) => to(m) === sq('c4') },
@@ -46,9 +46,9 @@ export const LESSONS = [
     { text: 'Takhle začíná každá partie. Soupeř dělá totéž ve svém pásmu, v páté a šesté řadě. Najít jeho základny je polovina úspěchu.', show: row(5, 6), next: true }] },
   { id: 'bomba3', name: 'První bomba', text: 'Uran, rafinace, výzkum a Silo.', w: 'Kg1 Ra1 a2 b2 c2 d2 e2 f2 g2 h2', b: 'Kg8', sites: Z0, steps: [
     { text: 'Na a4 máte <b>důl</b>. Kostka v něm pracuje, když tam na konci tahu stojí <b>Těžbou nahoru</b>. Skok o dvě pole ji nechá nahoře.', task: 'Skočte kostkou a2 na a4 a tah dokončete kteroukoli figurou.', ok: (g) => g.sec[0].raw === 1, tries: 2 },
-    { text: 'Na c3 stojí <b>výzkumná stanice</b>. Krok dopředu ukáže Výzkum. Důl by mohl pracovat dál, ale <b>každý tah pracuje jen jedna kostka</b>. Kterou vyberete, se soupeř nedozví.', task: 'Pošlete kostku na c3 a na směnu vyberte stanici.', ok: (g) => g.sec[0].res === 1, tries: 2 },
+    { text: 'Na c3 stojí <b>výzkumná stanice</b>. Krok dopředu ukáže Výzkum. Důl by mohl pracovat dál, ale <b>každý tah pracuje právě jedna kostka</b>. Až dohrajete figurou, vyberete která. Soupeř se to nedozví.', task: 'Pošlete kostku na c3, táhněte figurou a na směnu vyberte stanici.', ok: (g) => g.sec[0].res === 1, tries: 2 },
     { text: 'Rafinerie na e3 chce nahoře <b>Rafinaci</b>. Tu má kostka z boku: přijde ze strany, nebo se na místě otočí. Z jednoho uranu udělá jeden rafinovaný.', task: 'Vyrobte rafinovaný uran. Stačí dva tahy.', ok: (g) => g.sec[0].enr === 1, tries: 4 },
-    { ph: 1, set: { w: 'Kg1 Rd3 a2 b2 c2 h2', b: 'Kg8 f7 g7 h7', sites: Z0, stock0: [0, 3, 3] }, text: 'Bomba potřebuje <b>tři rafinované urany a tři výzkumy</b>, dohromady devět prací. Tady už hotová je a chybí jí jen Silo na dostřel.', task: 'Posuňte Silo na čtvrtou řadu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === R && g.aims(to(m), 0) },
+    { ph: 1, set: { w: 'Kg1 Rd3 a2 b2 c2 h2', b: 'Kg8 f7 g7 h7', sites: Z0, stock0: [0, 4, 4] }, text: 'Bomba potřebuje <b>čtyři rafinované urany a čtyři výzkumy</b>, dohromady dvanáct prací. V krátké partii stačí tři a tři. Tady už hotová je a chybí jí jen Silo na dostřel.', task: 'Posuňte Silo na čtvrtou řadu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === R && g.aims(to(m), 0) },
     { ph: 1, text: 'Vůdce na g8 je v dosahu a Silo jde nabít. Soupeř uvidí, že jste nabili, ale ne čím.', task: 'Klepněte na Silo a nabijte bombu.', ok: (g, m, e) => kind(m) === LOAD && e.live, bad: (g, m) => (kind(m) === LOAD ? 'To byla maketa. Tady už máte opravdovou bombu.' : null) },
     { text: 'Krize začala. Soupeř má <b>tři tahy po sobě</b> a vy čekáte, co udělá. Neuhne-li, o půlnoci jste vyhráli 3 : 0.', next: true }] },
   { id: 'spion3', name: 'Špión naslouchá', text: 'A kdo ho umí chytit.', w: 'Kg1 Qd1 a2 h2', b: 'Kb8 Rh8 c7 f7', sites: [null, ['c5', 'f6', 'e5']], steps: [
@@ -58,26 +58,26 @@ export const LESSONS = [
     { text: 'Pozor tedy na pole, kam doskočí soupeřovi Kontrarozvědčíci. A na vlastní půlce Špión neslyší nic, <b>do Sila nevidí nikdy</b>.', next: true }] },
   { id: 'raketa3', name: 'Raketa boří', text: 'Co s místem, které znáte.', w: 'Kg1 Bf3 a2 h2', b: 'Kg8 f7 h6o c7', sites: [null, ['h5', 'd5', 'f6']], stock: [1, 2, 1], steps: [
     { ph: 1, text: 'Na d5 se podle Špióna pracuje. Raketa může místo pohybu <b>vzlétnout</b> na kterékoli pole soupeřova pásma, šikmo a nejvýš tři pole daleko. Figury v cestě nevadí.', task: 'Zasáhněte základnu na d5.', ok: (g, m, e) => !!e.rep.hit },
-    { ph: 1, text: 'Co jste zasáhli, soupeř neřekne. My to víme: stála tu rafinerie, přišel o <b>všechen rafinovaný uran</b> a musí ji postavit jinde. Odpalovač je teď prázdný a novou Raketu dostane <b>ve své první řadě</b>.', task: 'Dojděte odpalovačem pro novou Raketu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === B && !g.pos.o[to(m)], tries: 2 }] },
+    { ph: 1, text: 'Co jste zasáhli, soupeř neřekne. My to víme: stála tu rafinerie, přišel o <b>všechen rafinovaný uran</b> a musí ji postavit jinde. <b>Na spáleniště už stavět nesmí</b>, a to platí i tam, kam Raketa dopadla vedle. Odpalovač je teď prázdný a novou Raketu dostane <b>ve své první řadě</b>.', task: 'Dojděte odpalovačem pro novou Raketu.', ok: (g, m) => (g.pos.b[to(m)] & 7) === B && !g.pos.o[to(m)], tries: 2 }] },
   { id: 'vudce3', name: 'Vůdce za oponou', text: 'Kolik má soupeř uranu?', w: 'Kd4 a2 h2', b: 'Kg8 Rf5 b7 h7', sites: [null, ['b5', 'f6', 'h5']], stock: [1, 2, 3], steps: [
-    { ph: 1, text: 'Když váš <b>Vůdce překročí oponu</b>, musí vám soupeř přesně říct, kolik má právě teď rafinovaného uranu.', task: 'Udělejte Vůdcem krok přes oponu.', ok: (g, m, e) => e.rep.count !== undefined },
-    { text: 'Dva díly. Kdyby soupeř nabil hned teď, <b>byla by to maketa</b>. Víc vám ale neřekne: na další číslo si musíte dojít domů a přejít znovu.', next: true },
+    { ph: 1, text: 'Dokud je váš <b>Vůdce za oponou</b>, vidí soupeři do rafinerie. Pořád přesně víte, kolik má rafinovaného uranu.', task: 'Udělejte Vůdcem krok přes oponu.', ok: (g, m, e) => e.rep.count?.[0] != null },
+    { text: 'Dva díly. Kdyby soupeř nabil hned teď, <b>byla by to maketa</b>. Číslo se vám mění před očima, dokud Vůdce zůstane tady. Počítá se do něj i uran, který už je v bombě v Silu.', next: true },
     { text: 'Cesta má ještě jednu výhodu. Bomba letí jen dopředu, takže <b>za zády soupeřova Sila</b> je Vůdce v bezpečí. Tady by to byla šestá řada.', show: row(6), next: true }] },
   { id: 'krize3', name: 'Tři tahy do půlnoci', text: 'Co dělat, když nabije soupeř.', w: 'Ke5 Bc1 a2 h2', b: 'Kb8 Rd5 c7', armed: ['d5'], fuse: 3, steps: [
     { ph: 1, text: 'Soupeř nabil Silo a váš Vůdce stojí na červených polích. Soupeř teď jen čeká, vy máte <b>tři tahy po sobě</b>. Kdo stojí tak blízko, může Silu utéct za záda.', task: 'Odveďte Vůdce z dosahu Sila. Stačí jeden krok.', ok: (g, m, e) => !!e.rep.fled, note: () => 'Krize pominula. Co v Silu bylo, soupeř neprozradí.' },
     { set: { w: 'Kg1 Bc1 a2 h2', b: 'Kb8 Rd5 c7', armed: ['d5'], fuse: 3 }, text: 'Z domova Vůdce utéct nestihne. Když soupeři <b>nevěříte</b>, zůstaňte a hrajte dál. Byla-li to maketa, vyhráli jste 2 : 1. Byla-li to bomba, prohráli jste 0 : 3.', next: true },
     { text: 'Když mu věříte, <b>ustupte</b>. Soupeř dostane dva body, ale jeden zůstane vám. V partii k tomu slouží červený telefon vlevo dole.', task: 'Zvedněte telefon a ustupte.', push: { k: 'telefon', t: 'ustoupit' } },
-    { ph: 1, set: { w: 'Kb1 Rf4 a2 b2', b: 'Kg8 Rd5 g7 h7', sites: Z0, stock0: [0, 3, 3], armed: ['d5'], fuse: 3 }, text: 'Poslední možnost je <b>odpovědět</b>. I vaše Silo má soupeřova Vůdce na dosah. Když ho nabijete, odbije půlnoc hned a rozhodnou klíče.', task: 'Nabijte bombu do Sila f4.', ok: (g, m, e) => kind(m) === LOAD && e.live, bad: (g, m) => (kind(m) === LOAD ? 'I maketa může soupeře od klíče odradit. Vy ale máte bombu, tak ji použijte.' : null) }] },
+    { ph: 1, set: { w: 'Kb1 Rf4 a2 b2', b: 'Kg8 Rd5 g7 h7', sites: Z0, stock0: [0, 4, 4], armed: ['d5'], fuse: 3 }, text: 'Poslední možnost je <b>odpovědět</b>. I vaše Silo má soupeřova Vůdce na dosah. Když ho nabijete, odbije půlnoc hned a rozhodnou klíče.', task: 'Nabijte bombu do Sila f4.', ok: (g, m, e) => kind(m) === LOAD && e.live, bad: (g, m) => (kind(m) === LOAD ? 'I maketa může soupeře od klíče odradit. Vy ale máte bombu, tak ji použijte.' : null) }] },
   { id: 'maketa3', name: 'Umění blafovat', text: 'Maketa nestojí nic.', w: 'Kb1 Re4 a2 b2 c2', b: 'Kg8 f7 g7 h7', sites: Z0, steps: [
     { ph: 1, text: 'Bombu nemáte, ale Silo má Vůdce na dosah. Nabít můžete <b>maketu</b>. Nestojí nic a soupeř vidí přesně totéž, co při bombě.', task: 'Nabijte maketu do Sila e4.', ok: (g, m, e) => kind(m) === LOAD && !e.live },
     { text: 'Teď musí soupeř hádat. <b>Ustoupí-li</b>, vyhráli jste 2 : 1, i když v Silu nic nebylo. <b>Zůstane-li</b>, maketa se o půlnoci ukáže a 2 : 1 vyhrál on.', next: true },
-    { text: 'Kdy blafovat? Bomba je devět prací, takže <b>před desátým kolem</b> vám ji nikdo neuvěří. A dejte si pozor na Vůdce, který u vás právě počítal uran.', next: true },
+    { text: 'Kdy blafovat? Bomba je dvanáct prací, takže <b>před třináctým kolem</b> vám ji nikdo neuvěří. A neblafujte, dokud vám cizí Vůdce počítá uran.', next: true },
     { text: 'Maketou se dá i <b>odpovědět</b>. Soupeř neví, co ve vašem Silu je, a když nechá klíč být, skončí partie <b>mírem 2 : 2</b>.', next: true }] },
   { id: 'pulnoc3', name: 'Půlnoc', text: 'Kdy otočit klíčem a kdy ne.', w: 'Kc1 Re4 a2 b2 c2', b: 'Kg8 Rd5 f7 g7 h7', sites: Z0, armed: ['e4', 'd5'], hot: 'e4', steps: [
     { text: 'Nabil-li jen jeden, Silo se o půlnoci otevře samo. Nabili-li <b>oba</b>, rozhodují klíče: každý tajně zvolí, zda otočí. Nechají-li ho být oba, je mír. Zkuste si tři takové půlnoci.', next: true },
-    { key: 'Soupeř nabil už v sedmém kole.', right: 1, good: 'Bomba je devět prací, takže v sedmém kole mohl nabít jedině maketu. Úder rozhodl a máte 3 : 0.', wrong: 'Bomba je devět prací, takže v sedmém kole mohl nabít jedině maketu. Úder by vyhrál 3 : 0.' },
-    { key: 'Než soupeř nabil, byl váš Vůdce za oponou. Soupeř přiznal tři díly rafinovaného uranu a žádnou základnu jste mu nezasáhli.', right: 0, good: 'Nejspíš má bombu a ta by po úderu odpověděla sama. Když neotočí ani on, je mír 2 : 2.', wrong: 'Nejspíš měl bombu a ta po úderu odpoví sama. Byl by to zánik a nikdo by neměl nic.' },
-    { key: 'Než soupeř nabil, byl váš Vůdce za oponou. Soupeř přiznal jediný díl rafinovaného uranu a hned další tah nabil.', right: 1, good: 'K bombě jsou potřeba tři díly a za jeden tah přibude nejvýš jeden. Mohl nabít jedině maketu.', wrong: 'K bombě jsou potřeba tři díly a za jeden tah přibude nejvýš jeden. V Silu tedy byla maketa a úder by vyhrál.' }] },
+    { key: 'Soupeř nabil už v sedmém kole.', right: 1, good: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder rozhodl a máte 3 : 0.', wrong: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder by vyhrál 3 : 0.' },
+    { key: 'Váš Vůdce je za oponou a vidí, že soupeř má čtyři díly rafinovaného uranu. Stanici jste mu nikdy nezasáhli.', right: 0, good: 'Nejspíš má bombu a ta by po úderu odpověděla sama. Když neotočí ani on, je mír 2 : 2.', wrong: 'Nejspíš měl bombu a ta po úderu odpoví sama. Byl by to zánik a nikdo by neměl nic.' },
+    { key: 'Váš Vůdce je za oponou a u soupeře vidí jediný díl rafinovaného uranu.', right: 1, good: 'K bombě jsou potřeba čtyři díly a počítají se i ty, které už jsou v Silu. Mohl nabít jedině maketu.', wrong: 'K bombě jsou potřeba čtyři díly a počítají se i ty, které už jsou v Silu. V Silu tedy byla maketa a úder by vyhrál.' }] },
 ];
 
 export class Lesson extends Match {
@@ -87,10 +87,10 @@ export class Lesson extends Match {
   paper() {} layout() { super.layout(); this.pad?.refit(); }
   status() { const s = this.l.steps[this.k]; if (this.news) this.hud.say(this.news.text, this.news.tone); else if (s) this.hud.say(s.task || this.l.name); }
   open0() {
-    const l = this.l, S = (l.sites || [null, null]).length === 3 ? [l.sites, null] : l.sites || [null, null], g = new Game(S.map((x) => x && x.map(sq))); g.pos = board(l.w, l.b);
+    const l = this.l, S = (l.sites || [null, null]).length === 3 ? [l.sites, null] : l.sites || [null, null], g = new Game(S.map((x) => x && x.map(sq)), this.R); this.eye = [null, null]; g.pos = board(l.w, l.b);
     if (l.stock && g.sec[1]) [g.sec[1].raw, g.sec[1].enr, g.sec[1].res] = l.stock; if (l.stock0) [g.sec[0].raw, g.sec[0].enr, g.sec[0].res] = l.stock0; for (const n of l.armed || []) { const s = sq(n); g.pos.o[s] = 1; const o = g.sec[g.pos.b[s] >> 3]; if (o) o.silo = { [s]: n === l.hot }; } if (l.fuse) g.fuse = { by: 1, left: l.fuse }; return g;
   }
-  snap() { const g = this.g, c = structuredClone({ sec: g.sec, fuse: g.fuse, wait: g.wait }), p = g.pos.clone(); return () => { Object.assign(g, structuredClone(c)); g.pos = p.clone(); this.hud.choice(null); g.over = null; g.midnight = false; g.seen.clear(); this.deal(); this.refresh(); }; }
+  snap() { const g = this.g, c = structuredClone({ sec: g.sec, fuse: g.fuse, wait: g.wait, burnt: g.burnt }), p = g.pos.clone(), eye = this.eye; return () => { this.eye = eye; Object.assign(g, structuredClone(c)); g.pos = p.clone(); this.hud.choice(null); g.over = null; g.midnight = false; g.seen.clear(); this.deal(); this.refresh(); }; }
   async start() {
     const T = this.app.table; this.hud = new Hud($('#hra'), this); this.hud.mode('lekce'); this.pad = this.hud.notepad(this.app, this.l.name, this.no + 1); this.g = this.open0(); this.listen(); this.deal(); this.layout(); this.turnTable(0, 0); this.land(760);
     for (this.k = 0; this.k < this.l.steps.length; this.k++) { this.news = null; await this.step(this.l.steps[this.k]); if (this.dead) return; }

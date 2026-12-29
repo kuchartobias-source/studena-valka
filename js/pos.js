@@ -34,7 +34,7 @@ const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -
 export const RAY = Array.from({ length: 64 }, (_, s) => DIR8.map(([a, b]) => { const o = []; let f = (s & 7) + a, r = (s >> 3) + b; while (ok(f, r)) { o.push(r * 8 + f); f += a; r += b; } return Uint8Array.from(o); }));
 export const NEAR = Array.from({ length: 64 }, (_, s) => { let m = 0n; for (const t of [s, ...KJ[s]]) m |= 1n << BigInt(t); return m; }); // okolí 3×3
 
-// Tah = číslo: odkud | kam << 6 | druh << 12 | směr otočení << 16
+// Tah = číslo: odkud | kam << 6 | druh << 12 | poloha kostky po otočení << 16
 export const MOVE = 0, STRIKE = 3, LOAD = 4, TURN = 5, PASS = 6;
 export const mv = (from, to, kind = 0, extra = 0) => from | to << 6 | kind << 12 | extra << 16;
 export const cheb = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 3) - (b >> 3)));
@@ -47,6 +47,10 @@ export const FACES = Uint8Array.of(MINE, MINE, LAB, LAB, REF, REF);
 export const JOB = Uint8Array.from(TOP, (f) => FACES[f]); // znak nahoře podle orientace
 export const ROLL2 = Uint8Array.from(ORI, (_, o) => ROLL[ROLL[o * 4] * 4]); // dva převaly vpřed (dvojkrok)
 export const LOOK = Uint8Array.from(ORI, (o) => 1 + FACES[o[0]] * 3 + FACES[o[2]]); // co je na kostce vidět: znak nahoře a vpředu (24 poloh vypadá jen 6 způsoby)
+// Otočit na místě jde do kterékoli jiné polohy; SPIN[poloha] = po jedné z každého jiného vzhledu, vždy ta nejbližší
+export const SPIN = ORI.map((_, o) => { const seen = new Set([LOOK[o]]), out = [], q = [o]; for (let i = 0; i < q.length && out.length < 5; i++) for (const d of [0, 2, 3, 1]) { const n = ROLL[q[i] * 4 + d]; if (q.includes(n)) continue; q.push(n); if (!seen.has(LOOK[n])) { seen.add(LOOK[n]); out.push(n); } } return out; });
+// Kudy se z jedné polohy dostat převaly do druhé (směry, nejkratší cesta)
+export const spinPath = (a, b) => { const from = new Map([[a, []]]), q = [a]; for (const o of q) { if (o === b) break; for (const d of [0, 2, 3, 1]) { const n = ROLL[o * 4 + d]; if (!from.has(n)) { from.set(n, [...from.get(o), d]); q.push(n); } } } return from.get(b); };
 export const DIAG = 3; // Raketa chodí i střílí nejvýš tři pole šikmo
 
 export class Pos {
@@ -73,7 +77,7 @@ export class Pos {
       if (t === P) {
         if (!ph) { const st = STEP[me], f = s & 7, r = me ? 7 - (s >> 3) : s >> 3; // řada z pohledu majitele: kostky žijí na 2.–4.
           for (let d = 0; d < 4; d++) { if ((d === FWD && r > 2) || (d === BACK && r < 2) || (d === RIGHT && f === (me ? 0 : 7)) || (d === LEFT && f === (me ? 7 : 0))) continue; const to = s + st[d]; if (b[to]) continue; out.push(mv(s, to)); if (d === FWD && r === 1 && !b[to + st[FWD]]) out.push(mv(s, to + st[FWD])); } }
-        out.push(mv(s, s, TURN, FWD), mv(s, s, TURN, RIGHT));
+        const z = SPIN[this.o[s]]; for (let i = 0; i < 5; i++) out.push(mv(s, s, TURN, z[i]));
       } else if (!ph) continue;
       else if (t === N || t === K || t === R) {
         if (t === R && this.o[s]) continue; const j = t === N ? NJ[s] : KJ[s]; // přes oponu smí jen Vůdce a Špión
@@ -86,7 +90,7 @@ export class Pos {
   make(m) {
     const from = m & 63, to = m >> 6 & 63, kind = m >> 12 & 15, b = this.b, o = this.o, p = b[from], me = this.turn, u = { m, cap: 0, fo: o[from], ph: this.ph };
     this.hist.push(u); if (kind === PASS || this.ph) { this.turn ^= 1; this.ph = 0; } else this.ph = 1;
-    if (kind === TURN) { o[from] = ROLL[o[from] * 4 + (m >> 16)]; return u; } if (kind >= STRIKE) return u;
+    if (kind === TURN) { o[from] = m >> 16; return u; } if (kind >= STRIKE) return u;
     u.cap = b[to]; b[to] = p; o[to] = o[from]; b[from] = 0; o[from] = 0; const t = p & 7;
     if (t === P) { const d = to - from, st = STEP[me]; o[to] = d === 2 * st[FWD] ? ROLL2[o[to]] : ROLL[o[to] * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]; }
     else if (t === K) this.k[me] = to; else if (t === B && o[to] && to >> 3 === (me ? 7 : 0)) o[to] = 0; // na první řadě se odpalovač znovu nabije

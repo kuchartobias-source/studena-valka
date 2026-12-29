@@ -1,6 +1,6 @@
 // Dedukce: co všechno může soupeř tajit, když vidím jen veřejné tahy a hlášení. Žádné hádání, jen výčet možností s vahami.
-import { P, JOB, LOAD, PASS } from './pos.js?v=7';
-import { Game, zone, wipe, fits } from './game.js?v=7';
+import { P, JOB, LOAD, PASS } from './pos.js?v=8';
+import { Game, zone, wipe, fits, sites } from './game.js?v=8';
 
 // Zvyklosti hráčů: idle = jak uvěřitelný je tah, ve kterém by podle této možnosti nemohlo pracovat nic; bluff = jak ochotně nabije ten, kdo bombu nemá, reply = a jak ochotně tím odpoví; sure = kolikrát častěji je bomba hotová, než by vyšlo z prostého výčtu (změřeno na partiích); prior = jak moc lidé staví tam, kam to mají kostky blízko; shy = jak neradi pracují vedle cizího Špióna
 export const TUNE = { idle: 0.1, waste: 0.1, bluff: 0.15, prior: 0.5, shy: 0.4, reply: 0.3, sure: 7 };
@@ -29,10 +29,10 @@ export class Belief {
           H = [...M.values()];
         }
       } else {
-        if (rep.count !== undefined) H = H.filter((h) => h.enr === rep.count);
         if (rep.hit === false) H = H.filter((h) => !h.site.includes(to));
-        else if (rep.hit) { const out = []; for (const h of H) { const j = h.site.indexOf(to); if (j < 0) continue; wipe(h, j); for (const s of this.Z) { const site = [...h.site]; site[j] = -1; if (s === to || !fits(site, s)) continue; site[j] = s; out.push({ ...h, site }); } } H = out; }
+        else if (rep.hit) { const out = []; for (const h of H) { const j = h.site.indexOf(to); if (j < 0) continue; wipe(h, j); h.site = [...h.site]; h.site[j] = -1; /* pole sdílí víc možností */ const F = sites(h.site, O, g.burnt); if (!F.length) out.push(h); for (const s of F) { const site = [...h.site]; site[j] = s; out.push({ ...h, site }); } } H = out; }
       }
+      const n = rep.count?.[O ^ 1]; if (n !== undefined && n !== null) H = H.filter((h) => h.enr + (h.l ? R0.enr : 0) === n); // cizí Vůdce je za oponou a vidí
       if (rep.fled) for (const h of H) if (h.l) { h.l = 0; h.enr += R0.enr; } // hlavice se vrátila do skladu a nikdo neví, zda tam byla
     }
     if (H.length > CAP) { H.sort((a, b) => b.w - a.w); H.length = CAP; }

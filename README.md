@@ -10,7 +10,7 @@
 
 Místnost nemá nabídku, kliká se rovnou na věci v ní:
 
-- **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Začíná se podpisem rozkazu.
+- **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Bomba je za 4 + 4 díly, nebo v kratší partii za 3 + 3. Začíná se podpisem rozkazu.
 - **Telefon a rádio:** partie na dálku s přítelem přes odkaz, nebo s kýmkoli, kdo zrovna ladí stejnou stanici.
 - **Nástěnka:** dvanáct krátkých lekcí od toho, o co se hraje, až po klíče o půlnoci.
 - **Kniha na poličce:** úplný předpis, ve kterém se listuje.
