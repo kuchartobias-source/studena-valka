@@ -1,11 +1,11 @@
 // Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé je šest spisů, pět velitelů a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=6';
-import { SIDE } from './hud.js?v=6';
-import { PEOPLE } from './people.js?v=6';
-import { trans, rot, scale, mul, chain } from './mat.js?v=6';
-import { smooth, path } from './ink.js?v=6';
-import { FIVE, beaten, opened, setPart } from './tajemstvi.js?v=6';
-import * as store from './store.js?v=6';
+import { TITLE, rounds } from './play.js?v=7';
+import { SIDE } from './hud.js?v=7';
+import { PEOPLE } from './people.js?v=7';
+import { trans, rot, scale, mul, chain } from './mat.js?v=7';
+import { smooth, path } from './ink.js?v=7';
+import { FIVE, beaten, opened, setPart } from './tajemstvi.js?v=7';
+import * as store from './store.js?v=7';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -30,7 +30,7 @@ export function cabinet(app) {
   };
   const sheet = (c) => { // list ve spisu: fotka, čím je velitel nebezpečný a partie s ním
     const p = c.k && PEOPLE[c.k], low = t.h < 520, PER = low ? 3 : 5, k = c.card || el('div', 'list-spisu'), G = mine(c.k); if (c.page * PER >= G.length) c.page = Math.max(0, c.page - 1); const L = G.slice(c.page * PER, c.page * PER + PER), more = G.length > (c.page + 1) * PER;
-    k.innerHTML = `${p ? `<span class="foto-s"><span class="snimek">${p.art}${beaten(c.k, 3) ? cross : ''}</span><i class="spona"></i></span>` : ''}<p class="cj">Osobní spis č. ${WHO.indexOf(c.k) + 1}</p><h3>${p ? p.name : 'Ostatní partie'}</h3>${p ? `<p>${p.spis[0]}</p><p class="rada-s"><u>Doporučení:</u> ${p.spis[1]}</p>` : '<p>Partie ve dvou u stolu, hry na dálku a velitelé, kteří už neslouží.</p>'}<h4>Sehrané partie</h4>${L.length ? `<ul>${L.map((g, i) => `<li><button class="hraj" data-i="${i}"${g.r === 2 ? '' : ' disabled title="Hrálo se podle starých pravidel"'} aria-label="Přehrát partii: ${new Date(g.date).toLocaleDateString('cs-CZ')}, ${TITLE[g.over.kind] || short(g)}">${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} <b>${short(g)}</b>, ${rounds(g.ply)}</button><button class="smazat" data-i="${i}">skartovat</button></li>`).join('')}</ul>` : '<p class="nic">Zatím žádná.</p>'}<div class="dole">${more ? '<button data-p="1">starší</button>' : ''}${c.page ? '<button data-p="-1">novější</button>' : ''}<button class="vratit">zavřít spis</button></div>`;
+    k.innerHTML = `${p ? `<span class="foto-s"><span class="snimek">${p.art}${beaten(c.k, 3) ? cross : ''}</span><i class="spona"></i></span>` : ''}<p class="cj">Osobní spis č. ${WHO.indexOf(c.k) + 1}</p><h3>${p ? p.name : 'Ostatní partie'}</h3>${p ? `<p>${p.spis[0]}</p><p class="rada-s"><u>Doporučení:</u> ${p.spis[1]}</p>` : '<p>Partie ve dvou u stolu, hry na dálku a velitelé, kteří už neslouží.</p>'}<h4>Sehrané partie</h4>${L.length ? `<ul>${L.map((g, i) => `<li><button class="hraj" data-i="${i}"${g.r === 3 ? '' : ' disabled title="Hrálo se podle starých pravidel"'} aria-label="Přehrát partii: ${new Date(g.date).toLocaleDateString('cs-CZ')}, ${TITLE[g.over.kind] || short(g)}">${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} <b>${short(g)}</b>, ${rounds(g.ply)}</button><button class="smazat" data-i="${i}">skartovat</button></li>`).join('')}</ul>` : '<p class="nic">Zatím žádná.</p>'}<div class="dole">${more ? '<button data-p="1">starší</button>' : ''}${c.page ? '<button data-p="-1">novější</button>' : ''}<button class="vratit">zavřít spis</button></div>`;
     k.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('vratit')) return back(); if (b.dataset.p) { S.play('papir'); c.page += +b.dataset.p; return sheet(c); } const g = L[+b.dataset.i]; if (b.classList.contains('hraj')) return app.replay(g); if (!b.dataset.jiste) { b.dataset.jiste = 1; b.textContent = 'opravdu?'; b.onblur = () => { delete b.dataset.jiste; b.textContent = 'skartovat'; }; return; } b.onblur = null; S.play('skartace'); store.archive.remove(g.id); c.b.querySelector('span').textContent = many(G.length - 1); if (!t.flat) tags(); sheet(c); }; return k;
   };
   const lid = (c, to, ms) => { const v = t.things[c.lid]; if (!v) return Promise.resolve(); const a = v.k || 0; v.k = to; return t.tween(ms, (q) => { const x = a + (to - a) * q; v.move = x ? rot(x * 3.1, 1, 0, 0) : null; }); };

@@ -1,14 +1,14 @@
 // Odtajněná partie: krok za krokem, s oběma trezory otevřenými.
-import { Match } from './play.js?v=6';
-import { Game } from './game.js?v=6';
-import { Hud } from './hud.js?v=6';
-import { mv, PASS } from './pos.js?v=6';
+import { Match } from './play.js?v=7';
+import { Game } from './game.js?v=7';
+import { Hud } from './hud.js?v=7';
+import { mv, PASS } from './pos.js?v=7';
 const HOLD = mv(0, 0, PASS);
 const $ = (s) => document.querySelector(s);
 
 export class Replay extends Match {
   constructor(app, g) { super(app, { mode: 'replay', side: g.side ?? 0, sites: g.sites, id: g.id, title: g.title }); this.all = g.events; this.end_ = g.over; this.open = true; this.task = true; this.n = 0;
-    this.held = new Set(); const t = new Game(this.sites); this.all.forEach((e, i) => { if (e.build) t.rebuild(...e.build); else if (e.night) t.strike12(e.keys, {}); else { if (t.frozen()) this.held.add(i); t.act(e.m, e.live, {}); } }); // místa, kde ten, kdo nabil, jen čeká; při přehrávání se přeskočí
+    this.held = new Set(); const t = new Game(this.sites); this.all.forEach((e, i) => { if (e.build) t.rebuild(...e.build); else if (e.night) t.strike12(e.keys, {}); else { if (t.frozen()) this.held.add(i); t.act(e.m, e.live, {}, e.job ?? -1); } }); // místa, kde ten, kdo nabil, jen čeká; při přehrávání se přeskočí
   }
   men() { return false; } save() {}
   async start() { const T = this.app.table; this.hud = new Hud($('#hra'), this); this.hud.mode('replay'); this.listen(); this.jump(0); this.layout(); this.turnTable(this.yaw, 0); this.land(760); this.bar(); addEventListener('keydown', (e) => this.keys(e), { signal: this.hear.signal, capture: true }); }
@@ -19,13 +19,16 @@ export class Replay extends Match {
   async go(d) { const N = this.all.length; if (d === 1) await this.forward(); else { this.jump(Math.max(0, Math.min(N, this.n + d))); this.bar(); } const q = this.queue; this.queue = 0; if (q && !this.dead) this.go(q); }
   jump(n, dir = n < this.n ? -1 : 1) { // postaví stav po n krocích bez pohybu
     while (this.held.has(n)) n += dir;
-    this.g = new Game(this.sites); this.events = []; this.seeN = [null, null]; this.hud.wipe(); for (const e of this.all.slice(0, n)) this.record({ ...e }, true); this.n = n; if (n === this.all.length && !this.g.over && this.end_) this.g.over = this.end_; this.deal(); this.refresh(); this.words();
+    this.g = new Game(this.sites); this.events = []; this.hud.wipe(); for (const e of this.all.slice(0, n)) this.record({ ...e }, true); this.n = n; if (n === this.all.length && !this.g.over && this.end_) this.g.over = this.end_; this.deal(); this.refresh(); this.words();
   }
   async forward() { // další krok s pohybem na stole
     if (this.busy || this.n >= this.all.length) return false; this.busy = true; const e = { ...this.all[this.n] }, at = this.g.midnight ? [0, 1].flatMap((i) => this.g.loaded(i)) : [], { rep, b } = this.record(e, true); this.n++;
     if (e.m !== undefined) await this.show(e.m, rep, b); else if (e.night && this.g.over?.kind !== 'mir' && !e.rep.fire.some(Boolean)) await Promise.all(at.map((s) => this.app.table.arm(this.at.get(s), false))); if (this.dead) return false; while (this.held.has(this.n)) this.record({ ...this.all[this.n++] }, true); if (this.n === this.all.length && !this.g.over && this.end_) this.g.over = this.end_; this.check(); this.refresh(); this.words(); this.busy = false; this.bar(); return this.n < this.all.length;
   }
-  words() { const e = [...this.events].reverse().find((x) => !(x.m === HOLD && this.held.has(this.events.indexOf(x)))), g = this.g; let t = 'Začátek partie. Objekty obou stran jsou odkryté.'; if (e?.build) t = `Objekt přestavěn na jiné místo.`; else if (e?.night) t = 'Půlnoc: ' + [0, 1].map((i) => `${i ? 'Východ' : 'Západ'} ${e.rep.had[i] ? (e.rep.live[i] ? 'ostrá' : 'maketa') : 'bez nabití'}`).join(', ') + '.'; else if (e) { const b = this.said, S = g.sec[b.me], h = b.had, k = e.m >> 12 & 15; t = `${b.n}. kolo, ${b.me ? 'Východ' : 'Západ'}. ` + (e.m === HOLD ? 'Vyčkává.' : e.rep.fled ? 'Král utíká z dosahu sila.' : b.cap ? 'Vyhostil vetřelce domů.' : k === 4 ? (e.live ? 'Nabíjí ostrou hlavici.' : 'Nabíjí maketu.') : S.raw > h.raw ? 'Těží uran.' : S.enr > h.enr ? 'Obohacuje uran.' : S.res > h.res ? 'Dokončuje výzkum.' : e.rep.spot ? 'Jezdec něco naměřil.' : e.rep.hit ? 'Raketa zasáhla objekt.' : ''); } this.hud.say(t); }
-  bar() { const N = this.all.length, go = (n) => { this.auto = false; if (!this.busy) { this.jump(Math.max(0, Math.min(N, n))); this.bar(); } }; this.hud.job([{ t: '⏮', html: '|&lt;', cls: 'svetle', label: 'Na začátek', off: !this.n, go: () => go(0) }, { t: 'Zpět', cls: 'svetle', off: !this.n, go: () => go(this.n - 1) }, { t: this.auto ? 'Zastavit' : 'Přehrát', off: this.n >= N, go: () => { this.auto = !this.auto; this.bar(); this.run(); } }, { t: 'Dál', cls: 'svetle', off: this.n >= N, go: () => { this.auto = false; this.forward(); } }, { t: 'Na konec', html: '&gt;|', cls: 'svetle', label: 'Na konec', off: this.n >= N, go: () => go(N) }]); }
+  words() { const e = [...this.events].reverse().find((x) => !(x.m === HOLD && this.held.has(this.events.indexOf(x)))), g = this.g; let t = 'Začátek partie. Základny obou stran jsou odkryté.'; if (e?.build) t = 'Základna stojí na novém místě.'; else if (e?.night) t = 'Půlnoc: ' + [0, 1].map((i) => `${i ? 'Východ' : 'Západ'} ${e.rep.had[i] ? (e.rep.live[i] ? 'bomba' : 'maketa') : 'bez nabití'}`).join(', ') + '.'; else if (e) { const b = this.last.at(-1).b, S = g.sec[b.me], h = b.had, k = e.m >> 12 & 15; t = `${b.n}. kolo, ${b.me ? 'Východ' : 'Západ'}. ` + (e.m === HOLD ? 'Vyčkává.' : e.rep.fled ? 'Vůdce utíká z dosahu sila.' : b.cap ? 'Kontrarozvědčík chytil Špióna.' : k === 4 ? (e.live ? 'Nabíjí bombu.' : 'Nabíjí maketu.') : S.raw > h.raw ? 'Důl těží.' : S.enr > h.enr ? 'Rafinerie dodává další díl.' : S.res > h.res ? 'Stanice pokročila ve výzkumu.' : e.rep.count !== undefined ? 'Vůdce překročil oponu.' : e.rep.hit ? 'Raketa zasáhla základnu.' : ''); } this.hud.say(t); }
+  bar() { // magnetofon: klapky posouvají záznam
+    const N = this.all.length, go = (n) => { this.auto = false; if (!this.busy) { this.jump(Math.max(0, Math.min(N, n))); this.bar(); } }, ic = (d) => `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="${d}"/></svg>`;
+    this.hud.job([{ t: 'Na začátek', html: ic('M8 6H12V24H8ZM30 6V24L14 15Z'), off: !this.n, go: () => go(0) }, { t: 'Zpět', html: ic('M27 5V25L11 15Z'), off: !this.n, go: () => go(this.n - 1) }, { t: this.auto ? 'Zastavit' : 'Přehrát', html: this.auto ? ic('M11 6H29V24H11Z') : ic('M12 4V26L32 15Z'), off: this.n >= N, go: () => { this.auto = !this.auto; this.bar(); this.run(); } }, { t: 'O krok dál', html: ic('M10 5V25L24 15ZM26 5H30V25H26Z'), off: this.n >= N, go: () => { this.auto = false; this.forward(); } }, { t: 'Na konec', html: ic('M10 6V24L26 15ZM28 6H32V24H28Z'), off: this.n >= N, go: () => go(N) }], this.auto ? 2 : 1);
+  }
   async run() { while (this.auto && !this.dead && !this.busy) { const more = await this.forward(); if (!more) { this.auto = false; if (!this.dead) this.bar(); return; } await new Promise((r) => setTimeout(r, 700)); } }
 }

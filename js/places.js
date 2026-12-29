@@ -1,19 +1,19 @@
 // Místa v krytu. Každé vrátí, co se má promítnout na věci ve scéně, kam poletí kamera a co se s věcmi stane:
 // { els, pins(), cam(), layout(ms), near(zblízka?), leave(ms, kam), stop(), focus }
-import { LESSONS } from './lessons.js?v=6';
-import { BOARD, BREAKERS, notes } from './room.js?v=6';
-import { trans, rot, scale, mul, chain } from './mat.js?v=6';
-import { ring, path } from './ink.js?v=6';
-import { desk } from './desky.js?v=6';
-import { phone } from './radio.js?v=6';
-import { rulebook } from './kniha.js?v=6';
-import { cabinet } from './kartoteka.js?v=6';
-import { part, setPart, lit, clockSet } from './tajemstvi.js?v=6';
-import * as store from './store.js?v=6';
+import { LESSONS } from './lessons.js?v=7';
+import { BOARD, BREAKERS, notes } from './room.js?v=7';
+import { trans, rot, scale, mul, chain } from './mat.js?v=7';
+import { ring, path } from './ink.js?v=7';
+import { desk } from './desky.js?v=7';
+import { phone } from './radio.js?v=7';
+import { rulebook } from './kniha.js?v=7';
+import { cabinet } from './kartoteka.js?v=7';
+import { part, setPart, lit, clockSet } from './tajemstvi.js?v=7';
+import * as store from './store.js?v=7';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-export const learned = () => { const old = store.get('vycvik', null); if (old) { const id = ['kostka', 'hlavice', 'uder', 'dama', 'silo', 'pulnoc']; store.set('lekce', [...new Set([...store.get('lekce', []), ...old.map((i) => id[i]).filter(Boolean)])]); store.del('vycvik'); } return store.get('lekce', []); }; // dřív se pamatovala pořadí, teď jména lekcí
+export const learned = () => store.get('lekce', []);
 
 export const places = {
   hrat: desk, spojeni: phone, predpisy: rulebook,

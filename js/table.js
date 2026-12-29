@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=6';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=6';
-import { Mesh, roundBox } from './shapes.js?v=6';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=6';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=6';
-import * as SH from './shaders.js?v=6';
-import { paintBoard, HALF } from './board.js?v=6';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=6';
-import { cislo } from './stetec.js?v=6';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=6';
-import { signs, label } from './signs.js?v=6';
+import * as store from './store.js?v=7';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=7';
+import { Mesh, roundBox } from './shapes.js?v=7';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=7';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=7';
+import * as SH from './shaders.js?v=7';
+import { paintBoard, HALF } from './board.js?v=7';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=7';
+import { cislo } from './stetec.js?v=7';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=7';
+import { signs, label } from './signs.js?v=7';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };

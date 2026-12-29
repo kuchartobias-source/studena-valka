@@ -18,7 +18,7 @@ export const ICONS = {
   hornik: ['M14.5 93.5L6.5 85.5L58 34L66 42Z', 'M85.5 93.5L93.5 85.5L42 34L34 42Z', 'M50.5 26.5L69 8L92 31L73.5 49.5Z', 'M49.5 26.5L31 8C22 9 11 18 8 31L26.5 49.5Z'],
   // Chemik: baňka s hladinou
   chemik: ['M36 6L64 6L64 14L60 14L60 38L86 82C90 90 86 95 79 95L21 95C14 95 10 90 14 82L40 38L40 14L36 14ZM47 14L47 40L34.5 61L65.5 61L53 40L53 14Z' + disc(40, 76, 5.2) + disc(56, 84, 4) + disc(59, 70, 3.2)],
-  // Tři znaky na kostkách: těžba (mlátky), obohacení (trojlístek), výzkum (atom)
+  // Tři znaky na kostkách: těžba (mlátky), rafinace (trojlístek), výzkum (atom)
   obohaceni: [blade(90), blade(210), blade(330), disc(50, 52, 9)],
   // Vědec: atom
   vedec: [orbit(90), orbit(30), orbit(150), disc(50, 50, 8)],

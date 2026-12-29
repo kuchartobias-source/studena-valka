@@ -1,10 +1,10 @@
 // Hra na dálku. Žádný server partii nesoudí: každý prohlížeč drží svoje tajemství a hlásí za ně pravdu.
-// Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, obsah sila, klíč) a po partii se vše odkryje.
+// Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, směna, obsah sila, klíč) a po partii se vše odkryje.
 // Spolehlivost: každá strana má číslovanou řadu svých zpráv a v pravidelném tepu říká, kolik jich od druhé má; co chybí, pošle se znovu.
-import { Channel, newRoomId, clientId } from './net.js?v=6';
-import { Game, RULES, zone, fits } from './game.js?v=6';
-import { LOAD, name } from './pos.js?v=6';
-import * as store from './store.js?v=6';
+import { Channel, newRoomId, clientId } from './net.js?v=7';
+import { Game, RULES, zone, fits } from './game.js?v=7';
+import { LOAD, name } from './pos.js?v=7';
+import * as store from './store.js?v=7';
 
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const seal = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 32);
@@ -38,8 +38,8 @@ export class Wire {
   rx(t) { const L = this.s.inn; while (this.pi < L.length) { const b = L[this.pi++]; if (b.t === t) return Promise.resolve(b); if (b.t !== 'vitej' && !SIDEWAYS.has(b.t)) console.warn('Nečekaná zpráva', b.t, 'místo', t); } if (this.m?.g.over && t !== 'odkryti') return Promise.resolve(null); this.since = Date.now(); return new Promise((ok) => { this.wait = { t, ok }; }); }
   behind() { return this.pd < this.s.dec.length || this.s.inn.slice(this.pi).some((b) => !SIDEWAYS.has(b.t) && b.t !== 'vitej'); }
   async decide(fn) { const D = this.s.dec; if (this.pd < D.length) return D[this.pd++]; this.asked = Date.now(); const v = await fn(); this.asked = 0; this.warned = false; if (!v || v.stop) return v; v.salt = salt(); D.push(v); this.pd++; this.save(); return v; }
-  save() { if (!this.done && this.m) store.set('sit2', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
-  over() { this.done = true; store.del('sit2'); }
+  save() { if (!this.done && this.m) store.set('sit3', { ...this.s, seen: Date.now(), title: 'Na dálku' }); }
+  over() { this.done = true; store.del('sit3'); }
   close() { clearInterval(this.beat); this.ch.close(); }
   tick() {
     this.pulse(); if (!this.m || this.done) return; this.s.seen = Date.now(); this.save(); if (this.later.length && this.first && !this.behind()) this.aside(this.later.shift()); if (!this.heard) return; const away = Date.now() - this.heard;
@@ -52,13 +52,14 @@ export class Wire {
   // ---------- co potřebuje partie ----------
   join(m) { this.m = m; this.save(); }
   async ready() { const d = this.s.dec[0]; this.tx({ t: 'rozm', h: await seal(`rozm|${d.site.join()}|${d.salt}`) }); this.first = (await this.rx('rozm'))?.h; }
-  fresh() { const m = this.m, g = new Game(m.sites); for (const e of m.events) { if (e.build) { if (g.sec[e.build[0]]) g.rebuild(...e.build); else g.wait[e.build[0]] = -1; } else if (e.night) g.strike12(e.keys, e.rep); else g.act(e.m, e.live, e.rep); } return g; }
-  async send(m, live) { // můj tah: pošlu ho s tím, co hlásím já, a počkám na soupeřovo hlášení
-    const me = this.s.side, r = this.fresh().act(m, live, {}), mine = {}; for (const k of ['heard', 'far', 'see' + me]) if (r[k] !== undefined) mine[k] = r[k]; const b = { t: 'tah', m, r: mine }; if ((m >> 12 & 15) === LOAD) { const d = this.s.dec[this.pd - 1]; b.h = await seal(`silo|${live ? 1 : 0}|${d.salt}`); (this.mySilo ||= {})[m & 63] = d; }
+  fresh() { const m = this.m, g = new Game(m.sites); for (const e of m.events) { if (e.build) { if (g.sec[e.build[0]]) g.rebuild(...e.build); else g.wait[e.build[0]] = -1; } else if (e.night) g.strike12(e.keys, e.rep); else g.act(e.m, e.live, e.rep, e.job ?? -1); } return g; }
+  retreat() { this.tx({ t: 'tah', y: 1 }); } // ústup jde ve stejné řadě jako tahy
+  async send(m, live, job = -1) { // můj pohyb: pošlu ho s tím, co hlásím já (činnost), a počkám na soupeřovo hlášení (zásah, počet dílů)
+    const me = this.s.side, d = this.s.dec[this.pd - 1], g = this.fresh(), last = g.ph === 1, r = g.act(m, live, {}, job), b = { t: 'tah', m, r: r.heard ? { heard: true } : {} }; if (last) b.j = await seal(`smena|${job}|${d.salt}`); if ((m >> 12 & 15) === LOAD) { b.h = await seal(`silo|${live ? 1 : 0}|${d.salt}`); (this.mySilo ||= {})[m & 63] = d; }
     this.tx(b); return (await this.rx('hlas'))?.r;
   }
-  async next() { const b = await this.rx('tah'), g = this.m.g; if (!b) return null; if (![...g.chess(), ...g.orders()].includes(b.m)) { this.fault = 'neplatný tah'; g.end('podvod', this.s.side); return null; } if (b.h) this.seals[b.m & 63] = b.h; return { m: b.m, live: false, given: b.r, from: true }; }
-  report(rep) { this.tx({ t: 'hlas', r: rep }); }
+  async next() { const b = await this.rx('tah'), g = this.m.g; if (!b) return null; if (b.y) return { yield: true, from: true }; if (![...g.chess(), ...g.orders()].includes(b.m)) { this.fault = 'neplatný tah'; g.end('podvod', this.s.side); return null; } if (b.h) this.seals[b.m & 63] = b.h; return { m: b.m, live: false, given: b.r, from: true }; }
+  report(rep) { const r = {}; for (const k of ['hit', 'count']) if (rep[k] !== undefined) r[k] = rep[k]; this.tx({ t: 'hlas', r }); }
   async rebuilt(sq) { const d = this.s.dec[this.pd - 1]; this.tx({ t: 'stavba', h: await seal(`stavba|${sq}|${d.salt}`) }); }
   async built() { return this.rx('stavba'); }
   async keys(turn) { // oba nejdřív otisk rozhodnutí, teprve potom rozhodnutí samo
@@ -71,10 +72,10 @@ export class Wire {
   async reveal() {
     const m = this.m, me = this.s.side, foe = me ^ 1; this.tx({ t: 'odkryti', dec: this.s.dec }); const b = await Promise.race([this.rx('odkryti'), new Promise((r) => setTimeout(() => r(null), this.lostNow ? 1500 : 9000))]); if (!b) return;
     try {
-      const D = [...b.dec], d0 = D.shift(); if (this.first !== await seal(`rozm|${d0.site.join()}|${d0.salt}`)) this.fault = 'rozmístění'; const Z = zone(foe, RULES); if (d0.site.length !== 3 || !d0.site.every((s, i) => Z.includes(s) && fits(d0.site.slice(0, i), s))) this.fault ||= 'nedovolené rozmístění'; const sites = [...m.sites]; sites[foe] = d0.site; const g = new Game(sites), all = []; let ply = 0;
+      const D = [...b.dec], d0 = D.shift(); if (this.first !== await seal(`rozm|${d0.site.join()}|${d0.salt}`)) this.fault = 'rozmístění'; const Z = zone(foe, RULES); if (d0.site.length !== 3 || !d0.site.every((s, i) => Z.includes(s) && fits(d0.site.slice(0, i), s))) this.fault ||= 'nedovolené rozmístění'; const sites = [...m.sites]; sites[foe] = d0.site; const g = new Game(sites), all = [], sent = this.s.inn.filter((x) => x.t === 'tah' && !x.y);
       for (const e of m.events) {
         const x = { ...e }; if (e.build) { if (e.build[0] === foe) { x.build = [foe, D.shift().sq]; if (!g.freeSites(foe).includes(x.build[1])) this.fault ||= 'nedovolená přestavba'; } g.rebuild(...x.build); } else if (e.night) { D.shift(); const r = g.strike12(e.keys, {}); if (JSON.stringify(r.live) !== JSON.stringify(e.rep.live)) this.fault ||= 'obsah sila o půlnoci'; }
-        else { if (g.turn === foe) { const q = D.shift(); x.live = !!q.live; if (q.m !== e.m) this.fault ||= 'zápis tahů'; } const r = g.act(e.m, x.live, {}); for (const k of ['hit', 'spot', 'heard', 'far', 'fled', 'see0', 'see1']) if ((r[k] || 0) !== (e.rep[k] || 0)) this.fault ||= `hlášení v ${(ply >> 1) + 1}. kole`; ply++; } all.push(x);
+        else { if (g.turn === foe) { const q = D.shift(), w = sent.shift(); x.live = !!q.live; x.job = q.job ?? -1; if (q.m !== e.m) this.fault ||= 'zápis tahů'; if (g.ph && w?.j !== await seal(`smena|${x.job}|${q.salt}`)) this.fault ||= 'směna'; if (w?.h && w.h !== await seal(`silo|${x.live ? 1 : 0}|${q.salt}`)) this.fault ||= 'obsah sila'; } const n = (g.t >> 1) + 1, r = g.act(e.m, x.live, {}, x.job ?? -1); for (const k of ['hit', 'heard', 'count', 'fled']) if ((r[k] || 0) !== (e.rep[k] || 0)) this.fault ||= `hlášení v ${n}. kole`; } all.push(x);
       }
       m.sites = sites; m.events = all; const o = m.g.over; m.g = g; g.over = o; if (this.fault) { console.warn('Nesouhlasí:', this.fault); g.end('podvod', me); } this.checked = true;
     } catch (e) { console.error('Odtajnění', e); }
@@ -86,7 +87,7 @@ export class Wire {
     const m = this.m, g = m?.g, me = this.s.side; if (g?.over) return; if (!g || !this.first || this.behind()) { this.later.push(b); return; }
     if (b.t === 'cas') { const mine = this.gap > 150000 || (this.asked && Date.now() - this.asked > 570000); g.end(mine ? 'cas' : 'vzdal', mine ? me ^ 1 : me); m.stop(); this.wake(); return; } // výhra na čas platí, jen když jsem opravdu byl pryč nebo dlouho netáhl
     if (b.t === 'vzdal') { g.end('vzdal', this.s.side); m.stop(); this.wake(); } else if (b.t === 'ano') { g.end('dohoda'); m.stop(); this.wake(); } else if (b.t === 'ne') m.flash('Soupeř remízu odmítl.', 'pozor');
-    else if (b.t === 'remiza') { if (g.fuse) { this.tx({ t: 'ne' }); return; } const r = await m.hud.window('<div class="deska"><h2>Remíza?</h2><p>Soupeř navrhuje remízu.</p><div class="rada"><button class="tlac" data-v="1">Souhlasím</button><button class="tlac svetle" data-v="0">Hrát dál</button></div></div>'); if (g.over || m.dead) return; if (r === '1') { this.tx({ t: 'ano' }); g.end('dohoda'); m.stop(); this.wake(); } else this.tx({ t: 'ne' }); }
+    else if (b.t === 'remiza') { if (g.fuse) { this.tx({ t: 'ne' }); return; } const r = await m.hud.form('Remíza?', 'Soupeř telefonuje a navrhuje remízu.', ['Souhlasím', 'Hrát dál'], 'telefon'); if (g.over || m.dead) return; if (r === '1') { this.tx({ t: 'ano' }); g.end('dohoda'); m.stop(); this.wake(); } else this.tx({ t: 'ne' }); }
   }
   wake() { if (this.wait) { const w = this.wait; this.wait = null; w.ok(null); } } // partie skončila, nemá smysl čekat dál
 }
