@@ -1,6 +1,6 @@
 // Místnost krytu: stěny, světla, nábytek a věci, které něco dělají. Stejné jednotky jako stůl (1 = pole šachovnice).
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=11';
-import { chain, cross, norm, sub } from './mat.js?v=11';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=12';
+import { chain, cross, norm, sub } from './mat.js?v=12';
 
 export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30, ROCK: 31, GRAVEL: 23 };
 export const RMATS = { // barva, drsnost, kov, lak

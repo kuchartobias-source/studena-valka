@@ -15,7 +15,7 @@ export const PAINT = {
   light: '#d3cbae', dark: '#6b8574', edge: '#33443b', ink: '#d9d0b0', zoneLight: '#c6bfa4', zoneDark: '#5f7868', steel: '#8b918c', yellow: '#d9a728', black: '#1c201d',
 };
 
-export function paintBoard(size = 2048, font = '"Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif', P = PAINT, lane = true) { // lane = sloupec h je kolej pro sila
+export function paintBoard(size = 2048, font = '"Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif', P = PAINT, lane = true) { // lane = sloupec h patří silům, takže v něm nejsou poklopy
   const S = size, k = S / (2 * HALF), X = (x) => (x + HALF) * k, r = rng(1962);
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
   const C = mk(), H = mk(), c = C.getContext('2d'), h = H.getContext('2d', { willReadFrequently: true });
@@ -70,22 +70,6 @@ export function paintBoard(size = 2048, font = '"Barlow Condensed", Bahnschrift,
       c.fillStyle = '#b9beb4'; c.beginPath(); c.arc(px, py, R * 0.055, 0, 7); c.fill(); c.strokeStyle = 'rgba(20,26,22,.7)'; c.lineWidth = R * 0.018; c.stroke();
     }
     both((q) => q.restore());
-  }
-  if (lane) { // kolej sil: ocelové koryto, dvě kolejnice a po stranách stupnice nebezpečí, u opony je nejhůř
-    const x0 = X(3), w = k, warn = ['#3f7d56', '#d9a728', '#cc6a22', '#a82a19'];
-    c.fillStyle = '#39423d'; c.fillRect(x0, X(-4), w, 8 * k); h.fillStyle = 'rgb(112,120,120)'; h.fillRect(x0, X(-4), w, 8 * k);
-    c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.5; c.beginPath(); c.rect(x0, X(-4), w, 8 * k); c.clip(); c.drawImage(noise(S, S / 60, 21), 0, 0, S, S); c.restore();
-    for (let y = 0; y < 8; y++) {
-      const n = y > 3 ? 7 - y : y, top = X(y - 4), g = k * 0.03, dir = y > 3 ? -1 : 1; // n = kolik polí ujelo silo od domova
-      for (const s of [0, 1]) { // klín stupnice se k oponě rozšiřuje
-        const a = (0.055 + n * 0.028) * k, b = a + 0.028 * k, near = dir < 0 ? b : a, far = dir < 0 ? a : b, e = s ? x0 + w - g : x0 + g * 1.6, q = s ? -1 : 1;
-        for (const [z, f] of [[c, warn[n]], [h, 'rgb(138,86,0)']]) { z.fillStyle = f; z.beginPath(); z.moveTo(e, top + g); z.lineTo(e + q * near, top + g); z.lineTo(e + q * far, top + k - g); z.lineTo(e, top + k - g); z.fill(); }
-      }
-      c.fillStyle = 'rgba(8,12,10,.72)'; c.fillRect(x0, top - k * 0.012, w, k * 0.024); h.fillStyle = 'rgb(84,150,0)'; h.fillRect(x0, top - k * 0.014, w, k * 0.028);
-      for (let i = 0; i < 4; i++) { const yy = top + k * (0.06 + i * 0.25); c.fillStyle = '#23291f'; c.fillRect(x0 + k * 0.23, yy, k * 0.54, k * 0.1); h.fillStyle = 'rgb(126,150,0)'; h.fillRect(x0 + k * 0.23, yy, k * 0.54, k * 0.1); } // pražce
-    }
-    for (const f of [0.3, 0.66]) { c.fillStyle = 'rgba(6,10,8,.6)'; c.fillRect(x0 + k * (f - 0.012), X(-4), k * 0.064, 8 * k); c.fillStyle = '#aab0a8'; c.fillRect(x0 + k * f, X(-4), k * 0.04, 8 * k); h.fillStyle = 'rgb(196,62,235)'; h.fillRect(x0 + k * f, X(-4), k * 0.04, 8 * k); } // kolejnice
-    c.fillStyle = '#1a211d'; c.fillRect(x0 - k * 0.028, X(-4), k * 0.056, 8 * k); c.fillStyle = '#8b918c'; c.fillRect(x0 - k * 0.01, X(-4), k * 0.02, 8 * k); h.fillStyle = 'rgb(60,150,0)'; h.fillRect(x0 - k * 0.028, X(-4), k * 0.056, 8 * k); h.fillStyle = 'rgb(176,80,220)'; h.fillRect(x0 - k * 0.01, X(-4), k * 0.02, 8 * k); // hrana mezi polem a kolejí
   }
   // železná opona: výstražný pás mezi 4. a 5. řadou
   const cw = k * 0.052, y0 = X(0) - cw;

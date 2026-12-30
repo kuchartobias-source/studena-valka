@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=11';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=11';
-import { Mesh, roundBox } from './shapes.js?v=11';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=11';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=11';
-import * as SH from './shaders.js?v=11';
-import { paintBoard, HALF } from './board.js?v=11';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=11';
-import { cislo } from './stetec.js?v=11';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=11';
-import { signs, label } from './signs.js?v=11';
+import * as store from './store.js?v=12';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=12';
+import { Mesh, roundBox } from './shapes.js?v=12';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=12';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=12';
+import * as SH from './shaders.js?v=12';
+import { paintBoard, HALF } from './board.js?v=12';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=12';
+import { cislo } from './stetec.js?v=12';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=12';
+import { signs, label } from './signs.js?v=12';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -81,7 +81,7 @@ export class Table {
     for (const k in MATS) { const [c, r, m, ct] = MATS[k]; this.uA.set([...lin(c), r], k * 4); this.uB.set([m, ct, 0, 0], k * 4); }
     this.shadowDirty = true;
   }
-  board(lane = true) { // staré partie se přehrávají na desce bez koleje
+  board(lane = true) { // staré partie mají poklopy i ve sloupci h
     if (this.lane === lane) return; this.lane = lane; const L = this.boards ||= {}; if (L[lane]) [this.tBoard, this.tNorm] = L[lane]; else { this.paint(); L[lane] = [this.tBoard, this.tNorm]; } this.need();
   }
   paint() {
@@ -290,6 +290,16 @@ export class Table {
       p.lift = h * (Math.abs(Math.cos(g)) + Math.abs(Math.sin(g))) - h + Math.sin(Math.PI * t) * hop;
     }, (t) => t < 0.86 ? ease.sine(t / 0.86) * 1.0 : 1).then(() => { p.roll = null; p.lift = 0; p.R = oriMatrix(ori); this.shadowDirty = true; this.need(); });
   }
+  // Zásah raketou: kostka vyletí, zatočí se ve vzduchu a dopadne tak, jak padla; rider = figura, která na ní stojí
+  toss(id, ori, rider = null, dur = 900) {
+    const p = this.pieces.get(id); if (!p) return Promise.resolve(); const A = p.R || ident(), Z = oriMatrix(ori), D = mul(A, invert(Z)), q = rider && this.pieces.get(rider), c = clamp((D[0] + D[5] + D[10] - 1) / 2, -1, 1), th = Math.acos(c); p.R = Z;
+    let ax = [D[6] - D[9], D[8] - D[2], D[1] - D[4]]; if (Math.hypot(...ax) < 1e-3) ax = th < 1 ? [0, 1, 0] : [Math.sqrt(Math.max(0, (D[0] + 1) / 2)), Math.sqrt(Math.max(0, (D[5] + 1) / 2)) * (D[1] + D[4] < -0.01 ? -1 : 1), Math.sqrt(Math.max(0, (D[10] + 1) / 2)) * (D[2] + D[8] < -0.01 ? -1 : 1)]; ax = norm(ax); const w = norm([0.8, 0.25, 0.55]);
+    return this.tween(dur, (k, t) => { const u = Math.min(1, t / 0.8), v = 1 - u, h = t < 0.8 ? 4 * u * v * 1.15 : 4 * ((t - 0.8) / 0.2) * (1 - (t - 0.8) / 0.2) * 0.12; p.roll = mul(rot(v * 4 * Math.PI, ...w), rot(v * th, ...ax)); p.lift = h; if (q) q.y = h * 1.25 + (t < 0.8 ? Math.sin(Math.PI * u) * 0.18 : 0); }, ease.lin).then(() => { p.roll = null; p.lift = 0; if (q) q.y = 0; this.shadowDirty = true; this.need(); });
+  }
+  // Nová raketa se spustí na rampu
+  reload(id, dur = 620) { const p = this.pieces.get(id); if (!p) return Promise.resolve(); p.rocket = true; const yaw = p.side === 'b' ? Math.PI : 0; return this.tween(dur, (k) => { p.fly = chain(trans(p.x, p.y + 1.1 * (1 - k), p.z), rot(yaw, 0, 1, 0)); }).then(() => { p.fly = null; this.shadowDirty = true; this.need(); }); }
+  // Odzbrojení: raketa z rampy zmizí v obláčku kouře
+  disarm(id) { const p = this.pieces.get(id); if (!p) return; p.rocket = false; this.shadowDirty = true; this.need(); if (!this.reduced) for (let i = 0; i < 5; i++) this.puff([p.x + (Math.random() - 0.5) * 0.2, 0.3 + i * 0.08, p.z + (Math.random() - 0.5) * 0.2], { life: 0.9, s0: 0.12, s1: 0.45, a: 0.6, rise: 0.4, delay: i * 0.04 }); }
   // Skok kostky o dvě pole: dva převaly za sebou; mid = orientace uprostřed
   async roll2(id, via, to, dir, mid, ori) { const p = this.pieces.get(id); await this.roll(id, via, dir, mid, { dur: 300 }); if (this.pieces.get(id) !== p) return; /* mezitím se od stolu odešlo */ return this.roll(id, to, dir, ori, { dur: 340 }); }
   // Vyhoštění kostkou: zvedne se a položí stejnou stranou nahoru

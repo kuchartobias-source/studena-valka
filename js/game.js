@@ -1,6 +1,6 @@
 // Pravidla Studené války nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, DIAG, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, LANE, name } from './pos.js?v=11';
+import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, ARM, LANE, name } from './pos.js?v=12';
 
 export const RULES = {
   enr: 4,      // kolik rafinovaného uranu potřebuje hlavice
@@ -12,9 +12,11 @@ export const RULES = {
   forge: true, // čtyři urany a čtyři výzkumy se samy promění v hotovou bombu ve skladu (do konce roku 2026 ležel uran v rafinerii až do nabití)
   lane: true,  // sloupec h patří jen silům, ta jezdí po koleji; Lidu je sedm a Špión smí sabotovat kostku
   open: true,  // odhalená maketa partii nekončí, hraje se dál
+  shot: 3,     // jak daleko šikmo dostřelí rampa
+  ramp: true,  // Kontrarozvědčík stojí i na vlastní kostce a chytá i Vůdce, chycení se vracejí domů, zasaženou kostkou se hodí, prázdná rampa se nabije i na místě a uran v bombě už se nepočítá
   co: true,    // místo druhého sila stojí Civilní obrana (partie zapsané do konce roku 2026 měly sila dvě)
 };
-export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4, forge: r > 5, lane: r > 6, open: r > 6 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, r < 7 = šachové rozestavění, odhalená maketa prohrává, n = 3 je zrušená krátká partie
+export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4, forge: r > 5, lane: r > 6, open: r > 6, ramp: r > 7 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, r < 7 = šachové rozestavění, odhalená maketa prohrává, r < 8 = chycený Špión z partie mizí a na vlastní kostku nesmí nikdo, n = 3 je zrušená krátká partie
 // Pásmo strany: dvě řady před pěšci až k oponě uprostřed desky
 const ZONES = [[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]];
 const NARROW = ZONES.map((Z) => Z.filter((s) => (s & 7) !== LANE)); // bez sloupce sil
@@ -39,7 +41,7 @@ export const SCORE = { uder: [3, 0], vzdal: [3, 0], cas: [3, 0], podvod: [3, 0],
 
 export class Game {
   constructor(sites = [null, null], rules = RULES) {
-    this.R = { ...RULES, ...rules }; this.pos = Pos.start(this.R.lane); if (!this.R.co) { this.pos.b[7] = R; this.pos.b[63] = R | 8; } this.ply = 0; this.t = 0; // ply = pohyby, t = celé tahy
+    this.R = { ...RULES, ...rules }; this.pos = Pos.start(this.R.lane, this.R.ramp); this.rnd = Math.random; if (!this.R.co) { this.pos.b[7] = R; this.pos.b[63] = R | 8; } this.ply = 0; this.t = 0; // ply = pohyby, t = celé tahy
     this.sec = sites.map((s) => s && newSecret(s));
     this.fuse = null;      // { by, left } = běžící krize: kdo nabil a kolik tahů zbývá soupeři
     this.crises = 0; this.midnight = false; this.burnt = new Set(); /* pole, kam dopadla raketa: tam už se nestaví */ this.wait = [-1, -1]; // wait[strana] = pole zásahu, dokud si strana nepostaví objekt jinde
@@ -62,7 +64,8 @@ export class Game {
   chess() { return this.frozen() ? [mv(0, 0, PASS)] : this.pos.gen(); } // kdo nabil, jen čeká
   orders() { // rozkazy místo pohybu figurou: odpálit raketu, nabít silo
     const p = this.pos, me = p.turn, out = [], b = p.b, c = me << 3; if (this.frozen() || !p.ph) return out;
-    for (let s = 0; s < 64; s++) if (b[s] === (B | c) && !p.o[s]) for (let i = 4; i < 8; i++) { const l = RAY[s][i]; for (let n = 0; n < l.length && n < DIAG; n++) if (inZone(me ^ 1, l[n], this.R) && !this.burnt.has(l[n])) out.push(mv(s, l[n], STRIKE)); }
+    for (let s = 0; s < 64; s++) if (b[s] === (B | c) && !p.o[s]) for (let i = 4; i < 8; i++) { const l = RAY[s][i]; for (let n = 0; n < l.length && n < this.R.shot; n++) if (inZone(me ^ 1, l[n], this.R) && !this.burnt.has(l[n])) out.push(mv(s, l[n], STRIKE)); }
+    if (this.R.ramp) for (let s = me ? 56 : 0, n = s + 7; s < n; s++) if (b[s] === (B | c) && p.o[s]) out.push(mv(s, s, ARM)); // prázdná rampa na své první řadě
     for (const s of this.silos(me)) if (!p.o[s] && this.aims(s, me)) out.push(mv(s, s, LOAD));
     return out;
   }
@@ -73,13 +76,14 @@ export class Game {
   // ---------- provedení ----------
   // live = tajná volba při nabití (ostrá, nebo maketa); given = hlášení zvenku tam, kde něčí tajný list neznám. Vrací veřejné hlášení; to stačí komukoli k přehrání partie bez tajností.
   // Všechen rafinovaný uran strany, i ten, který už je v bombě v silu
-  uranium(side) { const S = this.sec[side]; return stock(S, this.R) + (this.live(side) ? this.R.enr : 0); }
+  uranium(side) { const S = this.sec[side]; if (this.R.ramp) return S.enr; /* co je v bombě, už rafinerie nemá */ return stock(S, this.R) + (this.live(side) ? this.R.enr : 0); }
   // Kdo může na konci tahu pracovat: kostka stojí na svém objektu, má nahoře jeho znak a je z čeho. Pracuje vždy právě jedna a soupeř se nedozví která.
-  jobs(side) { const S = this.sec[side], b = this.pos.b, o = this.pos.o, c = P | side << 3; return S ? [0, 1, 2].filter((j) => { const s = S.site[j]; return s >= 0 && b[s] === c && JOB[o[s]] === j && (j !== 1 || S.raw > 0) && (j !== 2 || S.res < this.R.res); }) : []; }
+  jobs(side) { const S = this.sec[side]; return S ? [0, 1, 2].filter((j) => { const s = S.site[j], w = s < 0 ? -1 : this.pos.works(side, s); return w >= 0 && JOB[w] === j && (j !== 1 || S.raw > 0) && (j !== 2 || S.res < this.R.res); }) : []; }
   act(m, live = false, given = {}, job = -1) {
     const p = this.pos, me = p.turn, foe = me ^ 1, kind = m >> 12 & 15, from = m & 63, to = m >> 6 & 63, S = this.sec[me], E = this.sec[foe], rep = {}, t = kind === PASS ? 0 : p.b[from] & 7;
-    p.make(m);
-    if (kind === STRIKE) { p.o[from] = 1; this.burnt.add(to); const h = E ? E.site.indexOf(to) : given.hit ? 9 : -1; rep.hit = h >= 0; const c = rep.hit ? this.guard(foe, to) : -1; if (c >= 0) { p.o[c] = 1; rep.saved = c; } if (E && h >= 0) { if (c < 0) wipe(E, h); E.site[h] = -1; } if (rep.hit) this.wait[foe] = to; }
+    const cap = kind ? 0 : p.b[to] & 7; p.make(m);
+    if (this.R.ramp && cap === K) { rep.disarm = true; if (E) { E.bomb = 0; E.silo = {}; } } // chycený Vůdce: jeho strana přijde o všechny bomby, i o tu v silu, a o rakety na rampách
+    if (kind === STRIKE) { p.o[from] = 1; this.burnt.add(to); const h = E ? E.site.indexOf(to) : given.hit ? 9 : -1; rep.hit = h >= 0; const c = rep.hit ? this.guard(foe, to) : -1; if (c >= 0) { p.o[c] = 1; rep.saved = c; } if (E && h >= 0) { if (c < 0) wipe(E, h); E.site[h] = -1; } if (rep.hit) this.wait[foe] = to; if (this.R.ramp && p.dieAt(to)) { const w = given.roll; p.toss(to, rep.roll = Number.isInteger(w) && w >= 0 && w < 24 ? w : Math.floor(this.rnd() * 24)); } }
     else if (kind === LOAD) {
       if (S) { if (live && this.ready(me)) { if (this.R.forge) S.bomb--; else S.enr -= this.R.enr; S.silo = { [from]: true }; } else S.silo = { [from]: false }; }
       p.o[from] = 1; this.quiet = 0; if (!this.fuse) this.fuse = { by: me, left: this.R.fuse, new: true }; else this.fuse.left = 0;
@@ -87,7 +91,7 @@ export class Game {
     const f = this.fuse, done = !p.ph; this.did = -1; if (done && kind !== PASS) { if (S) { const L = this.jobs(me); if (L.length) { const j = this.did = L.includes(job) ? job : L[0]; work(S, j, this.R); forge(S, this.R); if (this.spyNear(foe, S.site[j])) rep.heard = true; } } else if (given.heard) rep.heard = true; }
     if (done && kind !== PASS) for (const s of this.burnt) if (p.b[s] === (C | me << 3)) { this.burnt.delete(s); rep.clean = s; } // spáleniště, na kterém Civilní obrana končí tah, je uklizené
     this.log.push({ m, rep }); this.ply++; if (done) { this.t++; this.quiet++; }
-    if (f && !f.new && me !== f.by && kind !== LOAD) { if (done) f.left--; if (!this.loaded(f.by).some((s) => this.aims(s, f.by))) { rep.fled = true; this.calm(); } } // Vůdce utekl z dosahu: krize pomine
+    if (f && !f.new && me !== f.by && kind !== LOAD) { if (done) f.left--; if (!this.loaded(f.by).some((s) => this.aims(s, f.by))) { if (!rep.disarm) rep.fled = true; this.calm(); } } // Vůdce utekl z dosahu: krize pomine; po odzbrojení také
     if (done && (half(0, p.k[1]) || half(1, p.k[0]))) rep.count = [0, 1].map((v) => (!half(v ^ 1, p.k[v]) ? null : this.sec[v ^ 1] ? this.uranium(v ^ 1) : given.count?.[v] ?? null)); // Vůdce za oponou stále vidí, kolik je v cizí rafinerii: count[strana] = kolik vidí její Vůdce
     if (f) f.new = false; if (done) this.judge(); if (!this.over && this.fuse && this.fuse.left <= 0) this.midnight = true;
     return rep;
@@ -120,5 +124,5 @@ export class Game {
 }
 export const notate = (g, m) => { // krátký zápis pro výpisy
   const k = m >> 12 & 15, f = m & 63, t = m >> 6 & 63, p = g.pos.b[f] & 7;
-  return k === PASS ? '--' : k === STRIKE ? `S${name(f)}*${name(t)}` : k === LOAD ? `${name(f)}^` : k === TURN ? `${name(f)}~` : ['', 'K', 'R', 'S', 'Š', 'V', 'C'][p - 1] + name(f) + (g.pos.b[t] ? 'x' : '-') + name(t);
+  return k === PASS ? '--' : k === STRIKE ? `S${name(f)}*${name(t)}` : k === LOAD ? `${name(f)}^` : k === TURN ? `${name(f)}~` : k === ARM ? `${name(f)}+` : ['', 'K', 'R', 'S', 'Š', 'V', 'C'][p - 1] + name(f) + (g.pos.b[t] ? 'x' : '-') + name(t);
 };

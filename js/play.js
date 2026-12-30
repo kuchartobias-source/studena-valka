@@ -1,19 +1,19 @@
 // Řízení partie: kdo je na tahu, co smí kdo vidět, co se odehraje na stole a co se napíše na pultu.
-import { P, N, B, R, Q, K, C, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, LOOK, spinPath, Pos, mv, half as onHalf, name } from './pos.js?v=11';
-import { Game, old, zone, inZone, fits, stock } from './game.js?v=11';
-import { Belief } from './belief.js?v=11';
-import { Brain, ease } from './ai.js?v=11';
-import { MARK } from './table.js?v=11';
-import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=11';
-import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=11';
-import { person, telegram } from './people.js?v=11';
-import { listina } from './listina.js?v=11';
-import { award, meet } from './tajemstvi.js?v=11';
-import * as store from './store.js?v=11';
+import { P, N, B, R, Q, K, C, ORI, ROLL, ROLL2, STEP, FWD, BACK, RIGHT, LEFT, JOB, KJ, STRIKE, LOAD, TURN, PASS, ARM, LOOK, spinPath, Pos, mv, half as onHalf, name } from './pos.js?v=12';
+import { Game, old, zone, inZone, fits, stock } from './game.js?v=12';
+import { Belief } from './belief.js?v=12';
+import { Brain, ease } from './ai.js?v=12';
+import { MARK } from './table.js?v=12';
+import { MARK_ICON, JOBS, FACE_ORDER, svgIcon } from './icons.js?v=12';
+import { Hud, SIDE, SIDE2, OBJ, OBJ4, SIGN, word } from './hud.js?v=12';
+import { person, telegram } from './people.js?v=12';
+import { listina } from './listina.js?v=12';
+import { award, meet } from './tajemstvi.js?v=12';
+import * as store from './store.js?v=12';
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const LET = ' PNBRQKC', CZ = ['', '', 'K', 'R', 'S', 'Š', 'V', 'C'], WHO = ['', 'Lid', 'Kontrarozvědčík', 'Raketa', 'Silo', 'Špión', 'Vůdce', 'Civilní obrana'];
+const LET = ' PNBRQKC', CZ = ['', '', 'K', 'R', 'S', 'Š', 'V', 'C'], WHO = ['', 'Lid', 'Kontrarozvědčík', 'Rampa', 'Silo', 'Špión', 'Vůdce', 'Civilní obrana'];
 const LOST = ['Přišli jste o všechen nerafinovaný uran.', 'Přišli jste o všechen rafinovaný uran.', 'Přišli jste o celý dosavadní výzkum.'], HIT = ['váš důl', 'vaši rafinerii', 'vaši výzkumnou stanici'];
 export const parts = (n) => (n ? `${n} ${n === 1 ? 'díl' : n < 5 ? 'díly' : 'dílů'} rafinovaného uranu` : 'žádný rafinovaný uran');
 const turns3 = (n) => (n === 1 ? 'Poslední tah' : `Zbývají ${n} tahy`);
@@ -33,12 +33,12 @@ export const TITLE = { mir: 'Mír', zanik: 'Zánik', dohoda: 'Remíza', opakovan
 const HOLD = mv(0, 0, PASS), COARSE = matchMedia('(pointer: coarse)').matches;
 
 export class Match {
-  // r = podle kterých pravidel se hraje (5 = Civilní obrana místo druhého Sila, 6 = hotová bomba leží ve skladu, 7 = Silo ve vlastním sloupci, sabotáž, maketa partii nekončí), bomb = za kolik dílů je bomba; obojí se liší jen v uložených partiích
+  // r = podle kterých pravidel se hraje (5 = Civilní obrana místo druhého Sila, 6 = hotová bomba leží ve skladu, 7 = Silo ve vlastním sloupci, sabotáž, maketa partii nekončí, 8 = chycení se vracejí domů, Vůdce jde odzbrojit, Kontrarozvědčík stojí i na vlastní kostce), bomb = za kolik dílů je bomba; obojí se liší jen v uložených partiích
   // opts: { mode: 'ai' | 'hot' | 'net', side, style, level, sites?, events?, notes?, link?, id?, title? }
   constructor(app, opts) {
-    this.app = app; Object.assign(this, { mode: 'ai', side: 0, style: 'vyvazeny', level: 1, bomb: 4, r: opts.saved ? 4 : 7, sites: [null, null], events: [], notes: [{}, {}], id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, opts);
+    this.app = app; Object.assign(this, { mode: 'ai', side: 0, style: 'vyvazeny', level: 1, bomb: 4, r: opts.saved ? 4 : 8, sites: [null, null], events: [], notes: [{}, {}], id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, opts);
     if (this.side === 'los') this.side = Math.random() < 0.5 ? 0 : 1;
-    this.at = new Map(); this.low = new Map(); /* kostky pod Špióny */ this.uid = 0; this.R = old(this.bomb, this.r); this.g = new Game([null, null], this.R); this.eye = [null, null]; /* co právě vidí Vůdce za oponou */ this.kn = [null, null]; this.sel = -1; this.look = this.mode === 'hot' ? null : this.side; this.yaw = this.mode === 'hot' ? 0 : this.side; this.spots = []; this.open = false; this.jobs = new Map();
+    this.at = new Map(); this.low = new Map(); /* kostky pod figurami */ this.uid = 0; this.R = old(this.bomb, this.r); this.g = new Game([null, null], this.R); this.eye = [null, null]; /* co právě vidí Vůdce za oponou */ this.kn = [null, null]; this.sel = -1; this.look = this.mode === 'hot' ? null : this.side; this.yaw = this.mode === 'hot' ? 0 : this.side; this.spots = []; this.open = false; this.jobs = new Map();
     this.title ||= this.mode === 'ai' ? person(this.style).name : this.mode === 'hot' ? 'U jednoho stolu' : 'Na dálku';
   }
   men(v) { return this.mode === 'hot' || v === this.side; }                         // sedí za stranou v člověk u tohoto zařízení?
@@ -74,7 +74,7 @@ export class Match {
   }
   before(m) { // co o pohybu platí, než se provede
     const g = this.g, f = m & 63, t = m >> 6 & 63, k = m >> 12 & 15, me = g.turn, S = g.sec[me], E = g.sec[me ^ 1];
-    return { me, n: (g.t >> 1) + 1, ph: g.ph, t: k === PASS ? 0 : g.pos.b[f] & 7, o: g.pos.o[f], cap: k !== 0 || (g.pos.b[t] & 7) === P ? 0 : g.pos.b[t] & 7, sab: k === 0 && (g.pos.b[t] & 7) === P, grip: k === 0 && f !== t && !!g.pos.u[t], free: k === 0 && !!g.pos.u[f], /* sab = Špión stoupl na kostku, grip = chycen na kostce, free = z kostky slezl */ forced: g.frozen(), armed: [0, 1].flatMap((i) => g.loaded(i)), obj: E ? E.site.indexOf(t) : -1, had: S && { raw: S.raw, enr: stock(S, g.R), res: S.res, bomb: S.bomb || 0 }, hadE: E ? stock(E, g.R) : 0, fuse: !!g.fuse };
+    return { me, n: (g.t >> 1) + 1, ph: g.ph, t: k === PASS ? 0 : g.pos.b[f] & 7, o: g.pos.o[f], cap: k !== 0 || (g.pos.b[t] & 7) === P ? 0 : g.pos.b[t] & 7, onto: k === 0 && (g.pos.b[t] & 7) === P, sab: k === 0 && (g.pos.b[t] & 7) === P && (g.pos.b[f] & 7) === Q, back: k === 0 && g.R.ramp && [Q, K].includes(g.pos.b[t] & 7) ? g.pos.home(g.pos.b[t] & 7, me ^ 1) : -1, grip: k === 0 && f !== t && !!g.pos.u[t], free: k === 0 && !!g.pos.u[f], /* onto = figura stoupla na kostku, sab = byl to cizí Špión, back = kam se vrací chycený, grip = chycen na kostce, free = z kostky slezl */ forced: g.frozen(), armed: [0, 1].flatMap((i) => g.loaded(i)), obj: E ? E.site.indexOf(t) : -1, had: S && { raw: S.raw, enr: stock(S, g.R), res: S.res, bomb: S.bomb || 0 }, hadE: E ? stock(E, g.R) : 0, fuse: !!g.fuse };
   }
   async loop() {
     while (!this.dead) {
@@ -91,7 +91,7 @@ export class Match {
     const T = this.app.table, p = this.g.pos; T.board(this.g.R.lane); T.clear(); this.at.clear(); this.low.clear();
     for (let s = 0; s < 64; s++) if (p.b[s]) this.stand(s);
   }
-  stand(s) { const p = this.g.pos, t = p.b[s] & 7, c = p.b[s] >> 3, id = 'f' + ++this.uid; if (p.u[s]) { const d = 'f' + ++this.uid; this.low.set(s, d); this.app.table.put({ id: d, type: 'P', side: c ? 'w' : 'b', sq: s, ori: worldOri(c ^ 1, p.u[s] - 1) }); } this.at.set(s, id); this.app.table.put({ id, type: LET[t], side: c ? 'b' : 'w', sq: s, up: !!p.u[s], ori: t === P ? worldOri(c, p.o[s]) : undefined, armed: t === R && !!p.o[s], empty: (t === B || t === C) && !!p.o[s] }); return id; }
+  stand(s) { const p = this.g.pos, t = p.b[s] & 7, c = p.b[s] >> 3, id = 'f' + ++this.uid; if (p.u[s]) { const d = 'f' + ++this.uid; this.low.set(s, d); this.app.table.put({ id: d, type: 'P', side: p.owner(s) ? 'b' : 'w', sq: s, ori: worldOri(p.owner(s), p.u[s] - 1) }); } this.at.set(s, id); this.app.table.put({ id, type: LET[t], side: c ? 'b' : 'w', sq: s, up: !!p.u[s], ori: t === P ? worldOri(c, p.o[s]) : undefined, armed: t === R && !!p.o[s], empty: (t === B || t === C) && !!p.o[s] }); return id; }
   check() { // po každém tahu: stojí na stole totéž co v pozici?
     const T = this.app.table, p = this.g.pos; let bad = T.pieces.size !== p.b.reduce((n, x, s) => n + (x ? 1 : 0) + (p.u[s] ? 1 : 0), 0);
     for (let s = 0; s < 64 && !bad; s++) { const q = this.at.has(s) && T.pieces.get(this.at.get(s)); bad = p.b[s] ? !q || q.sq !== s || q.type !== LET[p.b[s] & 7] || (q.side === 'b') !== p.b[s] > 7 || !!q.up !== !!p.u[s] || this.low.has(s) !== !!p.u[s] || (q.type === 'R' && !!q.open !== !!p.o[s]) || ((q.type === 'B' || q.type === 'C') && q.rocket === !!p.o[s]) : !!q; }
@@ -114,8 +114,10 @@ export class Match {
 
   // Pohyb na stole; b = co platilo před ním. Ukázat ho jde i dřív, než se provede v pravidlech (this.shown), aby se práce vybírala až po něm
   async show(m, rep, b) {
-    const done = this.shown === m; this.shown = undefined; if (!done) await this.move(m, b); if (this.dead) return; if (rep.saved !== undefined) { this.app.sound.play('poplach'); await this.app.table.save(this.at.get(rep.saved)); } if (this.dead || !rep.fled) return;
-    this.app.sound.play('silo'); await Promise.all(b.armed.map((s) => this.app.table.arm(this.at.get(s), false, 420)));
+    const done = this.shown === m; this.shown = undefined; if (!done) await this.move(m, b); if (this.dead) return; if (rep.saved !== undefined) { this.app.sound.play('poplach'); await this.app.table.save(this.at.get(rep.saved)); } if (this.dead) return;
+    if (rep.roll !== undefined) { const s = m >> 6 & 63, up = this.low.has(s), d = up ? this.low.get(s) : this.at.get(s); setTimeout(() => this.app.sound.play('kostka'), this.app.reduced ? 0 : 700); await this.app.table.toss(d, worldOri(b.me ^ 1, rep.roll), up ? this.at.get(s) : null); if (this.dead) return; }
+    if (rep.disarm) { this.app.sound.play('poplach'); for (const [s, id] of this.at) if (this.g.pos.b[s] === (B | (b.me ^ 1) << 3)) this.app.table.disarm(id); }
+    if (!rep.fled && !(rep.disarm && b.armed.length)) return; this.app.sound.play('silo'); await Promise.all(b.armed.map((s) => this.app.table.arm(this.at.get(s), false, 420)));
   }
   way(d, me) { return [[0, me ? 1 : -1], [0, me ? -1 : 1], [me ? -1 : 1, 0], [me ? 1 : -1, 0]][d]; } // směr z očí majitele → směr na stole
   async move(m, b) {
@@ -123,16 +125,19 @@ export class Match {
     this.spots = []; T.marks(this.own([{ sq: f, f: MARK.LAST }, { sq: t, f: MARK.LAST }])); this.hud.tips([]);
     if (k === STRIKE) { S.play('strela'); setTimeout(() => S.play('vybuch'), 850 * D); await T.strike(id, t); T.marks(this.own([{ sq: f, f: MARK.LAST }, { sq: t, f: MARK.LAST | MARK.BLAST }])); return; }
     if (k === LOAD) { S.play('silo'); if (!b.fuse) S.play('sirena', 0.7); await T.arm(id); return; }
+    if (k === ARM) { S.play('tah'); await T.reload(id); return; }
     if (k === TURN) { let o = b.o; for (const d of spinPath(o, m >> 16)) { o = ROLL[o * 4 + d]; S.play('kostka'); await T.roll(id, t, this.way(d, b.me), worldOri(b.me, o), { dur: 380, hop: 0.42 }); if (this.dead || !T.pieces.has(id)) return; } return; }
+    if (b.back >= 0) { // chycený letí domů a Kontrarozvědčík zůstane na jeho místě, třeba i na kostce
+      const v = this.at.get(t), die = b.grip; this.at.delete(f); if (b.free) { this.at.set(f, this.low.get(f)); this.low.delete(f); } this.at.set(t, id); this.at.set(b.back, v); S.play('tah'); setTimeout(() => S.play('brani'), 300 * D); const go = T.slide(id, t, { up: die }); await wait(230 * D); await Promise.all([go, T.pieces.has(v) && T.slide(v, b.back, { hop: 0.9 })]); return; }
     if (b.grip) { // Kontrarozvědčík stáhne Špióna z kostky a vrátí se na své pole
       S.play('tah'); await T.slide(id, t, { up: true }); if (this.dead) return; S.play('brani'); T.remove(this.at.get(t)); this.at.set(t, this.low.get(t)); this.low.delete(t); await T.slide(id, f); return; }
-    const out = b.sab ? null : this.at.get(t); if (b.sab) this.low.set(t, this.at.get(t)); this.at.delete(f); if (b.free) { this.at.set(f, this.low.get(f)); this.low.delete(f); } this.at.set(t, id); if (out) setTimeout(() => { S.play('brani'); T.remove(out); }, 300 * D); // chycený Špión z desky mizí nadobro
+    const out = b.onto ? null : this.at.get(t); if (b.onto) this.low.set(t, this.at.get(t)); this.at.delete(f); if (b.free) { this.at.set(f, this.low.get(f)); this.low.delete(f); } this.at.set(t, id); if (out) setTimeout(() => { S.play('brani'); T.remove(out); }, 300 * D); // chycený Špión z desky mizí nadobro
     if (b.t === P) {
       S.play('kostka'); const st = STEP[b.me], d = t - f, dir = [Math.sign(dx), Math.sign(dz)];
       if (Math.abs(dz) === 2) { const mid = ROLL[b.o * 4 + FWD]; S.play('kostka', 0.3); await T.roll2(id, f + st[FWD], t, dir, worldOri(b.me, mid), worldOri(b.me, ROLL2[b.o])); }
       else await T.roll(id, t, dir, worldOri(b.me, ROLL[b.o * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]));
-    } else { S.play('tah'); await T.slide(id, t, { up: b.sab }); if (b.sab) S.play('kostka'); }
-    if (this.dead) return; if ((b.t === B || b.t === C) && t >> 3 === (b.me ? 7 : 0)) { T.pieces.get(id).rocket = true; T.shadowDirty = true; } // doma se odpalovač nabije a Civilní obrana doplní zásoby
+    } else { S.play('tah'); await T.slide(id, t, { up: b.onto }); if (b.onto) S.play('kostka'); }
+    if (this.dead) return; if ((b.t === B || b.t === C) && t >> 3 === (b.me ? 7 : 0)) { T.pieces.get(id).rocket = true; T.shadowDirty = true; } // doma se rampa nabije a Civilní obrana doplní zásoby
   }
 
   // ---------- značky na desce ----------
@@ -150,7 +155,7 @@ export class Match {
     if (this.twist) { const s = this.twist.s, j = JOB[this.twist.o], S = g.sec[g.turn], at = S ? S.site.indexOf(s) : -1; L.push({ sq: s, f: MARK.SEL }); if (at === j) this.spots.push({ sq: s, ...this.can(S, j) }); }
     else if (this.sel >= 0 && this.give) {
       const s = this.sel, t = p.b[s] & 7, S = g.sec[g.turn]; L.push({ sq: s, f: MARK.SEL });
-      for (const m of this.legal) { if ((m & 63) !== s || (m >> 12 & 15) !== 0) continue; const to = m >> 6 & 63, x = { sq: to, f: p.b[to] ? MARK.TAKE : MARK.MOVE };
+      for (const m of this.legal) { if ((m & 63) !== s || (m >> 12 & 15) !== 0) continue; const to = m >> 6 & 63, x = { sq: to, f: p.b[to] && p.b[to] >> 3 !== g.turn ? MARK.TAKE : MARK.MOVE };
         if (t === P) { p.make(m); const j = JOB[p.o[to]]; p.undo(); const at = S ? S.site.indexOf(to) : -1; Object.assign(x, { icon: MARK_ICON[j], ink: at < 0 ? 0 : 4 }); if (at === j) this.spots.push({ sq: to, ...this.can(S, j) }); }
         else if (t === Q && onHalf(g.turn ^ 1, to)) x.f |= MARK.LISTEN; L.push(x); }
       for (const m of this.ord) if ((m & 63) === s && (m >> 12 & 15) === STRIKE) L.push({ sq: m >> 6 & 63, f: MARK.AIM });
@@ -172,12 +177,12 @@ export class Match {
       if (this.twist) h.say(LOOK[this.twist.o] === LOOK[g.pos.o[this.twist.s]] ? 'Takhle kostka stála.' : `Nahoře ${SIGN[JOB[this.twist.o]]}. Potvrzení stojí jeden pohyb.`);
       else if (s > P && !g.ph) h.say('Nejdřív se hýbe Lidem, figury přijdou na řadu potom.', 'pozor');
       else if (s === P) h.say(g.ph ? 'Druhým pohybem jde kostku jen otočit na místě.' : 'Táhněte na pole, nebo kostku otočte na místě.');
-      else if (s === B) h.say(o ? 'Tahle Raketa už vzlétla. Novou dostanete doma v první řadě.' : 'Raketa popojde po své půlce, nebo vzlétne na některé ze zaměřených polí.');
+      else if (s === B) h.say(o ? (g.R.ramp && this.sel >> 3 === (t ? 7 : 0) ? 'Rampa je prázdná. Tady ji můžete nabít.' : 'Rampa je prázdná. Novou raketu dostane v první řadě.') : 'Rampa popojde po své půlce, nebo odpálí raketu na některé ze zaměřených polí.');
       else if (s === C) h.say(o ? 'Zásoby už vydala. Nové dostane doma v první řadě.' : 'Civilní obrana zachrání zásoby základny, u které stojí, a uklidí spáleniště pod sebou.');
-      else if (s === N) h.say('Kontrarozvědčík chytá cizího Špióna na vaší půlce. Nic jiného neumí.');
+      else if (s === N) h.say(!g.R.ramp ? 'Kontrarozvědčík chytá cizího Špióna na vaší půlce. Nic jiného neumí.' : g.pos.u[this.sel] ? `Chrání kostku, která má nahoře ${['Těžbu', 'Rafinaci', 'Výzkum'][JOB[g.pos.u[this.sel] - 1]]}. Ta pracuje dál a hne se, až odskočí.` : 'Kontrarozvědčík na vaší půlce chytá Špióna i Vůdce a chrání kostku, na které stojí.');
       else if (s === Q) h.say(g.R.lane ? (g.pos.u[this.sel] ? 'Kostka pod Špiónem nepracuje a nehne se.' : 'Za oponou Špión slyší práci kolem sebe a na cizí kostku smí stoupnout.') : 'Za oponou Špión slyší práci na polích kolem sebe.');
       else if (s === R) h.say(o ? 'Silo je nabité, hýbat se nemůže.' : g.aims(this.sel, t) ? 'Cizí Vůdce je v dosahu, silo můžete nabít.' : g.R.lane ? 'Čím blíž k oponě, tím dál Silo dostřelí. Cizí Vůdce je mimo.' : 'Silo dostřelí čtyři řady před sebe. Cizí Vůdce je mimo.');
-      else if (s === K) h.say(g.fuse ? 'Červené řady jsou v dosahu sila.' : 'Dokud je Vůdce za oponou, vidí, kolik má soupeř rafinovaného uranu.');
+      else if (s === K) h.say(g.fuse ? 'Červené řady jsou v dosahu sila.' : g.R.ramp ? 'Za oponou Vůdce vidí soupeřův rafinovaný uran. Kontrarozvědčík ho tam ale může chytit.' : 'Dokud je Vůdce za oponou, vidí, kolik má soupeř rafinovaného uranu.');
       else if (g.fuse) h.say(up(`Krize! ${turns3(n)} do půlnoci. ${g.ph ? 'Teď figura.' : 'Nejdřív Lid.'}`), 'zle');
       else h.say(g.ph ? up('Teď jedna figura, nebo otočte kostku.') : up('Nejdřív pohněte Lidem, nebo některou kostku otočte.'));
     }
@@ -191,22 +196,24 @@ export class Match {
     const h = this.hud, sg = (j) => svgIcon(JOBS[j]); if (!h || e.build) return;
     if (e.night) { const r = e.rep, d = (i) => (r.had[i] ? (r.live[i] ? 'bomba' : 'maketa') + (r.solo ? '' : e.keys[i] ? ', klíč otočen' : ', klíč v klidu') : 'prázdné'); h.line({ side: null, html: this.g.over?.kind === 'mir' && !this.open ? 'PŮLNOC<br>nikdo neotočil klíčem' : `PŮLNOC<br>Západ: ${d(0)}<br>Východ: ${d(1)}` }); return; }
     if (b.forced) return; const m = e.m, r = e.rep, f = m & 63, t = m >> 6 & 63, k = m >> 12 & 15, g = this.g, y = []; let x;
-    if (k === STRIKE) { x = `R${name(f)} pálí ${name(t)}`; y.push(r.saved !== undefined ? 'zásah, zásoby zachráněny' : r.hit ? 'zásah' : 'vedle'); } else if (k === LOAD) x = `S${name(f)} nabito`; else if (k === TURN) x = `${name(f)} otočka ${sg(JOB[g.pos.o[t]])}`; else x = `${CZ[b.t]}${name(f)}–${name(t)}${b.t === P ? ' ' + sg(JOB[g.pos.o[t]]) : ''}`;
-    if (b.cap) y.push('Špión chycen'); if (b.sab) y.push('sabotáž'); for (const v of [0, 1]) if (b.saw?.[v]) y.push(`${SIDE[v]} vidí ${parts(b.saw[v].n)}`); if (r.heard) y.push('činnost'); if (r.clean !== undefined) y.push(`uklizeno ${name(r.clean)}`);
-    h.line({ n: b.n, side: b.me, add: b.ph === 1, html: x + (y.length ? `<em>${y.join(', ')}</em>` : '') }); if (k === LOAD && !b.fuse) h.line({ side: null, html: `KRIZE<br>${SIDE[b.me ^ 1]} má tři tahy` }); if (r.fled) h.line({ side: null, html: 'Vůdce je z dosahu, krize pominula' });
+    if (k === STRIKE) { x = `R${name(f)} pálí ${name(t)}`; y.push(r.saved !== undefined ? 'zásah, zásoby zachráněny' : r.hit ? 'zásah' : 'vedle'); } else if (k === LOAD) x = `S${name(f)} nabito`; else if (k === ARM) x = `R${name(f)} nabita`; else if (k === TURN) x = `${name(f)} otočka ${sg(JOB[g.pos.o[t]])}`; else x = `${CZ[b.t]}${name(f)}–${name(t)}${b.t === P ? ' ' + sg(JOB[g.pos.o[t]]) : ''}`;
+    if (r.roll !== undefined) y.push('hod ' + sg(JOB[r.roll])); if (b.cap) y.push(b.cap === K ? 'Vůdce chycen, odzbrojení' : 'Špión chycen'); if (b.sab) y.push('sabotáž'); for (const v of [0, 1]) if (b.saw?.[v]) y.push(`${SIDE[v]} ${b.saw[v].n ? 'vidí' : 'nevidí'} ${parts(b.saw[v].n)}`); if (r.heard) y.push('činnost'); if (r.clean !== undefined) y.push(`uklizeno ${name(r.clean)}`);
+    h.line({ n: b.n, side: b.me, add: b.ph === 1, html: x + (y.length ? `<em>${y.join(', ')}</em>` : '') }); if (k === LOAD && !b.fuse) h.line({ side: null, html: `KRIZE<br>${SIDE[b.me ^ 1]} má tři tahy` }); if (r.fled) h.line({ side: null, html: 'Vůdce je z dosahu, krize pominula' }); if (r.disarm && b.armed.length) h.line({ side: null, html: 'Silo je prázdné, krize pominula' });
   }
   aloud(e, b) { // soupeřův pohyb slovy, pro čtečku obrazovky
-    const m = e.m, k = m >> 12 & 15, f = name(m & 63), t = name(m >> 6 & 63), w = `${SIDE[b.me]}: `; if (k === STRIKE) return `${w}Raketa z ${f} letí na ${t}`; if (k === LOAD) return `${w}nabito Silo ${f}`; const top = b.t === P ? ', nahoře ' + SIGN[JOB[this.g.pos.o[m >> 6 & 63]]].toLowerCase() : ''; if (k === TURN) return `${w}Lid ${f} se otočil${top}`;
-    return `${w}${WHO[b.t]} z ${f} na ${t}${b.cap ? ', chytil Špióna' : b.sab ? ', sabotuje kostku' : ''}${top}`;
+    const m = e.m, k = m >> 12 & 15, f = name(m & 63), t = name(m >> 6 & 63), w = `${SIDE[b.me]}: `; if (k === STRIKE) return `${w}raketa z ${f} letí na ${t}${this.lastB === b && e.rep?.roll !== undefined ? ', kostka padla: ' + SIGN[JOB[e.rep.roll]].toLowerCase() : ''}`; if (k === ARM) return `${w}rampa na ${f} je znovu nabitá`; if (k === LOAD) return `${w}nabito Silo ${f}`; const top = b.t === P ? ', nahoře ' + SIGN[JOB[this.g.pos.o[m >> 6 & 63]]].toLowerCase() : ''; if (k === TURN) return `${w}Lid ${f} se otočil${top}`;
+    return `${w}${WHO[b.t]} z ${f} na ${t}${b.cap ? (b.cap === K ? ', chytil Vůdce' : ', chytil Špióna') : b.sab ? ', sabotuje kostku' : ''}${top}`;
   }
   kept(S, j) { return j && S?.bomb ? ' Hotová bomba zůstala ve skladu.' : ''; } // zásah rafinerie ani stanice hotovou bombu nevezme
   tell(e, b) { // co z pohybu plyne pro toho, kdo se dívá; vrací [text, tón]
     const r = e.rep, v = this.eyes(), k = e.m >> 12 & 15, t = name(e.m >> 6 & 63), mine = v === b.me, g = this.g, S = g.sec[v], u = S ? stock(S, g.R) : 0, out = []; let tone = '';
-    if (b.cap) { out.push(mine ? 'Kontrarozvědčík chytil cizího Špióna. Soupeř teď poslouchat nemá kým.' : `Kontrarozvědčík na ${t} vám chytil Špióna.`); tone = mine ? '' : 'zle'; }
-    if (b.free && !mine) out.push(`Kostka na ${name(e.m & 63)} je zase volná.`); if (b.sab) { out.push(mine ? `Špión sabotuje kostku na ${t}. Dokud na ní stojí, nepracuje a nehne se.` : `Cizí Špión sabotuje vaši kostku na ${t}. Zbaví vás ho Kontrarozvědčík.`); tone = mine ? '' : 'zle'; }
-    if (r.hit !== undefined) { const sv = r.saved !== undefined; if (mine) out.push(sv ? `Zásah! Na ${t} něco stálo, ale zásoby zachránila Civilní obrana.` : r.hit ? `Zásah! Na ${t} něco stálo.` : `Vedle. Na ${t} nic není.`); else if (r.hit) { out.push(`Raketa zasáhla ${HIT[b.obj] || 'základnu'} na ${t}. ${sv ? 'Zásoby zachránila Civilní obrana.' : (LOST[b.obj] || '') + this.kept(S, b.obj)}`); tone = 'zle'; } else out.push(`Raketa dopadla na ${t}, vedle.`); }
+    if (b.cap === K) { out.push(mine ? `Kontrarozvědčík chytil cizího Vůdce! Soupeř přišel o všechny rakety i bomby.${b.armed.length ? ' Krize pominula.' : ''}` : `Kontrarozvědčík na ${t} vám chytil Vůdce. Přišli jste o všechny rakety i bomby.${b.armed.length ? ' Krize pominula.' : ''}`); tone = mine ? '' : 'zle'; }
+    else if (b.cap) { out.push(b.back >= 0 ? (mine ? `Kontrarozvědčík chytil Špióna. Soupeř nasazuje nového na ${name(b.back)}.` : `Kontrarozvědčík na ${t} vám chytil Špióna. Nového nasazujete na ${name(b.back)}.`) : mine ? 'Kontrarozvědčík chytil cizího Špióna. Soupeř teď poslouchat nemá kým.' : `Kontrarozvědčík na ${t} vám chytil Špióna.`); tone = mine ? '' : 'zle'; }
+    if (k === ARM) out.push(mine ? `Rampa na ${t} má novou raketu.` : `Soupeř nabil rampu na ${t}.`);
+    if (b.free && !mine && b.t === Q) out.push(`Kostka na ${name(e.m & 63)} je zase volná.`); if (b.sab) { out.push(mine ? `Špión sabotuje kostku na ${t}. Dokud na ní stojí, nepracuje a nehne se.` : `Cizí Špión sabotuje vaši kostku na ${t}. Zbaví vás ho Kontrarozvědčík.`); tone = mine ? '' : 'zle'; }
+    if (r.hit !== undefined) { const sv = r.saved !== undefined; if (mine) out.push(sv ? `Zásah! Na ${t} něco stálo, ale zásoby zachránila Civilní obrana.` : r.hit ? `Zásah! Na ${t} něco stálo.` : `Vedle. Na ${t} nic není.`); else if (r.hit) { out.push(`Raketa zasáhla ${HIT[b.obj] || 'základnu'} na ${t}. ${sv ? 'Zásoby zachránila Civilní obrana.' : (LOST[b.obj] || '') + this.kept(S, b.obj)}`); tone = 'zle'; } else out.push(`Raketa dopadla na ${t}, vedle.`); if (r.roll !== undefined) out.push(`Kostka padla: ${SIGN[JOB[r.roll]].toLowerCase()}.`); }
     if (mine && b.had && S) { if (S.raw > b.had.raw) out.push('Důl vytěžil uran.'); if (u > b.had.enr && !r.fled) out.push(`Rafinerie dodala ${S.enr || g.R.enr}. díl.`); if (S.res > b.had.res) out.push(`Výzkum pokročil: ${S.res} ze ${g.R.res}.`); if (g.ready(v) && k !== LOAD && !r.fled && (g.R.forge ? S.bomb > b.had.bomb : u > b.had.enr || S.res > b.had.res)) out.push(g.R.forge ? 'Bomba je hotová a uran z rafinerie je v ní.' : 'Bomba je hotová!'); }
-    if (v !== null && b.saw) { const a = b.saw[v], c = b.saw[v ^ 1]; if (a) { out.push(a.was === null ? `Vůdce je za oponou a vidí, že soupeř má ${parts(a.n)}.` : a.n > a.was ? `Vůdce vidí, že soupeři přibyl uran. Má ${parts(a.n)}.` : `Vůdce vidí, že soupeři zbyl${a.n ? 'o' : ''} ${parts(a.n)}.`); tone = 'pozor'; } if (c && c.was === null) { out.push('Cizí Vůdce je za oponou a vidí, kolik máte rafinovaného uranu.'); tone = 'pozor'; } }
+    if (v !== null && b.saw) { const a = b.saw[v], c = b.saw[v ^ 1]; if (a) { out.push(a.was === null ? `Vůdce je za oponou a vidí, že soupeř má ${parts(a.n)}.` : a.n > a.was ? `Vůdce vidí, že soupeři přibyl uran. Má ${parts(a.n)}.` : a.n ? `Vůdce vidí, že soupeři zbylo jen ${parts(a.n)}.` : 'Vůdce vidí, že soupeř už nemá žádný rafinovaný uran.'); tone = 'pozor'; } if (c && c.was === null) { out.push('Cizí Vůdce je za oponou a vidí, kolik máte rafinovaného uranu.'); tone = 'pozor'; } }
     if (r.clean !== undefined) out.push(mine ? `Spáleniště na ${name(r.clean)} je uklizené, můžete tu zase stavět.` : `Soupeř uklidil spáleniště na ${name(r.clean)}.`);
     if (r.heard) { out.push(mine ? 'Cizí Špión to zaslechl.' : 'Špión hlásí: kolem něj se pracuje.'); tone = 'pozor'; }
     if (k === LOAD) { out.push(b.fuse ? (mine ? 'Odpověděli jste vlastním silem. Odbíjí půlnoc.' : 'Soupeř odpověděl vlastním silem. Odbíjí půlnoc.') : mine ? 'Krize! Soupeř má tři tahy, vy čekáte.' : 'Soupeř nabil silo! Máte tři tahy.'); tone = mine ? 'pozor' : 'zle'; }
@@ -269,10 +276,10 @@ export class Match {
   }
   // Kostka zblízka: cizí kostku, nebo svou mimo tah, jde vzít do ruky a prohlédnout
   inspect(s) {
-    const p = this.g.pos, u = p.u[s], x = u ? P | (p.b[s] >> 3 ^ 1) << 3 : p.b[s], T = this.app.table; this.hud.choice(null); if ((x & 7) !== P) return; const c = x >> 3, w = worldOri(c, u ? u - 1 : p.o[s]), [a, b, n, z, e, l] = w.map((i) => FACE_ORDER[i]);
+    const p = this.g.pos, u = p.u[s], x = u ? P | p.owner(s) << 3 : p.b[s], T = this.app.table; this.hud.choice(null); if ((x & 7) !== P) return; const c = x >> 3, w = worldOri(c, u ? u - 1 : p.o[s]), [a, b, n, z, e, l] = w.map((i) => FACE_ORDER[i]);
     this.hud.die({ faces: this.yaw ? [a, b, n, z, l, e] : [a, b, z, n, e, l], text: `Nahoře <b>${SIGN[JOBS.indexOf(a)]}</b>, vpředu ${SIGN[JOBS.indexOf(n)]}, z boku ${SIGN[JOBS.indexOf(e)]}.` }, T.screen(s, 0.9));
   }
-  aims(s) { return this.sel >= 0 && !!this.give && s !== this.sel && [...this.legal, ...this.ord].some((m) => (m & 63) === this.sel && (m >> 6 & 63) === s && (m >> 12 & 15) !== LOAD && m !== HOLD); } // smí vybraná figura na pole s táhnout, nebo na něj vypálit? (i na vlastní figuru)
+  aims(s) { return this.sel >= 0 && !!this.give && s !== this.sel && [...this.legal, ...this.ord].some((m) => (m & 63) === this.sel && (m >> 6 & 63) === s && (m >> 12 & 15) !== LOAD && (m >> 12 & 15) !== ARM && m !== HOLD); } // smí vybraná figura na pole s táhnout, nebo na něj vypálit? (i na vlastní figuru)
   select(s) {
     this.sel = s; this.news = null; this.hud.choice(null); if (s >= 0) this.app.sound.play('vyber'); this.marks(); this.place(); this.status(); if (s < 0 || !this.give) return;
     const m = this.ord.find((x) => (x & 63) === s && (x >> 12 & 15) === LOAD);
@@ -280,9 +287,10 @@ export class Match {
       const ok = this.g.ready(this.g.turn), T = this.app.table, q = (d) => T.screen(0, 0, [(s & 7) - 3.5, 0, 3.5 - (s >> 3) + (this.yaw ? -d : d)]), at = { ...q(-1.6), low: q(1.7) };
       this.hud.choice([{ t: 'Nabít bombu', pic: 'bomba', s: ok ? (this.g.R.forge ? 'čeká ve skladu' : `spotřebuje ${this.g.R.enr} díly uranu`) : 'ještě není hotová', cls: 'ostra', off: !ok, go: () => this.give({ m, live: true }) }, { t: 'Nabít maketu', pic: 'maketa', s: 'nestojí nic', go: () => this.give({ m, live: false }) }], at);
     }
+    const a = this.ord.find((x) => (x & 63) === s && (x >> 12 & 15) === ARM); if (a !== undefined) this.hud.choice([{ t: 'Nabít rampu', pic: 'raketa', s: 'stojí pohyb figurou', go: () => this.give({ m: a }) }], this.app.table.screen(s, 0.6));
   }
   decide(a, x, s) {
-    if (x) return this.hud.choice([{ t: `Odpálit na ${name(s)}`, pic: 'raketa', s: 'zničí základnu, pokud tu je', cls: 'ostra', go: () => this.give({ m: x }) }], this.app.table.screen(s, 0.6));
+    if (x) return this.hud.choice([{ t: `Odpálit na ${name(s)}`, pic: 'raketa', s: this.g.R.ramp && this.g.pos.dieAt(s) ? 'zničí základnu a hodí kostkou' : 'zničí základnu, pokud tu je', cls: 'ostra', go: () => this.give({ m: x }) }], this.app.table.screen(s, 0.6));
     return this.give({ m: a[0] });
   }
 
@@ -317,7 +325,7 @@ export class Match {
   // ---------- počítač ----------
   ask(kind) {
     const v = this.side ^ 1, events = this.events.map((e) => (e.build ? { build: [e.build[0], e.build[0] === v ? e.build[1] : -1] } : e.night ? { night: true, rep: e.rep } : { m: e.m, rep: e.rep, live: e.by === v ? e.live : undefined, job: e.by === v ? e.job : undefined }));
-    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=11', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
+    if (!this.worker) { this.worker = new Worker(new URL('./ai.worker.js?v=12', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { this.jobs.get(data.id)?.(data); this.jobs.delete(data.id); }; this.worker.onerror = (e) => { console.error('Soupeř', e.message); this.worker = null; for (const [, ok] of this.jobs) ok(this.fallback(kind)); this.jobs.clear(); }; }
     return new Promise((ok) => { const id = ++this.uid; this.jobs.set(id, ok); this.worker.postMessage({ id, side: v, style: this.style, level: this.level, site: this.sites[v], rules: this.R, events, ask: kind }); });
   }
   fallback(kind) { const g = this.g; if (kind === 'midnight') return { turn: false, live: g.live(this.side ^ 1) }; if (kind === 'rebuild') return { sq: g.freeSites(this.side ^ 1)[0] }; const l = g.chess(); return { m: l[Math.floor(Math.random() * l.length)], live: false, job: -1 }; }

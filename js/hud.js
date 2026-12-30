@@ -1,9 +1,9 @@
 // Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=11';
-import { Blok } from './blok.js?v=11';
-import { name } from './pos.js?v=11';
-import { zone } from './game.js?v=11';
-import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=11';
+import { svgIcon, JOBS } from './icons.js?v=12';
+import { Blok } from './blok.js?v=12';
+import { name } from './pos.js?v=12';
+import { zone } from './game.js?v=12';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=12';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];
@@ -97,7 +97,7 @@ export class Hud {
   foe(v, seen) {
     const box = this.$('#cizi'); box.hidden = !seen; this.root.classList.toggle('s-cizim', !!seen); if (!seen) return; const { n, now, at } = seen, max = this.m.g.R.enr; box.classList.toggle('drive', !now); box.querySelector('h2').textContent = `Trezor ${SIDE2[v ^ 1]}`;
     box.querySelector('.police').innerHTML = `<div class="polozka" aria-label="rafinovaný uran: ${n}"><h3>rafinovaný</h3><small>${now ? 'Vůdce vidí' : `v ${at}. kole`}</small><div>${Array.from({ length: Math.min(5, Math.max(max, n)) }, (_, i) => barel(i < n)).join('')}${n > 5 ? `<strong>×${n}</strong>` : ''}</div></div>`;
-    box.querySelector('p').textContent = !n ? (now ? 'Nemá nic.' : 'Neměl nic.') : n < max ? `Na bombu ${now ? 'mu chybí' : 'mu chyběl' + (max - n === 1 ? '' : 'y')} ${max - n} ${max - n > 1 ? 'díly' : 'díl'}.` : `Na bombu ${now ? 'má' : 'měl'} uranu dost.`;
+    box.querySelector('p').textContent = !n ? (this.m.g.R.ramp ? (now ? 'Nemá nic. Hotová bomba se nepočítá.' : 'Neměl nic. Hotová bomba se nepočítá.') : now ? 'Nemá nic.' : 'Neměl nic.') : n < max ? `Na ${this.m.g.R.ramp ? 'další ' : ''}bombu ${now ? 'mu chybí' : 'mu chyběl' + (max - n === 1 ? '' : 'y')} ${max - n} ${max - n > 1 ? 'díly' : 'díl'}.` : `Na bombu ${now ? 'má' : 'měl'} uranu dost.`;
   }
   intel(g, v, know) { // know = { bel, notes, visits }
     const box = this.$('#rozvedka'); if (v === null || !know) { box.classList.add('zavreny'); return; } box.classList.remove('zavreny', 'rada-list'); const foe = v ^ 1, staff = this.m.staff ?? true, rows = foe ? [5, 4] : [2, 3], all = g.R.lane ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6, 7], cols = v ? all.reverse() : all; this.$('#mrizka').style.setProperty('--sl', cols.length);

@@ -1,17 +1,17 @@
 // Telefon a rádio: sluchátko se zvedne k hráči a všechno ostatní se nastavuje přímo na přístroji.
 // Klávesy volí stranu (obě vyskočené = los), knoflík ladí stanice: přítel (odkaz), kdokoli (ústředna), případně rozehraná partie.
-import { Wire } from './online.js?v=11';
-import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=11';
-import { RADIO } from './room.js?v=11';
-import { trans, rot, scale, mul, chain, sub, norm, cross } from './mat.js?v=11';
-import * as store from './store.js?v=11';
+import { Wire } from './online.js?v=12';
+import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=12';
+import { RADIO } from './room.js?v=12';
+import { trans, rot, scale, mul, chain, sub, norm, cross } from './mat.js?v=12';
+import * as store from './store.js?v=12';
 
 const K = 140, X = (x) => (RADIO.w / 2 + x) * K, Y = (y) => (RADIO.h / 2 - y) * K; // souřadnice přístroje → px listu
 const NAMES = ['západ', 'východ', 'náhodně'], area = ({ x, y, w, h }) => `left:${X(x - w / 2)}px;top:${Y(y + h / 2)}px;width:${w * K}px;height:${h * K}px`;
 const AT = { ticho: -2.42, pritel: -1.5, kdokoli: 0.3, zpatky: 1.9 };
 
 export function phone(app) {
-  const t = app.table, th = new Proxy({}, { get: (_, k) => t.things[k] }), el = document.createElement('div'), $ = (q) => el.querySelector(q); el.className = 'radio'; const saved = store.get('sit7');
+  const t = app.table, th = new Proxy({}, { get: (_, k) => t.things[k] }), el = document.createElement('div'), $ = (q) => el.querySelector(q); el.className = 'radio'; const saved = store.get('sit8');
   let friend = null, other = null, mm = null, side = 'los', at = 'ticho', dead = false, turned = 0;
   el.innerHTML = `<h2 class="skryt">Na dálku</h2><div class="stupnice" style="${area(RADIO.dial)}"><div class="stanice" role="group" aria-label="Stanice"><button data-a="pozvat" style="left:${50 + AT.pritel / RADIO.dial.w * 100}%">přítel</button><button data-a="kdokoli" style="left:${50 + AT.kdokoli / RADIO.dial.w * 100}%">kdokoli</button>${saved ? `<button data-a="zpatky" style="left:${50 + AT.zpatky / RADIO.dial.w * 100}%">rozehraná</button>` : ''}</div><p class="linka" role="status"></p><div class="odkaz" hidden><input readonly aria-label="Odkaz na partii"><button data-a="kopie">zkopírovat</button></div><p class="za"></p></div>
     ${RADIO.keys.map((k, i) => `<button class="klavesa" data-s="${i}" aria-pressed="false" aria-label="${['Hrát za Západ', 'Hrát za Východ', 'Stranu určí los'][i]}" style="${area({ ...k, w: 0.94, h: 0.86 })}">${NAMES[i]}</button><span class="ryto maly" style="left:${X(k.x)}px;top:${Y(k.y + 0.52)}px">${NAMES[i]}</span>`).join('')}<button class="knoflik" data-a="ladit" aria-label="Ladit stanice: najít soupeře" style="${area({ ...RADIO.knob, w: RADIO.knob.r * 2.3, h: RADIO.knob.r * 2.3 })}">ladění</button><span class="ryto" style="left:${X(RADIO.knob.x)}px;top:${Y(RADIO.knob.y - RADIO.knob.r - 0.27)}px">LADĚNÍ</span>`;
