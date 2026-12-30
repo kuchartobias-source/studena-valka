@@ -1,9 +1,9 @@
 // Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=10';
-import { Blok } from './blok.js?v=10';
-import { name } from './pos.js?v=10';
-import { zone } from './game.js?v=10';
-import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=10';
+import { svgIcon, JOBS } from './icons.js?v=11';
+import { Blok } from './blok.js?v=11';
+import { name } from './pos.js?v=11';
+import { zone } from './game.js?v=11';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=11';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];
@@ -44,7 +44,7 @@ export class Hud {
       this.$('#hodiny').innerHTML = `${budik(`<circle cx="100" cy="100" r="98" fill="#1f5c43"/><path d="M9 74A95 95 0 0 1 120 7" fill="none" stroke="#6fae90" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="89" fill="#f1ead5"/><path d="${arc(-42, 0)}" fill="#c8321f"/><g fill="#1c2421">${ticks}</g><g font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="25" text-anchor="middle" fill="#1c2421"><text x="100" y="54">12</text><text x="152" y="109">3</text><text x="100" y="163">6</text><text x="48" y="109">9</text></g><g class="hod" style="transform-origin:100px 100px"><rect x="96" y="56" width="8" height="54" rx="3" fill="#1c2421"/></g><g class="min" style="transform-origin:100px 100px"><path d="M97.4 112L102.6 112L101.6 24L98.4 24Z" fill="#c8321f"/></g><circle cx="100" cy="100" r="8" fill="#1c2421"/>`)}<p><b></b><span></span></p>`; this.dial = true;
     }
     const H = this.$('#hodiny'); H.querySelector('.min').style.transform = `rotate(${a}deg)`; H.querySelector('.hod').style.transform = `rotate(${a / 12}deg)`; H.dataset.beh = f ? (n <= 1 ? 'konec' : 'ano') : 'ne';
-    H.querySelector('b').textContent = f ? (n === 1 ? '1 tah' : n ? n + ' tahy' : 'půlnoc') : 'klid'; H.querySelector('span').textContent = f ? (n ? 'do půlnoci' : 'odbíjí') : 'žádné silo není nabité';
+    const w = this.m.eyes?.(), threat = !f && !g.over && w !== null && w !== undefined && g.silos(w ^ 1).some((s) => g.aims(s, w ^ 1)); H.querySelector('b').textContent = f ? (n === 1 ? '1 tah' : n ? n + ' tahy' : 'půlnoc') : threat ? 'napětí' : 'klid'; H.querySelector('span').textContent = f ? (n ? 'do půlnoci' : 'odbíjí') : threat ? 'cizí silo na vás dostřelí' : 'žádné silo není nabité';
     const m = this.m, v = m.mode === 'hot' ? g.turn : m.side, tel = this.$('#cudliky .linka'), run = !!f && !g.over && !g.midnight && f.by !== v; tel.dataset.a = run ? 'ustoupit' : 'remiza'; tel.classList.toggle('zvoni', run); tel.querySelector('b').textContent = run ? 'ustoupit' : 'nabídnout remízu'; // za krize se telefonem ustupuje
   }
   mode(m) { const s = this.$('[data-a="zvuk"]'); s.setAttribute('aria-pressed', this.m.app.sound.on); this.root.dataset.rezim = m; this.$('#cudliky').hidden = m === 'replay' || m === 'lekce'; if (m === 'lekce') this.$('#zalozky [data-t="rozvedka"]').textContent = 'Lekce'; }
@@ -100,7 +100,7 @@ export class Hud {
     box.querySelector('p').textContent = !n ? (now ? 'Nemá nic.' : 'Neměl nic.') : n < max ? `Na bombu ${now ? 'mu chybí' : 'mu chyběl' + (max - n === 1 ? '' : 'y')} ${max - n} ${max - n > 1 ? 'díly' : 'díl'}.` : `Na bombu ${now ? 'má' : 'měl'} uranu dost.`;
   }
   intel(g, v, know) { // know = { bel, notes, visits }
-    const box = this.$('#rozvedka'); if (v === null || !know) { box.classList.add('zavreny'); return; } box.classList.remove('zavreny', 'rada-list'); const foe = v ^ 1, staff = this.m.staff ?? true, rows = foe ? [5, 4] : [2, 3], cols = v ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+    const box = this.$('#rozvedka'); if (v === null || !know) { box.classList.add('zavreny'); return; } box.classList.remove('zavreny', 'rada-list'); const foe = v ^ 1, staff = this.m.staff ?? true, rows = foe ? [5, 4] : [2, 3], all = g.R.lane ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6, 7], cols = v ? all.reverse() : all; this.$('#mrizka').style.setProperty('--sl', cols.length);
     this.$('#rozvedka h2').textContent = `Pásmo ${SIDE2[foe]}`; const P = know.bel.sites();
     let h = '<span></span>' + cols.map((c) => `<span class="osa">${'abcdefgh'[c]}</span>`).join('');
     for (const r of rows) { h += `<span class="osa">${r + 1}</span>`; for (const c of cols) { const s = r * 8 + c, p = P.get(s), any = p[0] + p[1] + p[2], sure = staff ? p.findIndex((x) => x > 0.999) : -1, n = know.notes[s], vis = know.visits[s] || []; h += `<button data-sq="${s}" class="${any < 0.0005 ? 'nic' : sure >= 0 ? 'jiste' : any > 0.999 ? 'neco' : ''}" aria-label="${name(s)}${any < 0.0005 ? ', prázdné' : sure >= 0 ? ', ' + OBJ[sure] : any > 0.999 ? ', nějaká základna' : ''}">${sure >= 0 ? svgIcon(JOBS[sure]) : ''}<i>${[...new Set(vis)].slice(-2).map((j) => svgIcon(JOBS[j])).join('')}</i>${n ? `<u>${n <= 3 ? svgIcon(JOBS[n - 1]) : n === 4 ? '?' : '×'}</u>` : ''}</button>`; } }

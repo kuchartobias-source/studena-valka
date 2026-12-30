@@ -1,9 +1,9 @@
 // Klíčník: vývojářské menu k tajemstvím krytu. Otevře ho slovo „klicnik“ napsané na klávesnici, na telefonu sedm rychlých klepnutí na podlahu místnosti.
 // Mění jen hádanku v tomto prohlížeči, partií ani poražených velitelů se nedotkne.
-import * as store from './store.js?v=10';
-import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=10';
-import { setBreakers } from './places.js?v=10';
-import { listina } from './listina.js?v=10';
+import * as store from './store.js?v=11';
+import { part, setPart, lit, clockSet, setMoved, setLatch } from './tajemstvi.js?v=11';
+import { setBreakers } from './places.js?v=11';
+import { listina } from './listina.js?v=11';
 
 const WORD = 'klicnik', PLACE = ['ztracený', 'u hráče', 'v rozvaděči'], DR = [2, 8, 11];
 const light = (k) => (v) => { if (v) setPart(k, 2); store.set(k, !v); }, breaker = (k) => (v) => { setPart(k, v); if (v < 2) store.set(k, true); };

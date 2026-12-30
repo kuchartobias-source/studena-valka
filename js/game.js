@@ -1,6 +1,6 @@
 // Pravidla Studené války nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, DIAG, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, name } from './pos.js?v=10';
+import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, DIAG, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, LANE, name } from './pos.js?v=11';
 
 export const RULES = {
   enr: 4,      // kolik rafinovaného uranu potřebuje hlavice
@@ -10,18 +10,21 @@ export const RULES = {
   fuse: 3,     // kolik tahů po sobě má soupeř, než odbije půlnoc
   quiet: 100,  // tolik tahů bez krize znamená remízu
   forge: true, // čtyři urany a čtyři výzkumy se samy promění v hotovou bombu ve skladu (do konce roku 2026 ležel uran v rafinerii až do nabití)
+  lane: true,  // sloupec h patří jen silům, ta jezdí po koleji; Lidu je sedm a Špión smí sabotovat kostku
+  open: true,  // odhalená maketa partii nekončí, hraje se dál
   co: true,    // místo druhého sila stojí Civilní obrana (partie zapsané do konce roku 2026 měly sila dvě)
 };
-export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4, forge: r > 5 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, n = 3 je zrušená krátká partie
+export const old = (n, r) => ({ ...RULES, enr: n, res: n, co: r > 4, forge: r > 5, lane: r > 6, open: r > 6 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, r < 7 = šachové rozestavění, odhalená maketa prohrává, n = 3 je zrušená krátká partie
 // Pásmo strany: dvě řady před pěšci až k oponě uprostřed desky
 const ZONES = [[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]];
-export const zone = (side) => ZONES[side];
-export const inZone = (side, s) => { const r = s >> 3; return side ? r === 4 || r === 5 : r === 2 || r === 3; };
+const NARROW = ZONES.map((Z) => Z.filter((s) => (s & 7) !== LANE)); // bez sloupce sil
+export const zone = (side, R0 = RULES) => (R0.lane ? NARROW : ZONES)[side];
+export const inZone = (side, s, R0 = RULES) => { if (R0.lane && (s & 7) === LANE) return false; const r = s >> 3; return side ? r === 4 || r === 5 : r === 2 || r === 3; };
 export const near = (a, b) => Math.abs((a & 7) - (b & 7)) <= 1 && Math.abs((a >> 3) - (b >> 3)) <= 1;
 // Objekty jedné strany nesmějí ležet hned vedle sebe (rohem se dotýkat mohou); -1 = objekt, který zrovna nestojí
 export const fits = (site, s) => site.every((x) => x < 0 || Math.abs((x & 7) - (s & 7)) + Math.abs((x >> 3) - (s >> 3)) > 1);
 // Kam jde zničenou základnu postavit znovu: nikam, kam dopadla raketa. Nezbude-li pole stranou od ostatních základen, smí i vedle nich
-export const sites = (site, side, burnt) => { const L = zone(side).filter((s) => !burnt.has(s) && !site.includes(s)), F = L.filter((s) => fits(site, s)); return F.length ? F : L; };
+export const sites = (site, side, burnt, R0 = RULES) => { const L = zone(side, R0).filter((s) => !burnt.has(s) && !site.includes(s)), F = L.filter((s) => fits(site, s)); return F.length ? F : L; };
 export const newSecret = (site) => ({ site: [...site], raw: 0, enr: 0, res: 0, bomb: 0, silo: {} }); // site: důl, rafinerie, výzkum; silo[pole] = je v něm ostrá hlavice?
 export const work = (S, j, R0) => { // práce na objektu j; vrací, zda vůbec něco vzniklo
   if (j === 0) { S.raw++; return true; }
@@ -36,7 +39,7 @@ export const SCORE = { uder: [3, 0], vzdal: [3, 0], cas: [3, 0], podvod: [3, 0],
 
 export class Game {
   constructor(sites = [null, null], rules = RULES) {
-    this.R = { ...RULES, ...rules }; this.pos = Pos.start(); if (!this.R.co) { this.pos.b[7] = R; this.pos.b[63] = R | 8; } this.ply = 0; this.t = 0; // ply = pohyby, t = celé tahy
+    this.R = { ...RULES, ...rules }; this.pos = Pos.start(this.R.lane); if (!this.R.co) { this.pos.b[7] = R; this.pos.b[63] = R | 8; } this.ply = 0; this.t = 0; // ply = pohyby, t = celé tahy
     this.sec = sites.map((s) => s && newSecret(s));
     this.fuse = null;      // { by, left } = běžící krize: kdo nabil a kolik tahů zbývá soupeři
     this.crises = 0; this.midnight = false; this.burnt = new Set(); /* pole, kam dopadla raketa: tam už se nestaví */ this.wait = [-1, -1]; // wait[strana] = pole zásahu, dokud si strana nepostaví objekt jinde
@@ -59,7 +62,7 @@ export class Game {
   chess() { return this.frozen() ? [mv(0, 0, PASS)] : this.pos.gen(); } // kdo nabil, jen čeká
   orders() { // rozkazy místo pohybu figurou: odpálit raketu, nabít silo
     const p = this.pos, me = p.turn, out = [], b = p.b, c = me << 3; if (this.frozen() || !p.ph) return out;
-    for (let s = 0; s < 64; s++) if (b[s] === (B | c) && !p.o[s]) for (let i = 4; i < 8; i++) { const l = RAY[s][i]; for (let n = 0; n < l.length && n < DIAG; n++) if (inZone(me ^ 1, l[n]) && !this.burnt.has(l[n])) out.push(mv(s, l[n], STRIKE)); }
+    for (let s = 0; s < 64; s++) if (b[s] === (B | c) && !p.o[s]) for (let i = 4; i < 8; i++) { const l = RAY[s][i]; for (let n = 0; n < l.length && n < DIAG; n++) if (inZone(me ^ 1, l[n], this.R) && !this.burnt.has(l[n])) out.push(mv(s, l[n], STRIKE)); }
     for (const s of this.silos(me)) if (!p.o[s] && this.aims(s, me)) out.push(mv(s, s, LOAD));
     return out;
   }
@@ -97,13 +100,14 @@ export class Game {
   give(side) { if (this.canYield(side)) this.end('ustup', side ^ 1); } // ustoupit: soupeř dostane, co chce, ale hlavice nespadne
   // Po zásahu si majitel tajně postaví objekt na jiném poli
   rebuild(side, sq) { const S = this.sec[side]; if (S) S.site[S.site.indexOf(-1)] = sq; this.wait[side] = -1; }
-  freeSites(side) { return sites(this.sec[side].site, side, this.burnt); }
+  freeSites(side) { return sites(this.sec[side].site, side, this.burnt, this.R); }
 
   // Půlnoc. Nabil-li jen jeden, silo se otevře. Nabili-li oba, rozhodují klíče: turn = [otočil Západ?, otočil Východ?]
   strike12(turn = [false, false], given = {}) {
     const had = [0, 1].map((i) => this.loaded(i).length > 0), live = [0, 1].map((i) => (this.sec[i] ? this.live(i) : !!(given.live && given.live[i]))), solo = had[0] !== had[1], fire = [0, 1].map((i) => live[i] && (solo || !!turn[i])), rep = { night: true, live, fire, had, solo };
     this.midnight = false; this.log.push({ m: -1, rep }); const a = fire[0] ? 0 : 1;
     if (fire[0] || fire[1]) { if (live[a ^ 1]) this.end('zanik', a); else this.end('uder', a); }
+    else if (solo && this.R.open) this.calm(); // v silu nic nebylo: soupeř neuhnul, měl tři tahy navíc a hraje se dál
     else if (solo) this.end('maketa', had[0] ? 1 : 0); // v silu nic nebylo a soupeř neuhnul
     else this.end('mir'); // nikdo neotočil: sila zůstanou zavřená a nikdo neví, jestli mír nehlídala maketa
     return rep;

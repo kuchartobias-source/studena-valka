@@ -53,55 +53,61 @@ export const SPIN = ORI.map((_, o) => { const seen = new Set([LOOK[o]]), out = [
 export const spinPath = (a, b) => { const from = new Map([[a, []]]), q = [a]; for (const o of q) { if (o === b) break; for (const d of [0, 2, 3, 1]) { const n = ROLL[o * 4 + d]; if (!from.has(n)) { from.set(n, [...from.get(o), d]); q.push(n); } } } return from.get(b); };
 export const DIAG = 3; // Raketa chodí i střílí nejvýš tři pole šikmo
 
+export const LANE = 7; // sloupec h patří jen silům (pravidla s lane)
 export class Pos {
-  constructor() {
+  constructor(lane = true) {
+    this.lane = lane; // sila mají vlastní sloupec h a Špión smí stoupnout na cizí kostku
+    this.u = new Uint8Array(64);   // kostka pod Špiónem: 1 + její orientace; Špión na ní stojí a ona nepracuje ani se nehýbe
     this.b = new Uint8Array(64);   // figury
-    this.o = new Uint8Array(64);   // kostka: orientace; silo: 1 = nabité; raketa: 1 = odpálená; civilní obrana: 1 = zásoby už vydala
+    this.o = new Uint8Array(64);   // kostka: orientace; silo: 1 = nabité; raketa: 1 = odpálená; civilní obrana: 1 = zásoby už vydala; Špión na kostce má o = 0, kostka pod ním je v u
     this.turn = 0; this.ph = 0; this.k = [4, 60]; this.hist = []; // ph = kolikátý pohyb tahu: 0 kostka, 1 figura
   }
-  static start() {
-    const p = new Pos(), back = [R, N, B, Q, K, B, N, C];
-    for (let f = 0; f < 8; f++) { p.b[f] = back[f]; p.b[8 + f] = P; p.b[48 + f] = P | 8; p.b[56 + f] = back[f] | 8; }
-    return p;
+  static start(lane = true) {
+    const p = new Pos(lane), back = lane ? [C, N, N, K, Q, B, B, R] : [R, N, B, Q, K, B, N, C];
+    for (let f = 0; f < 8; f++) { p.b[f] = back[f]; p.b[56 + f] = back[f] | 8; if (!lane || f !== LANE) { p.b[8 + f] = P; p.b[48 + f] = P | 8; } }
+    p.k = lane ? [3, 59] : [4, 60]; return p;
   }
-  clone() { const p = new Pos(); p.b.set(this.b); p.o.set(this.o); p.turn = this.turn; p.ph = this.ph; p.k = [...this.k]; return p; }
+  clone() { const p = new Pos(this.lane); p.b.set(this.b); p.o.set(this.o); p.u.set(this.u); p.turn = this.turn; p.ph = this.ph; p.k = [...this.k]; return p; }
 
   // Číhá na pole s kontrarozvědčík strany by? (jen na své půlce)
   hunted(s, by) { if (!half(by, s)) return false; const c = N | by << 3, j = NJ[s]; for (let i = 0; i < j.length; i++) if (this.b[j[i]] === c) return true; return false; }
 
   // Pohyby toho, kdo je na tahu: nejdřív Lid (kostky), potom figury. Otočit kostku na místě jde v obou.
   gen(out = [], ph = this.ph) {
-    const b = this.b, me = this.turn;
+    const b = this.b, me = this.turn, lane = this.lane;
     for (let s = 0; s < 64; s++) {
       const p = b[s]; if (!p || p >> 3 !== me) continue; const t = p & 7;
       if (t === P) {
         if (!ph) { const st = STEP[me], f = s & 7, r = me ? 7 - (s >> 3) : s >> 3; // řada z pohledu majitele: kostky žijí na 2.–4.
-          for (let d = 0; d < 4; d++) { if ((d === FWD && r > 2) || (d === BACK && r < 2) || (d === RIGHT && f === (me ? 0 : 7)) || (d === LEFT && f === (me ? 7 : 0))) continue; const to = s + st[d]; if (b[to]) continue; out.push(mv(s, to)); if (d === FWD && r === 1 && !b[to + st[FWD]]) out.push(mv(s, to + st[FWD])); } }
+          for (let d = 0; d < 4; d++) { if ((d === FWD && r > 2) || (d === BACK && r < 2) || (d === RIGHT && f === (me ? 0 : lane ? 6 : 7)) || (d === LEFT && f === (me ? lane ? 6 : 7 : 0))) continue; const to = s + st[d]; if (b[to]) continue; out.push(mv(s, to)); if (d === FWD && r === 1 && !b[to + st[FWD]]) out.push(mv(s, to + st[FWD])); } }
         const z = SPIN[this.o[s]]; for (let i = 0; i < 5; i++) out.push(mv(s, s, TURN, z[i]));
       } else if (!ph) continue;
+      else if (t === R && lane) { if (!this.o[s]) for (const x of [s + 8, s - 8]) if (x >= 0 && x < 64 && half(me, x) && !b[x]) out.push(mv(s, x)); } // silo jezdí jen po své koleji
       else if (t === N || t === K || t === R || t === C) {
         if (t === R && this.o[s]) continue; const j = t === N ? NJ[s] : KJ[s]; // přes oponu smí jen Vůdce a Špión
-        for (let i = 0; i < j.length; i++) { const x = j[i]; if (t !== K && !half(me, x)) continue; if (!b[x] || (t === N && b[x] === (Q | (me ^ 1) << 3))) out.push(mv(s, x)); }
-      } else { const y = RAY[s]; for (let i = t === B ? 4 : 0; i < 8; i++) { const l = y[i]; for (let n = 0; n < l.length && !(t === B && (n >= DIAG || !half(me, l[n]))) && !b[l[n]]; n++) out.push(mv(s, l[n])); } }
+        for (let i = 0; i < j.length; i++) { const x = j[i]; if (t !== K && !half(me, x) || lane && (x & 7) === LANE) continue; if (!b[x] || (t === N && b[x] === (Q | (me ^ 1) << 3))) out.push(mv(s, x)); }
+      } else { const y = RAY[s]; for (let i = t === B ? 4 : 0; i < 8; i++) { const l = y[i]; for (let n = 0; n < l.length && !(t === B && (n >= DIAG || !half(me, l[n]))) && !(lane && (l[n] & 7) === LANE); n++) { if (b[l[n]]) { if (lane && t === Q && b[l[n]] === (P | (me ^ 1) << 3)) out.push(mv(s, l[n])); break; } out.push(mv(s, l[n])); } } } // Špión smí stoupnout na cizí kostku
     }
     return out;
   }
 
   make(m) {
-    const from = m & 63, to = m >> 6 & 63, kind = m >> 12 & 15, b = this.b, o = this.o, p = b[from], me = this.turn, u = { m, cap: 0, fo: o[from], ph: this.ph };
+    const from = m & 63, to = m >> 6 & 63, kind = m >> 12 & 15, b = this.b, o = this.o, p = b[from], me = this.turn, U = this.u, u = { m, cap: 0, ph: this.ph, bf: p, of: o[from], uf: U[from], bt: b[to], ot: o[to], ut: U[to] };
     this.hist.push(u); if (kind === PASS || this.ph) { this.turn ^= 1; this.ph = 0; } else this.ph = 1;
     if (kind === TURN) { o[from] = m >> 16; return u; } if (kind >= STRIKE) return u;
-    u.cap = b[to]; b[to] = p; o[to] = o[from]; b[from] = 0; o[from] = 0; const t = p & 7;
+    const t = p & 7, x = b[to]; if (t !== Q || (x & 7) !== P) u.cap = x; // na kostku Špión jen stoupne, nebere ji
+    if (t === N && U[to]) { b[to] = P | me << 3; o[to] = U[to] - 1; U[to] = 0; return u; } // Špión chycený na kostce: kostka je volná a Kontrarozvědčík zůstává na svém poli
+    if (t === Q && (x & 7) === P) { U[to] = 1 + o[to]; o[to] = 0; } else o[to] = o[from]; b[to] = p; b[from] = 0; o[from] = 0; if (U[from]) { b[from] = P | (me ^ 1) << 3; o[from] = U[from] - 1; U[from] = 0; } // slezl z kostky a ta je zase volná
     if (t === P) { const d = to - from, st = STEP[me]; o[to] = d === 2 * st[FWD] ? ROLL2[o[to]] : ROLL[o[to] * 4 + (d === st[BACK] ? BACK : d === st[RIGHT] ? RIGHT : d === st[LEFT] ? LEFT : FWD)]; }
     else if (t === K) this.k[me] = to; else if ((t === B || t === C) && o[to] && to >> 3 === (me ? 7 : 0)) o[to] = 0; // na první řadě se odpalovač znovu nabije a Civilní obrana doplní zásoby
     return u;
   }
   undo() {
     const u = this.hist.pop(), m = u.m, from = m & 63, to = m >> 6 & 63, kind = m >> 12 & 15, b = this.b, o = this.o; if (kind === PASS || u.ph) this.turn ^= 1; this.ph = u.ph;
-    if (kind === TURN) { o[from] = u.fo; return; } if (kind >= STRIKE) return;
-    const p = b[to]; b[to] = u.cap; o[to] = 0; b[from] = p; o[from] = u.fo; if ((p & 7) === K) this.k[this.turn] = from;
+    if (kind === TURN) { o[from] = u.of; return; } if (kind >= STRIKE) return;
+    b[to] = u.bt; o[to] = u.ot; this.u[to] = u.ut; b[from] = u.bf; o[from] = u.of; this.u[from] = u.uf; if ((u.bf & 7) === K) this.k[this.turn] = from;
   }
-  look() { const v = Array.from(this.o, (o, s) => ((this.b[s] & 7) === P ? LOOK[o] : o)); return String.fromCharCode(...this.b, ...v) + this.turn + this.ph; } // jen to, co je vidět: podle toho se pozná stejná pozice
+  look() { const v = Array.from(this.o, (o, s) => ((this.b[s] & 7) === P ? LOOK[o] : o)); const w = Array.from(this.u, (x) => (x ? LOOK[x - 1] : 0)); return String.fromCharCode(...this.b, ...v, ...w) + this.turn + this.ph; } // jen to, co je vidět: podle toho se pozná stejná pozice
 
   // Kolik kroků potřebuje figura z pole a na pole, které vyhoví; vrací [počet, první krok] (jen volná pole, slide = chodí jako dáma)
   path(a, good, max = 3, slide = false) {

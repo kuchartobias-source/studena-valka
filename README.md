@@ -1,6 +1,6 @@
 # Studená válka
 
-Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, z věží je raketové Silo a Civilní obrana a každý má v pásmu u opony ukrytý důl, rafinerii a výzkumnou stanici. V každém tahu se pohne nejdřív kostka a potom jedna figura. Kdo dostane soupeřova Vůdce na dostřel, může nabít silo. Soupeř má pak tři tahy na jedinou otázku: je v něm bomba, nebo maketa?
+Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, z věží je raketové Silo na vlastní koleji a Civilní obrana a každý má v pásmu u opony ukrytý důl, rafinerii a výzkumnou stanici. V každém tahu se pohne nejdřív kostka a potom jedna figura. Kdo dostane soupeřova Vůdce na dostřel, může nabít silo. Soupeř má pak tři tahy na jedinou otázku: je v něm bomba, nebo maketa?
 
 **Hrát:** https://kuchartobias-source.github.io/studena-valka/
 

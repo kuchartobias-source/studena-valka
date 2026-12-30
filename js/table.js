@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=10';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=10';
-import { Mesh, roundBox } from './shapes.js?v=10';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=10';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=10';
-import * as SH from './shaders.js?v=10';
-import { paintBoard, HALF } from './board.js?v=10';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=10';
-import { cislo } from './stetec.js?v=10';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=10';
-import { signs, label } from './signs.js?v=10';
+import * as store from './store.js?v=11';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=11';
+import { Mesh, roundBox } from './shapes.js?v=11';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=11';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=11';
+import * as SH from './shaders.js?v=11';
+import { paintBoard, HALF } from './board.js?v=11';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=11';
+import { cislo } from './stetec.js?v=11';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=11';
+import { signs, label } from './signs.js?v=11';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -26,6 +26,7 @@ const MATS = { // barva, drsnost, kov, lak
 for (let i = 0; i < 6; i++) MATS[M.FACE + i] = ['#ffffff', 0.34, 0, 0.8];
 
 export const MARK = { SEL: 1, MOVE: 2, TAKE: 4, LAST: 8, BLAST: 16, LISTEN: 32, AIM: 64, CHECK: 128 };
+const UP = 0.8; // na kostce stojí Špión o něco menší, aby se na ni vešel
 const sqX = (s) => (s & 7) - 3.5, sqZ = (s) => 3.5 - (s >> 3);
 
 // Orientace kostky: pole šesti stran na místech [nahoře, dole, vpředu, vzadu, vpravo, vlevo] (vpředu = směrem k 8. řadě)
@@ -70,7 +71,7 @@ export class Table {
     b.quad(b.vert([-H, 0, H], [0, 1, 0], [0, 0], M.BOARD), b.vert([H, 0, H], [0, 1, 0], [1, 0], M.BOARD), b.vert([H, 0, -H], [0, 1, 0], [1, 1], M.BOARD), b.vert([-H, 0, -H], [0, 1, 0], [0, 1], M.BOARD));
     this.m.board = mesh(gl, b);
     this.tFaces = layers(gl, FACE_ORDER.map((n) => faceCanvas(n, 256)), 256);
-    this.paint();
+    this.lane = undefined; this.boards = null; this.board(true);
     this.tMarks = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tMarks);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 8, 8); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, this.marksData);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
@@ -80,9 +81,11 @@ export class Table {
     for (const k in MATS) { const [c, r, m, ct] = MATS[k]; this.uA.set([...lin(c), r], k * 4); this.uB.set([m, ct, 0, 0], k * 4); }
     this.shadowDirty = true;
   }
+  board(lane = true) { // staré partie se přehrávají na desce bez koleje
+    if (this.lane === lane) return; this.lane = lane; const L = this.boards ||= {}; if (L[lane]) [this.tBoard, this.tNorm] = L[lane]; else { this.paint(); L[lane] = [this.tBoard, this.tNorm]; } this.need();
+  }
   paint() {
-    const gl = this.gl, { color, normal } = paintBoard(2048);
-    if (this.tBoard) gl.deleteTexture(this.tBoard); if (this.tNorm) gl.deleteTexture(this.tNorm);
+    const gl = this.gl, { color, normal } = paintBoard(2048, undefined, undefined, this.lane);
     this.tBoard = texture(gl, color, { aniso: 16 });
     this.tNorm = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tNorm);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, normal.size, normal.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, normal.data);
@@ -229,7 +232,7 @@ export class Table {
     const [o, d] = this.ray(px, py); let best = null, bt = 1e9;
     for (const p of this.pieces.values()) {
       if (p.sq < 0 || p.gone) continue;
-      const r = p.type === 'P' ? DIE / 2 + 0.03 : 0.3, h = HEIGHT[p.type], lo = [p.x - r, 0, p.z - r], hi = [p.x + r, h, p.z + r];
+      const r = p.type === 'P' ? DIE / 2 + 0.03 : 0.3, y0 = p.up || 0, h = HEIGHT[p.type] * (p.scale ?? 1), lo = [p.x - r, y0, p.z - r], hi = [p.x + r, y0 + h, p.z + r];
       let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const t1 = (lo[i] - o[i]) / d[i], t2 = (hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); }
       if (a < b && a < bt) { bt = a; best = p.sq; }
     }
@@ -241,7 +244,7 @@ export class Table {
   // ---------- figury ----------
   put(p) { // { id, type, side, sq, ori?, armed?, empty? }
     const q = this.pieces.get(p.id) || { id: p.id, y: 0, spin: 0, glow: 0, alpha: 1, tilt: 0, open: 0, rise: 0, lit: 0 };
-    Object.assign(q, { type: p.type, side: p.side, sq: p.sq, x: sqX(p.sq), z: sqZ(p.sq), y: 0, gone: false, alpha: 1, tilt: 0, scale: 1 });
+    Object.assign(q, { type: p.type, side: p.side, sq: p.sq, x: sqX(p.sq), z: sqZ(p.sq), y: 0, gone: false, alpha: 1, tilt: 0, scale: p.up ? UP : 1, up: p.up ? DIE : 0 }); // up = stojí na kostce
     if (p.ori) q.R = oriMatrix(p.ori);
     q.open = q.rise = p.armed ? 1 : 0; q.lit = p.armed ? 1 : 0; q.rocket = !p.empty; q.roll = null;
     this.pieces.set(p.id, q); this.shadowDirty = true; this.need();
@@ -253,7 +256,7 @@ export class Table {
   parts(p, fn) {
     if (p.icbm) fn(this.m.warhead, p.icbm);
     if (p.ghost) return;
-    const yaw = p.side === 'b' ? Math.PI : 0, T = trans(p.x, p.y, p.z), s = p.scale ?? 1;
+    const yaw = p.side === 'b' ? Math.PI : 0, T = trans(p.x, p.y + (p.up || 0), p.z), s = p.scale ?? 1;
     let B = T;
     if (p.tilt) B = mul(B, chain(rot(p.tilt, ...(p.tiltAxis || [0, 0, 1]))));
     if (s !== 1) B = mul(B, scale(s));
@@ -275,9 +278,9 @@ export class Table {
     if (this.reduced) { fn(1, 1); this.shadowDirty = true; this.need(); return Promise.resolve(); }
     return new Promise((done) => { this.tweens.add({ t0: null, dur, fn, e, delay, done }); this.need(); });
   }
-  slide(id, to, { dur = 420, hop = 0.32 } = {}) {
-    const p = this.pieces.get(id), a = [p.x, p.z], b = [sqX(to), sqZ(to)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); p.sq = to;
-    return this.tween(dur + L * 34, (k, t) => { p.x = mix(a[0], b[0], k); p.z = mix(a[1], b[1], k); p.y = Math.sin(Math.PI * t) * hop * (p.type === 'N' ? 2.2 : 1); }, ease.io).then(() => { p.y = 0; });
+  slide(id, to, { dur = 420, hop = 0.32, up = false } = {}) { // up = na poli stojí kostka a figura si stoupne na ni
+    const p = this.pieces.get(id), a = [p.x, p.z], u0 = p.up || 0, u1 = up ? DIE : 0, s0 = p.scale ?? 1, s1 = up ? UP : 1; if (u0 || u1) hop = Math.max(hop, 0.5); const b = [sqX(to), sqZ(to)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); p.sq = to;
+    return this.tween(dur + L * 34, (k, t) => { p.x = mix(a[0], b[0], k); p.z = mix(a[1], b[1], k); p.y = Math.sin(Math.PI * t) * hop * (p.type === 'N' ? 2.2 : 1); p.up = mix(u0, u1, k); p.scale = mix(s0, s1, k); }, ease.io).then(() => { p.y = 0; });
   }
   // Převalení kostky o čtvrt otáčky ve směru (dx, dz); ori = orientace po převalení
   roll(id, to, dir, ori, { dur = 460, hop = 0 } = {}) {
@@ -424,7 +427,7 @@ export class Table {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO);
     gl.useProgram(P.p); gl.bindVertexArray(this.quad);
     for (const p of this.pieces.values()) {
-      const die = p.type === 'P', r = (die ? DIE / 2 : 0.37) * 2, y = p.y + (p.lift || 0), k = clamp(1 - y * 1.6) * p.alpha * (die ? 0.78 : 0.72);
+      const die = p.type === 'P', r = (die ? DIE / 2 : 0.37) * 2, y = p.y + (p.up || 0) + (p.lift || 0), k = clamp(1 - y * 1.6) * p.alpha * (die ? 0.78 : 0.72);
       gl.uniform4f(u.uQ, p.x / HALF, -p.z / HALF, r / HALF, r / HALF); gl.uniform2f(u.uC, 1, 0); gl.uniform1f(u.uK, k); gl.uniform1f(u.uSq, die ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);

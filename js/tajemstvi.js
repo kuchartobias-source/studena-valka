@@ -1,7 +1,7 @@
 // Co se v krytu skrývá: ztracené jističe, svítící číslo, čas na hodinách a chodba za kartotékou. Nikde ve hře se o tom nemluví.
-import { PEOPLE } from './people.js?v=10';
-import { rot } from './mat.js?v=10';
-import * as store from './store.js?v=10';
+import { PEOPLE } from './people.js?v=11';
+import { rot } from './mat.js?v=11';
+import * as store from './store.js?v=11';
 
 export const FIVE = Object.keys(PEOPLE).filter((k) => !PEOPLE[k].retired);
 // ---------- poražení velitelé (výhrou, nebo mírem): { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------
@@ -11,6 +11,9 @@ export function wins() {
   if (more) store.set('porazeni', W); return W;
 }
 export const beaten = (k, level = null) => { const L = wins()[k]; return !!L && (level === null ? L.some(Boolean) : !!L[level]); };
+// Velitelé, proti kterým už hráč usedl; spis ostatních v zásuvce není
+export const meet = (k) => { const L = store.get('poznani', []); if (!L.includes(k)) store.set('poznani', [...L, k]); };
+export const met = (k) => store.get('poznani', []).includes(k) || beaten(k) || store.get('partie4')?.style === k || store.archive.list().some((g) => g.mode === 'ai' && g.style === k);
 // Výhra nad počítačem nebo mír s ním; vrátí true, když jí hráč porazil posledního z pěti velitelů a patří mu jistič
 export function award(style, level) { const W = wins(), L = (W[style] ||= [0, 0, 0, 0]); L[level] = 1; store.set('porazeni', W); if (part('zarivky') || !FIVE.every((k) => beaten(k))) return false; setPart('zarivky', 1); return true; }
 

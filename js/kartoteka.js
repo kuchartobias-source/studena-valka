@@ -1,11 +1,11 @@
-// Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé je šest spisů, pět velitelů a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=10';
-import { SIDE } from './hud.js?v=10';
-import { PEOPLE } from './people.js?v=10';
-import { trans, rot, scale, mul, chain } from './mat.js?v=10';
-import { smooth, path } from './ink.js?v=10';
-import { FIVE, beaten, opened, setPart } from './tajemstvi.js?v=10';
-import * as store from './store.js?v=10';
+// Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé jsou spisy velitelů, proti kterým už hráč hrál, a jeden s ostatními partiemi.
+import { TITLE, rounds } from './play.js?v=11';
+import { SIDE } from './hud.js?v=11';
+import { PEOPLE } from './people.js?v=11';
+import { trans, rot, scale, mul, chain } from './mat.js?v=11';
+import { smooth, path } from './ink.js?v=11';
+import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=11';
+import * as store from './store.js?v=11';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -13,7 +13,7 @@ export const cross = `<svg class="skrtnuti" viewBox="0 0 100 100" preserveAspect
 const many = (n) => (n ? `${n} ${n === 1 ? 'partie' : n < 5 ? 'partie' : 'partií'}` : 'zatím nic');
 
 export function cabinet(app) {
-  const t = app.table, S = app.sound, wrap = el('div', 'suplik', '<h2 class="skryt">Kartotéka</h2><p class="skryt" role="status"></p>'), WHO = [...FIVE, null]; let no = t.plan.open ?? 5, cards = [], pulled = null, prize = null, busy = false;
+  const t = app.table, S = app.sound, wrap = el('div', 'suplik', '<h2 class="skryt">Kartotéka</h2><p class="skryt" role="status"></p>'), WHO = [...FIVE.filter(met), null]; let no = t.plan.open ?? 5, cards = [], pulled = null, prize = null, busy = false;
   const name = () => 'zasuvka' + no, mine = (k) => store.archive.list().filter((g) => (k ? g.mode === 'ai' && g.style === k : !(g.mode === 'ai' && FIVE.includes(g.style))));
   const short = (g) => { const [a, b] = g.over.score; if (a === b) return a ? (a > 1 ? 'mír' : 'remíza') : 'zánik'; const w = a > b ? 0 : 1; return g.mode === 'hot' ? `vyhrál ${SIDE[w]}` : w === g.side ? 'výhra' : 'prohra'; };
   const slide = (k, out, ms) => { const i = t.things[k]; if (!i) return Promise.resolve(); const a = i.out || 0, b = out ? 2.72 : 0; i.out = b; return t.tween(ms || 1, (q) => { const v = a + (b - a) * q; i.move = v ? trans(0, 0, v) : null; }); };
@@ -30,7 +30,7 @@ export function cabinet(app) {
   };
   const sheet = (c) => { // list ve spisu: fotka, čím je velitel nebezpečný a partie s ním
     const p = c.k && PEOPLE[c.k], low = t.h < 520, PER = low ? 3 : 5, k = c.card || el('div', 'list-spisu'), G = mine(c.k); if (c.page * PER >= G.length) c.page = Math.max(0, c.page - 1); const L = G.slice(c.page * PER, c.page * PER + PER), more = G.length > (c.page + 1) * PER;
-    k.innerHTML = `${p ? `<span class="foto-s"><span class="snimek">${p.art}${beaten(c.k, 3) ? cross : ''}</span><i class="spona"></i></span>` : ''}<p class="cj">Osobní spis č. ${WHO.indexOf(c.k) + 1}</p><h3>${p ? p.name : 'Ostatní partie'}</h3>${p ? `<p>${p.spis[0]}</p><p class="rada-s"><u>Doporučení:</u> ${p.spis[1]}</p>` : '<p>Partie ve dvou u stolu, hry na dálku a velitelé, kteří už neslouží.</p>'}<h4>Sehrané partie</h4>${L.length ? `<ul>${L.map((g, i) => `<li><button class="hraj" data-i="${i}"${g.r >= 4 ? '' : ' disabled title="Hrálo se podle starých pravidel"'} aria-label="Přehrát partii: ${new Date(g.date).toLocaleDateString('cs-CZ')}, ${TITLE[g.over.kind] || short(g)}">${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} <b>${short(g)}</b>, ${rounds(g.ply)}</button><button class="smazat" data-i="${i}">skartovat</button></li>`).join('')}</ul>` : '<p class="nic">Zatím žádná.</p>'}<div class="dole">${more ? '<button data-p="1">starší</button>' : ''}${c.page ? '<button data-p="-1">novější</button>' : ''}<button class="vratit">zavřít spis</button></div>`;
+    k.innerHTML = `${p ? `<span class="foto-s"><span class="snimek">${p.art}${beaten(c.k, 3) ? cross : ''}</span><i class="spona"></i></span>` : ''}<p class="cj">Osobní spis č. ${(c.k ? FIVE.indexOf(c.k) : FIVE.length) + 1}</p><h3>${p ? p.name : 'Ostatní partie'}</h3>${p ? `<p>${p.spis[0]}</p><p class="rada-s"><u>Doporučení:</u> ${p.spis[1]}</p>` : '<p>Partie ve dvou u stolu, hry na dálku a velitelé, kteří už neslouží.</p>'}<h4>Sehrané partie</h4>${L.length ? `<ul>${L.map((g, i) => `<li><button class="hraj" data-i="${i}"${g.r >= 4 ? '' : ' disabled title="Hrálo se podle starých pravidel"'} aria-label="Přehrát partii: ${new Date(g.date).toLocaleDateString('cs-CZ')}, ${TITLE[g.over.kind] || short(g)}">${new Date(g.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} <b>${short(g)}</b>, ${rounds(g.ply)}</button><button class="smazat" data-i="${i}">skartovat</button></li>`).join('')}</ul>` : '<p class="nic">Zatím žádná.</p>'}<div class="dole">${more ? '<button data-p="1">starší</button>' : ''}${c.page ? '<button data-p="-1">novější</button>' : ''}<button class="vratit">zavřít spis</button></div>`;
     k.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('vratit')) return back(); if (b.dataset.p) { S.play('papir'); c.page += +b.dataset.p; return sheet(c); } const g = L[+b.dataset.i]; if (b.classList.contains('hraj')) return app.replay(g); if (!b.dataset.jiste) { b.dataset.jiste = 1; b.textContent = 'opravdu?'; b.onblur = () => { delete b.dataset.jiste; b.textContent = 'skartovat'; }; return; } b.onblur = null; S.play('skartace'); store.archive.remove(g.id); c.b.querySelector('span').textContent = many(G.length - 1); if (!t.flat) tags(); sheet(c); }; return k;
   };
   const lid = (c, to, ms) => { const v = t.things[c.lid]; if (!v) return Promise.resolve(); const a = v.k || 0; v.k = to; return t.tween(ms, (q) => { const x = a + (to - a) * q; v.move = x ? rot(x * 3.1, 1, 0, 0) : null; }); };

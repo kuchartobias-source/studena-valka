@@ -1,6 +1,6 @@
 // Promítne kus stránky přesně na plochu ve scéně: inkoust na papír, nápisy na stupnici, tlačítka na pojistky.
 // pin = { el, at: () => matice plochy, w, h (jednotky scény), W, H (px stránky) }. Bez 3D se list jen vystředí.
-import { mul } from './mat.js?v=10';
+import { mul } from './mat.js?v=11';
 export class Pins {
   constructor(t) { this.t = t; this.list = []; t.onframe = (VP) => this.draw(VP); }
   set(list) { this.list = list || []; for (const p of this.list) { p.el.style.width = p.W + 'px'; p.el.style.height = p.H + 'px'; p.el.classList.add('pribito'); } this.draw(); }
