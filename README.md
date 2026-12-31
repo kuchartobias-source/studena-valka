@@ -24,4 +24,4 @@ Hra nemá vlastní server. Prohlížeče si tahy posílají přes veřejné pře
 
 ## Technika
 
-Obyčejné HTML, CSS a JavaScript bez knihoven a bez sestavování. Kryt i stůl kreslí WebGL 2, kde není, nastoupí plochá deska. Místně stačí složku otevřít přes libovolný webový server.
+Obyčejné HTML, CSS a JavaScript bez knihoven a bez sestavování. Kryt i stůl kreslí WebGL 2, kde není, nastoupí plochá deska. Písma jsou ve složce `pisma`, i s licencemi (SIL Open Font License a Apache 2.0). Místně stačí složku otevřít přes libovolný webový server.
