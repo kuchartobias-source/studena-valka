@@ -1,6 +1,6 @@
 // Figury a stůl jako trojrozměrná tělesa. Jednotka = strana pole; figura stojí na výšce 0, výška nahoru.
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=12';
-import { chain, cross, norm } from './mat.js?v=12';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=13';
+import { chain, cross, norm } from './mat.js?v=13';
 
 // Materiály (čísla se posílají do shaderu)
 export const M = { BODY: 0, ACCENT: 1, STEEL: 2, DARK: 3, LAMP: 4, WHITE: 5, RED: 6, CONCRETE: 7, BRASS: 8, INNER: 9, FACE: 10, /* 10–15 strany kostky */
@@ -190,6 +190,14 @@ function siren() { // dvě trouby proti sobě na motoru
   return g;
 }
 
+function depot() { // Skladiště: opevněná hala s roletou a mosazným závorovým kolem, na bocích bedny
+  const g = new Mesh(); g.add(lathe([...base(), [0.27, 0.185, M.BODY, 1], [0, 0.19]], { seg: 48 }));
+  g.add(roundBox(0.46, 0.34, 0.4, 0.03, { mat: M.BODY }), trans(0, 0.36, 0)); g.add(roundBox(0.5, 0.035, 0.44, 0.012, { mat: M.ACCENT }), trans(0, 0.21, 0)); g.add(roundBox(0.5, 0.035, 0.44, 0.012, { mat: M.ACCENT }), trans(0, 0.52, 0));
+  g.add(cyl(0.225, 0.44, { mat: M.BODY, seg: 40 }), chain(trans(0.22, 0.535, 0), rot(Math.PI / 2, 0, 0, 1))); for (const s of [-0.16, 0, 0.16]) g.add(cyl(0.236, 0.03, { mat: M.ACCENT, seg: 40 }), chain(trans(s + 0.015, 0.535, 0), rot(Math.PI / 2, 0, 0, 1))); // klenutá střecha s žebry
+  for (const s of [1, -1]) { for (let i = 0; i < 5; i++) g.add(roundBox(0.27, 0.042, 0.02, 0.008, { mat: M.STEEL }), trans(0, 0.26 + i * 0.05, s * 0.205)); g.add(cyl(0.05, 0.02, { mat: M.BRASS, seg: 22 }), chain(trans(0, 0.36, s * 0.205), rot(s * Math.PI / 2, 1, 0, 0))); }
+  return g;
+}
+
 function die() { // strany: 0 nahoře, 1 dole, 2 vpředu, 3 vzadu, 4 vpravo, 5 vlevo; střed v počátku
   return roundBox(DIE, DIE, DIE, 0.055, { face: (f) => M.FACE + f, n: 4 });
 }
@@ -204,5 +212,5 @@ function pin() { // špendlík na mapu
 }
 
 export function buildMeshes() {
-  return { K: king(), Q: queen(), dish: dish(), R: rook(), hatch: hatch(), B: bishop(), rocket: bishopRocket(), warhead: warhead(), N: knight(), C: shelter(), siren: siren(), P: die(), lamp: lamp(), pin: pin() };
+  return { K: king(), Q: queen(), dish: dish(), R: rook(), hatch: hatch(), B: bishop(), rocket: bishopRocket(), warhead: warhead(), N: knight(), C: shelter(), depot: depot(), siren: siren(), P: die(), lamp: lamp(), pin: pin() };
 }

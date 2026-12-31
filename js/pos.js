@@ -1,6 +1,6 @@
 // Šachová pozice s kostkami místo pěšců. Jen veřejná část hry: žádná tajemství, žádné DOM. Rychlá pole kvůli počítačovému soupeři.
 // Pole 0–63 = a1…h8. Kód figury: druh | strana << 3; strana 0 = Západ (bílé, dole), 1 = Východ (černé).
-export const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, C = 7; // C = Civilní obrana
+export const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, C = 7; // C = Skladiště (do r = 8 Civilní obrana)
 export const TYPES = ' PNBRQKC';
 export const sq = (n) => 'abcdefgh'.indexOf(n[0]) + 8 * (n[1] - 1);
 export const name = (s) => 'abcdefgh'[s & 7] + ((s >> 3) + 1);

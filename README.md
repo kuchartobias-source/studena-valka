@@ -1,6 +1,6 @@
-# Studená válka
+# DEFCON
 
-Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, z věží je raketové Silo ve vlastním sloupci a Civilní obrana a každý má v pásmu u opony ukrytý důl, rafinerii a výzkumnou stanici. V každém tahu se pohne nejdřív kostka a potom jedna figura. Kdo dostane soupeřova Vůdce na dostřel, může nabít silo. Soupeř má pak tři tahy na jedinou otázku: je v něm bomba, nebo maketa?
+Šachová varianta pro dva, která se odehrává v jaderném krytu. Pěšci jsou kostky, z věží je raketové Silo ve vlastním sloupci a Skladiště a každý má v pásmu u opony ukrytý důl, rafinerii a výzkumnou stanici. V každém tahu se pohne nejdřív kostka a potom jedna figura, a pak se tajně vybere směna. Kdo dostane soupeřova Vůdce na dostřel, může nabít silo. Soupeř má pak tři tahy na jedinou otázku: je v něm bomba, nebo maketa?
 
 **Hrát:** https://kuchartobias-source.github.io/studena-valka/
 
@@ -10,7 +10,7 @@
 
 Místnost nemá nabídku, kliká se rovnou na věci v ní:
 
-- **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Začíná se podpisem rozkazu.
+- **Desky na šachovnici:** pět počítačových soupeřů ve čtyřech obtížnostech, nebo partie ve dvou u jednoho zařízení. Hraje se buď strategicky bez náhody, nebo s kostkami, kterými se opravdu hází. Začíná se podpisem rozkazu.
 - **Telefon a rádio:** partie na dálku s přítelem přes odkaz, nebo s kýmkoli, kdo zrovna ladí stejnou stanici.
 - **Nástěnka:** dvanáct krátkých lekcí od toho, o co se hraje, až po klíče o půlnoci.
 - **Kniha na poličce:** úplný předpis, ve kterém se listuje.

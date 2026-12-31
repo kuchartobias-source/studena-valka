@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=12';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=12';
-import { Mesh, roundBox } from './shapes.js?v=12';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=12';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=12';
-import * as SH from './shaders.js?v=12';
-import { paintBoard, HALF } from './board.js?v=12';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=12';
-import { cislo } from './stetec.js?v=12';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=12';
-import { signs, label } from './signs.js?v=12';
+import * as store from './store.js?v=13';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=13';
+import { Mesh, roundBox } from './shapes.js?v=13';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=13';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=13';
+import * as SH from './shaders.js?v=13';
+import { paintBoard, HALF } from './board.js?v=13';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=13';
+import { cislo } from './stetec.js?v=13';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=13';
+import { signs, label } from './signs.js?v=13';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -244,7 +244,7 @@ export class Table {
   // ---------- figury ----------
   put(p) { // { id, type, side, sq, ori?, armed?, empty? }
     const q = this.pieces.get(p.id) || { id: p.id, y: 0, spin: 0, glow: 0, alpha: 1, tilt: 0, open: 0, rise: 0, lit: 0 };
-    Object.assign(q, { type: p.type, side: p.side, sq: p.sq, x: sqX(p.sq), z: sqZ(p.sq), y: 0, gone: false, alpha: 1, tilt: 0, scale: p.up ? UP : 1, up: p.up ? DIE : 0 }); // up = stojí na kostce
+    Object.assign(q, { type: p.type, depot: !!p.depot, side: p.side, sq: p.sq, x: sqX(p.sq), z: sqZ(p.sq), y: 0, gone: false, alpha: 1, tilt: 0, scale: p.up ? UP : 1, up: p.up ? DIE : 0 }); // up = stojí na kostce
     if (p.ori) q.R = oriMatrix(p.ori);
     q.open = q.rise = p.armed ? 1 : 0; q.lit = p.armed ? 1 : 0; q.rocket = !p.empty; q.roll = null;
     this.pieces.set(p.id, q); this.shadowDirty = true; this.need();
@@ -262,10 +262,10 @@ export class Table {
     if (s !== 1) B = mul(B, scale(s));
     if (p.type === 'P') { let m = p.R || ident(); if (p.roll) m = mul(p.roll, m); fn(this.m.P, chain(B, trans(0, DIE / 2 + (p.lift || 0), 0), m)); return; }
     B = mul(B, rot(yaw + (p.spin || 0), 0, 1, 0));
-    fn(this.m[p.type], B);
+    fn(this.m[p.depot ? 'depot' : p.type], B);
     if (p.type === 'Q') fn(this.m.dish, mul(B, rot(p.dish || 0, 0, 1, 0)));
     if (p.type === 'B' && p.rocket) fn(this.m.rocket, p.fly ? p.fly : B);
-    if (p.type === 'C' && p.rocket) fn(this.m.siren, mul(B, rot(p.wail || 0, 0, 1, 0)));
+    if (p.type === 'C' && p.rocket && !p.depot) fn(this.m.siren, mul(B, rot(p.wail || 0, 0, 1, 0)));
     if (p.type === 'R') {
       for (const k of [0, 1]) fn(this.m.hatch, chain(B, trans(0, 0.645, 0), rot(k * Math.PI, 0, 1, 0), trans(-0.232, 0, 0), rot(-1.9 * p.open, 0, 0, 1), trans(0.232, 0, 0)));
       if (p.rise > 0.01 && !p.fired && !p.icbm) fn(this.m.warhead, mul(B, trans(0, 0.22 - 0.42 * (1 - p.rise), 0)));

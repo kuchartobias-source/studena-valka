@@ -1,9 +1,9 @@
 // Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=12';
-import { Blok } from './blok.js?v=12';
-import { name } from './pos.js?v=12';
-import { zone } from './game.js?v=12';
-import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=12';
+import { svgIcon, JOBS } from './icons.js?v=13';
+import { Blok } from './blok.js?v=13';
+import { name } from './pos.js?v=13';
+import { zone } from './game.js?v=13';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=13';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];
@@ -59,9 +59,18 @@ export class Hud {
     const c = b.querySelector('.platit'); c.hidden = !p.on; if (!p.on) return; c.firstChild.disabled = p.off; const w = c.offsetWidth, h = c.offsetHeight, y = p.low.y + 6 + h < innerHeight - 8 ? p.low.y + 6 : p.top.y - h - 6; c.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - w - 6, p.low.x - w / 2)))}px, ${Math.round(y)}px)`;
   }
   // Volič směny: kdo bude na konci tahu pracovat. L = kdo může, near = koho by slyšel cizí Špión
-  shift(L, near, S) {
+  // why = proč která směna nejde (nová pravidla: pět směn, vždy všechny na očích); bez něj jen výčet těch, co jdou
+  shift(L, near, S, why = null) {
+    if (why) {
+      const b = this.$('#ukol'), R0 = this.m.g.R, D = [['těžba', JOBS[0], '+1 uran'], ['rafinace', JOBS[1], '1 uran → 1 díl'], ['výzkum', JOBS[2], `${S.res + 1} ze ${R0.res}`], ['konstrukce', 'konstrukce', 'postaví bombu'], ['ticho', 'ticho', 'nikdo nepracuje']];
+      b.hidden = false; b.className = 'smena pet'; b.innerHTML = `<h3>Směna</h3>${D.map(([n, ic, t], i) => { const j = i > 3 ? -1 : i, off = i < 4 && !L.includes(i); return `<button data-j="${j}"${off ? ' disabled' : ''}><i></i>${svgIcon(ic)}<b>${n}</b><span>${off ? why[i] : near.includes(i) ? 'Špión uslyší' : t}</span></button>`; }).join('')}`;
+      return this.lever(b);
+    }
     const b = this.$('#ukol'), T = ['+1 uran', '1 uran → 1 díl', `výzkum ${S.res + 1}`]; b.hidden = false; b.className = 'smena'; b.innerHTML = `<h3>Směna</h3>${L.map((j) => `<button data-j="${j}"><i></i>${svgIcon(JOBS[j])}<b>${OBJ[j].replace('výzkumná ', '')}</b><span>${near.includes(j) ? 'Špión uslyší' : T[j]}</span></button>`).join('')}`;
-    b.querySelector('button').focus({ preventScroll: true }); return new Promise((ok) => { const end = this.close_ = (v) => { if (this.close_ !== end) return; this.close_ = null; b.onclick = null; b.hidden = true; b.className = ''; b.replaceChildren(); ok(v === '' ? -1 : +v); }; b.onclick = (e) => { const t = e.target.closest('[data-j]'); if (!t || t.classList.contains('dole')) return; t.classList.add('dole'); this.m.app.sound.play('klik'); setTimeout(() => end(t.dataset.j), this.m.app.reduced ? 0 : 170); }; });
+    return this.lever(b);
+  }
+  lever(b) { // páčka se překlopí a volba platí
+    b.querySelector('button:not(:disabled)').focus({ preventScroll: true }); return new Promise((ok) => { const end = this.close_ = (v) => { if (this.close_ !== end) return; this.close_ = null; b.onclick = null; b.hidden = true; b.className = ''; b.replaceChildren(); ok(v === '' ? -1 : +v); }; b.onclick = (e) => { const t = e.target.closest('[data-j]'); if (!t || t.disabled || b.querySelector('.dole')) return; t.classList.add('dole'); this.m.app.sound.play('klik'); setTimeout(() => end(t.dataset.j), this.m.app.reduced ? 0 : 170); }; });
   }
   tips(list) { this.$('#napovedy').innerHTML = list.map((t) => `<span class="${t.on ? 'ano' : ''}" style="transform:translate(${Math.round(t.x)}px,${Math.round(t.y)}px) translate(-50%,-100%) rotate(-2deg)">${t.text}</span>`).join(''); }
   // Okno s rozhodnutím; vrátí data-v věci, na kterou se klepne
@@ -75,23 +84,24 @@ export class Hud {
   }
   // Rada při rozmisťování základen
   note(v, site, n) {
+    const mix = !!this.m.R?.mix;
     const box = this.$('#rozvedka'); box.classList.remove('zavreny'); box.classList.add('rada-list'); this.$('#rozvedka h2').textContent = 'Kam s nimi?'; this.$('#mrizka').innerHTML = '';
-    this.$('#odhad').innerHTML = `<p>Kostka na základně pracuje, dokud má nahoře její znak. Z výchozí řady:</p><ul><li>${svgIcon(JOBS[2])}<span><b>krok</b> ukáže Výzkum</span></li><li>${svgIcon(JOBS[0])}<span><b>skok o dvě</b> ukáže Těžbu</span></li><li>${svgIcon(JOBS[1])}<span><b>úkrok</b> ukáže Rafinaci</span></li></ul><p class="zaver">${n ? `K bombě odsud asi <b>${Math.round(n / 2)} tahů</b>. Snadná místa ale soupeř snadno uhodne.` : 'Soupeř polohu nezná, dokud ji nezjistí.'}</p>`;
+    this.$('#odhad').innerHTML = `<p>Kostka na základně může pracovat, dokud má nahoře její znak. ${mix ? 'Kostky padly náhodně, prohlédněte si je. Krokem se nahoru dostane znak zepředu, úkrokem znak z boku.</p><ul hidden>' : 'Z výchozí řady:</p><ul>'}<li>${svgIcon(JOBS[2])}<span><b>krok</b> ukáže Výzkum</span></li><li>${svgIcon(JOBS[0])}<span><b>skok o dvě</b> ukáže Těžbu</span></li><li>${svgIcon(JOBS[1])}<span><b>úkrok</b> ukáže Rafinaci</span></li></ul><p class="zaver">${n ? `K bombě odsud asi <b>${Math.round(n / 2)} tahů</b>. Snadná místa ale soupeř snadno uhodne.` : 'Soupeř polohu nezná, dokud ji nezjistí.'}</p>`;
   }
   // Bloček výcviku nahradí notýsek rozvědky
   notepad(app, name, no) { this.tab('rozvedka'); const box = this.$('#rozvedka'); this.root.classList.add('s-blokem'); return new Blok(box, name, no, app); }
   both(g, v) { // po odtajnění: vlevo můj trezor, vpravo soupeřův
-    this.root.classList.add('odtajneno'); this.safe(g, v); const box = this.$('#rozvedka'), S = g.sec[v ^ 1]; box.classList.remove('zavreny', 'rada-list'); this.$('#trezor h2').textContent = `Trezor ${SIDE2[v]}`; this.$('#rozvedka h2').textContent = `Trezor ${SIDE2[v ^ 1]}`; this.$('#mrizka').innerHTML = ''; this.$('#odhad').innerHTML = S ? `<div class="police">${this.shelves(S)}</div>${S.bomb ? `<p class="s-bombou">${VECI.bomba()}<b>bomba ve skladu</b></p>` : ''}` : '<p>Tajný list se nepodařilo otevřít.</p>'; this.$('#zalozky [data-t="rozvedka"]').textContent = 'Soupeř';
+    this.root.classList.add('odtajneno'); this.safe(g, v); const box = this.$('#rozvedka'), S = g.sec[v ^ 1]; box.classList.remove('zavreny', 'rada-list'); this.$('#trezor h2').textContent = `Trezor ${SIDE2[v]}`; this.$('#rozvedka h2').textContent = `Trezor ${SIDE2[v ^ 1]}`; this.$('#mrizka').innerHTML = ''; this.$('#odhad').innerHTML = S ? `<div class="police">${this.shelves(S)}</div>${S.bomb ? `<p class="s-bombou">${VECI.bomba()}<b>hotová bomba${S.bomb > 1 ? ' ×' + S.bomb : ''}</b></p>` : ''}` : '<p>Tajný list se nepodařilo otevřít.</p>'; this.$('#zalozky [data-t="rozvedka"]').textContent = 'Soupeř';
   }
   shelves(S) { // police: ruda, sudy, složky; prázdná místa ukazují, kolik do bomby chybí
-    const R0 = this.m.g.R, at = (i) => (S.site[i] >= 0 ? name(S.site[i]) : '?'), row = (n, max, art) => Array.from({ length: Math.min(5, Math.max(max, n)) }, (_, i) => art(i < n)).join('') + (n > 5 ? `<strong>×${n}</strong>` : '');
-    return [['uran', `důl ${at(0)}`, row(S.raw, 1, ruda), S.raw], ['rafinovaný', `rafinerie ${at(1)}`, row(S.enr, R0.enr, barel), S.enr], ['výzkum', `stanice ${at(2)}`, row(S.res, R0.res, slozka), S.res]].map(([a, b, c, n]) => `<div class="polozka" aria-label="${a}: ${n}"><h3>${a}</h3><small>${b}</small><div>${c}</div></div>`).join('');
+    const R0 = this.m.g.R, at = (i) => (S.site[i] >= 0 ? name(S.site[i]) : '?'), row = (n, max, art, in_ = 0) => { const L = Array.from({ length: Math.min(5, Math.max(max, n)) }, (_, i) => art(i < n)), k = Math.min(5, in_); return (k ? `<i class="bedna">${L.splice(0, k).join('')}</i>` : '') + L.join('') + (n > 5 ? `<strong>×${n}</strong>` : ''); }, st = S.st || [0, 0, 0], safe = (j) => (st[j] ? `, z toho ve Skladišti ${st[j]}` : ''); // bedna = co už je ve Skladišti
+    return [['uran', `důl ${at(0)}`, row(S.raw, 1, ruda, st[0]), S.raw + safe(0)], ['rafinovaný', `rafinerie ${at(1)}`, row(S.enr, R0.enr, barel, st[1]), S.enr + safe(1)], ['výzkum', `stanice ${at(2)}`, row(S.res, R0.res, slozka, st[2]), S.res + safe(2)]].map(([a, b, c, n]) => `<div class="polozka" aria-label="${a}: ${n}"><h3>${a}</h3><small>${b}</small><div>${c}</div></div>`).join('');
   }
   safe(g, v) {
     const box = this.$('#trezor'); box.classList.toggle('zavreny', v === null); if (v === null) { this.$('#zasoby').innerHTML = ''; this.$('#chybi').textContent = 'Zavřeno, dokud se u stolu střídáte.'; return; }
     const S = g.sec[v]; if (!S) return; this.$('#zasoby').innerHTML = this.shelves(S);
     const e = g.R.enr - S.enr, r = g.R.res - S.res, need = []; if (e > 0) need.push(`${e} ${e > 1 ? 'díly' : 'díl'} uranu`); if (r > 0) need.push(`${r}× výzkum`);
-    this.$('#chybi').classList.toggle('s-bombou', !g.live(v) && g.ready(v)); this.$('#chybi').innerHTML = g.live(v) ? '<b>Bomba je v silu.</b>' : g.ready(v) ? VECI.bomba() + '<span><b>Bomba je hotová!</b> Teď silo.</span>' : `K bombě chybí ${need.join(' a ')}.`;
+    this.$('#chybi').classList.toggle('s-bombou', !g.live(v) && g.ready(v)); this.$('#chybi').innerHTML = g.live(v) ? '<b>Bomba je v silu.</b>' : g.ready(v) ? VECI.bomba() + '<span><b>Bomba je hotová!</b> Teď silo.</span>' : !need.length ? 'Všechno je pohromadě. Zbývá <b>konstrukce</b>.' : `K bombě chybí ${need.join(' a ')}.`;
   }
   // Co vidí můj Vůdce za oponou soupeři do rafinerie; stojí to pod mým trezorem. seen = { n, now?, at? }
   foe(v, seen) {
@@ -106,7 +116,7 @@ export class Hud {
     for (const r of rows) { h += `<span class="osa">${r + 1}</span>`; for (const c of cols) { const s = r * 8 + c, p = P.get(s), any = p[0] + p[1] + p[2], sure = staff ? p.findIndex((x) => x > 0.999) : -1, n = know.notes[s], vis = know.visits[s] || []; h += `<button data-sq="${s}" class="${any < 0.0005 ? 'nic' : sure >= 0 ? 'jiste' : any > 0.999 ? 'neco' : ''}" aria-label="${name(s)}${any < 0.0005 ? ', prázdné' : sure >= 0 ? ', ' + OBJ[sure] : any > 0.999 ? ', nějaká základna' : ''}">${sure >= 0 ? svgIcon(JOBS[sure]) : ''}<i>${[...new Set(vis)].slice(-2).map((j) => svgIcon(JOBS[j])).join('')}</i>${n ? `<u>${n <= 3 ? svgIcon(JOBS[n - 1]) : n === 4 ? '?' : '×'}</u>` : ''}</button>`; } }
     this.$('#mrizka').innerHTML = h;
     const L = g.loaded(foe), hot = know.bel.pHot(); if (!staff) { this.$('#odhad').innerHTML = `<p class="zaver">${L.length ? `Silo ${L.map(name).join(' a ')} je nabité. ` : ''}Klepnutím do mřížky si píšete.</p>`; return; }
-    this.$('#odhad').innerHTML = L.length ? L.map((s) => { const p = know.bel.pLive(); return `<p>Silo ${name(s)}: <b>${word(p)}</b></p>${scale(p, 'maketa', 'bomba')}`; }).join('') : `<p>Bomba ve skladu: <b>${hot < 0.01 ? 'vyloučeno' : hot < 0.35 ? 'spíš ne' : hot < 0.65 ? 'možná' : hot < 0.985 ? 'spíš ano' : 'jistě'}</b></p>${scale(hot, 'nemá', 'má')}`;
+    this.$('#odhad').innerHTML = L.length ? L.map((s) => { const p = know.bel.pLive(); return `<p>Silo ${name(s)}: <b>${word(p)}</b></p>${scale(p, 'maketa', 'bomba')}`; }).join('') : `<p>Hotová bomba: <b>${hot < 0.01 ? 'vyloučeno' : hot < 0.35 ? 'spíš ne' : hot < 0.65 ? 'možná' : hot < 0.985 ? 'spíš ano' : 'jistě'}</b></p>${scale(hot, 'nemá', 'má')}`;
   }
   // Fax: řádek = tah a hlášení k němu; add = druhý pohyb téhož tahu se připíše
   line({ n, side, html, add = false }) { const o = this.$('#zapis'); let li = o.lastElementChild; if (add && li && li.dataset.n === `${n}/${side}`) li.insertAdjacentHTML('beforeend', `<span>${html}</span>`); else { li = document.createElement('li'); li.className = side === null ? 'zprava' : side ? 'v' : 'z'; if (side !== null) li.dataset.n = `${n}/${side}`; li.innerHTML = side === null ? html : `<b>${n}${side ? '…' : '.'}</b><span>${html}</span>`; o.append(li); } o.scrollTop = o.scrollHeight; }

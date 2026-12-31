@@ -1,5 +1,5 @@
 // Cedule, ciferník a tiskoviny v místnosti, malované na plátno.
-import { BOARD, notes } from './room.js?v=12';
+import { BOARD, notes } from './room.js?v=13';
 const STROJ = '"Special Elite", "Courier Prime", monospace', PSACI = '"Playwrite CZ", "Marck Script", cursive', RUCNI = '"Caveat", "Segoe Script", cursive';
 const COND = '"Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif', STEN = '"Big Shoulders Stencil", "Big Shoulders Stencil Display", "Saira Stencil One", Impact, sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
 const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
@@ -17,7 +17,7 @@ export function label(x, w, h, [name, sub]) { // jmenovka spisu: nálepka s modr
 }
 export function cover(x, w, h) { // desky předpisu: zelené plátno, vytlačený rámeček a štítek
   const k = w / 360; x.save(); x.scale(k, k); const H = h / k; x.fillStyle = '#5d6440'; x.fillRect(0, 0, 360, H); x.strokeStyle = 'rgba(30,34,16,.55)'; x.lineWidth = 3; x.strokeRect(20, 20, 320, H - 40); x.lineWidth = 1; x.strokeRect(27, 27, 306, H - 54);
-  x.fillStyle = '#efe6cc'; x.fillRect(66, 92, 228, 190); x.strokeStyle = '#6e2a1c'; x.lineWidth = 3; x.strokeRect(74, 100, 212, 174); x.fillStyle = '#26302b'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `400 32px ${STROJ}`; x.fillText('PŘEDPIS', 180, 146); x.font = `400 24px ${STROJ}`; x.fillText('ŠCH - 1', 180, 180); x.font = `400 14.5px ${STROJ}`; x.fillText('o vedení studené války', 180, 220); x.fillText('na šachovnici', 180, 241);
+  x.fillStyle = '#efe6cc'; x.fillRect(66, 92, 228, 190); x.strokeStyle = '#6e2a1c'; x.lineWidth = 3; x.strokeRect(74, 100, 212, 174); x.fillStyle = '#26302b'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `400 32px ${STROJ}`; x.fillText('PŘEDPIS', 180, 146); x.font = `400 24px ${STROJ}`; x.fillText('DEFCON', 180, 180); x.font = `400 14.5px ${STROJ}`; x.fillText('o vedení války', 180, 220); x.fillText('na šachovnici', 180, 241);
   x.strokeStyle = x.fillStyle = 'rgba(226,217,178,.75)'; x.lineWidth = 2; x.beginPath(); x.arc(180, H - 116, 31, 0, 7); x.stroke(); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.0944; x.beginPath(); x.arc(180, H - 116, 24, a - 0.5, a + 0.5); x.arc(180, H - 116, 7, a + 0.5, a - 0.5, true); x.fill(); } x.beginPath(); x.arc(180, H - 116, 4, 0, 7); x.fill(); x.font = `400 14px ${STROJ}`; x.fillText('VÝTISK JEDINÝ', 180, H - 58); x.restore();
 }
 const RED = '#a82a19', PEN = '#1e3c7a';
@@ -25,7 +25,7 @@ const scrawl = (x, X, Y, w, seed) => { x.beginPath(); for (let i = 0; i <= w; i 
 export const INFO = { lessons: [], people: [] }; // doplní vchod: názvy lekcí a jména velitelů, ať to zdálky vypadá jako zblízka
 export const signs = (N) => [
   { n: 'dvere', w: 420, h: 150, draw: (x, w, h) => plate(x, w, h, { text: 'ZAVÍREJ', sub: 'venku je zima', size: h * 0.44, bg: '#8c1d14', ink: '#f2ead2' }) },
-  { n: 'nazev', w: 1500, h: 215, draw: (x, w, h) => { x.fillStyle = '#e4dcc0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${h * 0.92}px ${STEN}`; x.letterSpacing = h * 0.07 + 'px'; x.fillText('STUDENÁ VÁLKA', w / 2 + h * 0.035, h * 0.55); x.letterSpacing = '0px'; } },
+  { n: 'nazev', w: 1500, h: 215, draw: (x, w, h) => { x.fillStyle = '#e4dcc0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${h * 0.92}px ${STEN}`; x.letterSpacing = h * 0.3 + 'px'; x.fillText('DEFCON', w / 2 + h * 0.15, h * 0.55); x.letterSpacing = '0px'; } },
   { n: 'hodiny', w: 620, h: 620, draw: (x, w) => { // ciferník: čtvrthodina před půlnocí
     const c = w / 2; x.fillStyle = '#efe9d6'; x.beginPath(); x.arc(c, c, c - 1, 0, 7); x.fill(); x.strokeStyle = '#1c1d1b'; x.fillStyle = '#1c1d1b'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const g = x.createRadialGradient(c, c * 0.8, c * 0.2, c, c, c); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(110,90,40,.22)'); x.fillStyle = g; x.beginPath(); x.arc(c, c, c - 1, 0, 7); x.fill();

@@ -1,6 +1,6 @@
 // Místnost krytu: stěny, světla, nábytek a věci, které něco dělají. Stejné jednotky jako stůl (1 = pole šachovnice).
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=12';
-import { chain, cross, norm, sub } from './mat.js?v=12';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=13';
+import { chain, cross, norm, sub } from './mat.js?v=13';
 
 export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30, ROCK: 31, GRAVEL: 23 };
 export const RMATS = { // barva, drsnost, kov, lak
@@ -49,7 +49,7 @@ export const notes = (N) => { // lístky na nástěnce: střed, rozměr a pooto�
   const B = BOARD(N), w = (B.w - 0.5) / B.cols, h = (B.h - 0.5) / B.rows, R = [-0.03, 0.022, -0.012, 0.034, 0.018, -0.026, 0.03, -0.016, -0.022, 0.028, -0.034, 0.014], L = [];
   for (let i = 0; i < B.cols * B.rows; i++) L.push({ x: -B.w / 2 + 0.25 + w * (i % B.cols + 0.5) + Math.sin(i * 7.1) * 0.05, y: B.h / 2 - 0.25 - h * ((i / B.cols | 0) + 0.5) + Math.cos(i * 4.3) * 0.04, w: w * 0.9, h: h * 0.89, r: R[i % 12] }); return L;
 };
-export const RADIO = { w: 6.4, h: 6, dial: { x: 0, y: 1.36, w: 5.1, h: 2.386 }, keys: [-2.42, -1.42, -0.42].map((x) => ({ x, y: -1.08, w: 0.52, h: 0.34 })), knob: { x: 1.86, y: -1.28, r: 0.84 } };
+export const RADIO = { w: 6.4, h: 6, dial: { x: 0, y: 1.36, w: 5.1, h: 2.386 }, keys: [[-2.42, -1.02], [-1.42, -1.02], [-0.42, -1.02], [-2.08, -2.16], [-0.76, -2.16]].map(([x, y]) => ({ x, y, w: 0.52, h: 0.34 })), knob: { x: 1.86, y: -1.28, r: 0.84 } };
 export const BREAKERS = { w: 5.8, h: 4.2, at: [0, 1, 2, 3, 4, 5].map((i) => [(i - 2.5) * 0.93, 0.5]) };
 export function plan(N) {
   return N
@@ -176,7 +176,7 @@ export function build(atlas, P) {
     const r = new Mesh(); r.add(roundBox(R.w + 0.34, R.h + 0.34, 2.6, 0.42, { mat: RM.HAMMER, n: 5 }), trans(0, 0, -1.36)); r.add(slab(R.w + 0.02, R.h + 0.02, 0.05, 0.36, RM.GOLD), trans(0, 0, -0.05)); r.add(slab(R.w - 0.08, R.h - 0.08, 0.05, 0.32, RM.IVORY), trans(0, 0, -0.02));
     r.add(slab(R.dial.w + 0.34, R.dial.h + 0.34, 0.12, 0.26, RM.GOLD), trans(R.dial.x, R.dial.y, 0.02)); r.add(slab(R.dial.w + 0.22, R.dial.h + 0.22, 0.12, 0.2, RM.BROWN), trans(R.dial.x, R.dial.y, 0.035));
     for (const k of R.keys) { r.add(slab(k.w + 0.2, k.h + 0.2, 0.04, 0.08, RM.GOLD), trans(k.x, k.y, 0.01)); r.add(slab(k.w + 0.12, k.h + 0.12, 0.05, 0.05, RM.BROWN), trans(k.x, k.y, 0.02)); }
-    r.add(slab(3.02, 1.24, 0.05, 0.3, RM.GOLD), trans(-1.42, -2.14, 0.01)); r.add(slab(2.9, 1.12, 0.06, 0.25, RM.CLOTH), trans(-1.42, -2.14, 0.02)); for (let i = -4; i <= 4; i++) r.add(slab(0.055, 1.1 - (Math.abs(i) > 3 ? 0.16 : 0), 0.05, 0.02, RM.GOLD, 2), trans(-1.42 + i * 0.31, -2.14, 0.05));
+    r.add(slab(2.96, 0.05, 0.05, 0.02, RM.GOLD, 2), trans(-1.42, -1.42, 0.01));
     r.add(lathe([[0, 0], [0.27, 0, RM.GOLD, 1], [0.27, 0.07], [0.2, 0.1, RM.GOLD, 1], [0.19, 0.05, RM.EYE, 1], [0.1, 0.075], [0, 0.08]], { seg: 32, mat: RM.GOLD }), chain(trans(0.42, -0.6, 0), toZ)); r.add(lathe([[0, 0], [R.knob.r + 0.24, 0, RM.GOLD, 1], [R.knob.r + 0.22, 0.05], [R.knob.r + 0.14, 0.06, RM.BROWN, 1], [0, 0.06]], { seg: 52, mat: RM.GOLD }), chain(trans(R.knob.x, R.knob.y, 0), toZ));
     for (const a of [-1, 1]) for (const b of [-1, 1]) r.add(cyl(0.24, 0.2, { mat: RM.RUBBER, seg: 18 }), trans(a * 2.6, -R.h / 2 - 0.34, b * 0.8 - 1.36)); for (const s of [-1, 1]) box(r, 0.2, 0.22, 0.34, RM.GOLD, trans(s * 1.3, R.h / 2 + 0.24, -1.3), 0.06); r.add(rod([-1.3, R.h / 2 + 0.38, -1.3], [1.3, R.h / 2 + 0.38, -1.3], 0.1, { mat: RM.BROWN, seg: 14 }));
     items.radio = { meshData: r, T: TR, group: 'spojeni' }; items.stupnice = { meshData: one('stupnice', R.dial.w, RM.DIAL), T: mul(TR, trans(R.dial.x, R.dial.y, 0.1)), group: 'spojeni', lit: 0.25 };

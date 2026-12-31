@@ -28,6 +28,9 @@ export const ICONS = {
   diplomat: ['M4 41L17 35C20 26 30 21 39 26C43 28 46 32 48 37C47 24 53 11 68 3C68 11 70 16 74 20L82 12C83 19 84 24 88 28L97 24C95 42 86 56 70 62L95 72L89 77L95 84L62 79C49 87 32 83 25 70C20 61 22 50 21 44Z' + disc(29.5, 34, 3)],
 };
 ICONS.obrana = [disc(50, 50, 46) + disc(50, 50, 38), 'M50 19L78 67H22Z']; // znak Civilní obrany: trojúhelník v kruhu
+ICONS.sklad = ['M8 36L50 12L92 36V88H8ZM18 42V78H82V42L50 24Z', 'M26 46H74V53H26ZM26 58H74V65H26ZM26 70H74V78H26Z']; // Skladiště: hala s roletou
+ICONS.konstrukce = ['M83 8L92 17L79 30L82 37L89 38L99 28C101 39 93 49 82 49C79 49 77 48.5 75 47.500L34 88.500C29 94 21 94 16 89C11 84 11 76 16.500 71L57.500 30C56.500 28 56 26 56 23C56 12 66 4 77 6L67 16L68 23L75 26ZM26 76a4 4 0 1 0 .01 0Z']; // montážní klíč
+ICONS.ticho = ['M60 8C38 10 22 28 22 50C22 74 41 92 64 92C75 92 85 88 92 81C66 82 48 68 47 46C46.500 30 51 17 60 8Z', star(76, 32, 13, 5)]; // noc
 ICONS.tezba = ICONS.hornik; ICONS.vyzkum = ICONS.vedec;
 export const JOBS = ['tezba', 'obohaceni', 'vyzkum'];                 // pořadí jako v pos.js
 export const FACE_ORDER = ['tezba', 'tezba', 'vyzkum', 'vyzkum', 'obohaceni', 'obohaceni']; // nahoře, dole, vpředu, vzadu, vpravo, vlevo

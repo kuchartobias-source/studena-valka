@@ -10,7 +10,7 @@ const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084
 // Kód místnosti: 12 znaků
 export const ROOM_RE = /^[a-z0-9]{12}$/;
 // Verze protokolu = verze pravidel. Kanály jsou jiné než u Schizmatu, takže se obě hry nikdy nepotkají.
-const APP = 'sv8'; // sv1 až sv7 = dřívější pravidla; s nimi se hrát nedá
+const APP = 'sv9'; // sv1 až sv8 = dřívější pravidla; s nimi se hrát nedá
 const SETTLE = 1500; // jak dlouho po přihlášení k odběru sbíráme uloženou historii
 
 export function newRoomId() {
@@ -121,7 +121,7 @@ class Link {
 
 export class Channel {
   constructor(room, { onMessage, onStatus, id = null, links = null }) {
-    this.topic = 'studena-valka-sachy/' + room + '/';
+    this.topic = 'defcon-sachy/' + room + '/';
     this.onMessage = onMessage;
     this.onStatus = onStatus || (() => {});
     this.seen = new Set();
@@ -248,7 +248,7 @@ export class Channel {
 // Kdo hledá, hlásí se ve společném kanálu; tyhle zprávy server neukládá, takže po nikom nezůstane stopa.
 // Z dvojice nabízí vždy ten s nižším číslem: nabídka (místnost a barva) → přijetí → potvrzení. Do hry se odchází až
 // po potvrzení a každé čekání má svůj čas, po kterém se hledá dál. Stáří ohlášení se měří podle vlastních hodin.
-const POOL = 'studena-valka-sachy/nahodny-' + APP + (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '-zkouska' : '') + '/';
+const POOL = 'defcon-sachy/nahodny-' + APP + (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '-zkouska' : '') + '/';
 // beat = jak často se hlásím, again = po jaké době opakovat přijetí, na které nepřišlo potvrzení, wait = nejdelší čekání na odpověď,
 // fresh = jak starému ohlášení ještě věřit, snub = jak dlouho vynechat toho, kdo neodpověděl
 const TIMES = { beat: 2500, again: 600, wait: 4000, fresh: 9000, snub: 6000 };

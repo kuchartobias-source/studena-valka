@@ -1,8 +1,8 @@
 // Počítačový velitel. Vidí jen to, co by viděl člověk na jeho místě: desku, veřejná hlášení a vlastní tajný list.
 // Oceňuje postavení (zbrojení, sila, Špióni, rakety, hlídky, Vůdce) a k němu úsudek o soupeři (belief.js); zkouší všechny své pohyby.
-import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=12';
-import { RULES, zone, inZone, near, work, fits, stock } from './game.js?v=12';
-import { Belief, TUNE } from './belief.js?v=12';
+import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=13';
+import { RULES, zone, inZone, near, work, fits, stock, haul, begin } from './game.js?v=13';
+import { Belief, TUNE } from './belief.js?v=13';
 
 // ---------- vzdálenost kostky k práci ----------
 const ST = 64 * 24;
@@ -31,8 +31,8 @@ const A = [new Uint8Array(16), new Uint8Array(16), new Uint8Array(16)];
 export function tempi(D, side, X, R0, b = null) {
   if (X.bomb > 0) return 0;
   const nV = Math.max(0, R0.res - X.res), nO = Math.max(0, R0.enr - X.enr), nU = Math.max(0, nO - X.raw), n = D.length, need = [nU, nO, nV], use = [];
-  if (!nV && !nO) return 0; if (!n) return 60;
-  let T = 2 * (nU + nO + nV); const no = shut(side, R0), FAR = far(no), wide = no < 0 ? 16 : 14;
+  const make = R0.build ? 2 : 0; /* nakonec ještě směna, ve které se bomba staví */ if (!nV && !nO) return make; if (!n) return 60;
+  let T = make + 2 * (nU + nO + nV); const no = shut(side, R0), FAR = far(no), wide = no < 0 ? 16 : 14;
   for (let i = 0; i < 3; i++) {
     if (!need[i]) continue; use.push(i); const at = X.site[i], a = A[i];
     if (at >= 0) { const w = own(side, at), F = FAR[i][w - 16], on = b ? b[at] : 0, pen = !on ? 0 : on >> 3 === side ? 1 : 2; for (let k = 0; k < n; k++) { const d = D[k] % ST, f = F[d]; a[k] = f + (pen && (d / 24 | 0) !== w ? pen : 0) + (f && d !== D[k] ? 1 : 0); } }
@@ -53,21 +53,21 @@ export function tempi(D, side, X, R0, b = null) {
 // ---------- povahy ----------
 const EVEN = { econ: 1, spy: 1, rocket: 1, guard: 1, scout: 1, bluff: 0, risk: 0, nerv: 0 };
 // econ = zbrojení, spy = Špión, rocket = Rakety, guard = kontrarozvědka, scout = zvědavost Vůdce, bluff = chuť blafovat, risk = klíč, nerv = kdy neustoupit;
-// rush = Vůdce hned za oponu, burn = palba i naslepo, mist = víc kostek s Rafinací proti cizímu Vůdci, shy = Vůdce mimo dostřel, shield = Civilní obrana u základen, sab = chuť sabotovat
+// rush = Vůdce hned za oponu, burn = palba i naslepo, mist = víc kostek s Rafinací proti cizímu Vůdci, shy = Vůdce mimo dostřel, shield = Skladiště u základen, sab = chuť sabotovat
 export const STYLES = {
-  vyvazeny: { ...EVEN, shield: 2, guard: 1.6, scout: 0, shy: 1 },                                    // pevnost
+  vyvazeny: { ...EVEN, shield: 2, guard: 1.6, scout: 0, shy: 1, bluff: 0.1 },                                    // pevnost
   sachista: { ...EVEN, spy: 2, sab: 2, rocket: 1.8, econ: 0.8, scout: 0.5, bluff: -0.1 },                    // Špión najde, Raketa zničí
   zbrojar: { econ: 1.6, spy: 0, rocket: 0, guard: 0.3, scout: 0, bluff: -0.3, risk: 0.1, nerv: 0 },  // už neslouží, jen ve starých partiích
-  blafar: { ...EVEN, mist: 1, bluff: 0.15, risk: 0.1, nerv: 0.1 },                                   // klamání
+  blafar: { ...EVEN, mist: 1, bluff: 0.35, risk: 0.1, nerv: 0.1 },                                   // klamání
   holubice: { ...EVEN, rush: 4, spy: 0.8, bluff: -0.1, risk: -0.5, nerv: -0.1 },                     // Vůdce hned za oponu
-  hazarder: { ...EVEN, burn: 0.7, rocket: 1.5, scout: 0, risk: 0.4, nerv: 0.2 },                     // plošná palba
+  hazarder: { ...EVEN, burn: 0.7, rocket: 1.5, scout: 0, bluff: 0.2, risk: 0.4, nerv: 0.2 },                     // plošná palba
 };
 const sig = (x) => 1 / (1 + Math.exp(-x));
 const STEP1 = 10, QV = 45, AMMO = 18, STAY = 10; // cena jednoho pohybu, Špióna a rakety
 const kin = (side, s) => (side ? 7 - (s >> 3) : s >> 3); // řada z pohledu majitele (0 = domácí)
 
 // Kolik pohybů stojí první díl z daného rozmístění na začátku partie
-export const ease = (side, R0) => { const D = dice(Pos.start(R0.lane), side), one = { lane: R0.lane, enr: 1, res: 1 }; return (site) => tempi(D, side, { site, raw: 0, enr: 0, res: 0 }, one); };
+export const ease = (side, R0) => { const D = dice(begin(R0), side), one = { lane: R0.lane, enr: 1, res: 1 }; return (site) => tempi(D, side, { site, raw: 0, enr: 0, res: 0 }, one); };
 
 export class Brain {
   constructor(side, style = STYLES.vyvazeny, { noise = 6, rules, rnd = Math.random } = {}) {
@@ -128,6 +128,9 @@ export class Brain {
     }
     if (this.R.co) for (let s = 0; s < 64; s++) if (b[s] === (C | c)) { // Civilní obrana: bez zásob domů, jinak k základně, kterou soupeř nejspíš zná a je o co přijít
       if (p.o[s]) { v -= 3 * kin(me, s); continue; }
+      if (this.R.depot) { // Skladiště: co je venku, může raketa vzít; došlápnout k základně znamená mít její zásoby v bezpečí
+        let far = 0, top = 0; for (let j = 0; j < 3; j++) { const z = X.site[j]; if (z < 0) continue; const e = ([X.raw, X.enr, X.res][j] - X.st[j]) * [1, 2, 1.2][j]; if (e <= 0) continue; const f = 0.12 + this.fog.get(z)[j]; v -= e * 5 * f * (st.shield ?? 1); if (e * f > top) { top = e * f; far = Math.max(0, Math.max(Math.abs((z & 7) - (s & 7)), Math.abs((z >> 3) - (s >> 3))) - 1); } } v -= Math.min(4, far) * Math.min(3, top) * 0.8; continue;
+      }
       for (let j = 0; j < 3; j++) { const z = X.site[j]; if (z >= 0 && near(z, s)) v += [X.raw, X.enr * 2, X.res][j] * 9 * (st.shield ?? 1) * this.fog.get(z)[j]; }
       if (g.burnt.has(s)) v += 4; if (inZone(me, s, this.R)) v += 1;
     }
@@ -141,15 +144,15 @@ export class Brain {
   bare(p, site) { const f = this.fog.get(site)[1]; let z = f; for (const [s, q] of this.fog) if (s !== site && p.b[s] === (P | this.side << 3) && JOB[p.o[s]] === 1) z += q[1]; return z > 0 ? f / z : 1; } // s jakou jistotou by Vůdce po této rafinaci poznal, kde rafinerie je
   // Která kostka bude tento tah pracovat: co je nejvíc potřeba, a raději ne vedle cizího Špióna
   shift(g, m) {
-    const S = g.sec[this.side], R0 = this.R, me = this.side, p = g.pos, u = stock(S, R0); p.make(m); const L = g.jobs(me), W = L.map((j) => (j === 0 ? (S.raw + u < R0.enr ? 10 : S.raw < 2 ? 2 : 0) : j === 1 ? (u < R0.enr ? 12 : 3) : 11) - (g.spyNear(me ^ 1, S.site[j]) ? 9 * this.st.guard : 0) - (j === 1 && this.eyes && this.veiled(S) ? 12 * this.st.mist * this.bare(p, S.site[1]) : 0) + this.rnd() * 4); p.undo();
-    let b = -1; L.forEach((j, i) => { if (b < 0 || W[i] > W[b]) b = i; }); return b < 0 ? -1 : L[b]; // může-li někdo pracovat, pracuje
+    const S = g.sec[this.side], R0 = this.R, me = this.side, p = g.pos, u = stock(S, R0); p.make(m); const L = g.jobs(me), W = L.map((j) => (j === 0 ? (S.raw + u < R0.enr ? 10 : S.raw < 2 ? 2 : 0) : j === 1 ? (u < R0.enr ? 12 : 3) : 11) - (j < 3 && g.spyNear(me ^ 1, S.site[j]) ? 9 * this.st.guard : 0) + (j === 3 ? 20 : 0) - (j === 1 && this.eyes && this.veiled(S) ? 12 * this.st.mist * this.bare(p, S.site[1]) : 0) + this.rnd() * 4); p.undo();
+    let b = -1; L.forEach((j, i) => { if (b < 0 || W[i] > W[b]) b = i; }); return b < 0 || R0.build && W[b] < (this.st.hush ?? -4) ? -1 : L[b]; // vedle cizího Špióna je někdy lepší tichá noc
   }
   prep(g) { // co si myslím o soupeři: U = neznámo, kde co má; M = očekávaná škoda po zásahu pole; H = pravděpodobnost, že už má hlavici; E = neznámo kolem jeho uranu
     const p = g.pos, me = this.side, foe = me ^ 1, R0 = this.R, DF = dice(p, foe), H = this.foe.H; this.U = new Float32Array(64); this.M = new Float32Array(64); let top = H;
     if (H.length > 36) { top = []; let c = 0, x = this.rnd() / 36, z = 0; for (const h of H) z += h.w; for (const h of H) { c += h.w / z; let k = 0; while (x < c) { k++; x += 1 / 36; } if (k) top.push({ ...h, w: k / 36 }); } }
     for (const [s, q] of this.foe.sites()) this.U[s] = q[0] * (1 - q[0]) + q[1] * (1 - q[1]) + q[2] * (1 - q[2]);
     this.TF = 0; this.H = 0; const cnt = {};
-    for (const h of top) { const t = tempi(DF, foe, h, R0, p.b); this.TF += h.w * t; const u = this.foe.count(h); cnt[u] = (cnt[u] || 0) + h.w; if (t <= 0) this.H += h.w; h.site.forEach((x, j) => { if (x < 0) return; const site = [...h.site]; site[j] = -1; const t2 = tempi(DF, foe, g.guard(foe, x) >= 0 ? { ...h, site } : { ...h, site, raw: j === 0 ? 0 : h.raw, enr: j === 1 ? 0 : h.enr, res: j === 2 ? 0 : h.res }, R0, p.b); this.M[x] += h.w * Math.max(1, t2 - t) * STEP1; }); }
+    for (const h of top) { const t = tempi(DF, foe, h, R0, p.b); this.TF += h.w * t; const u = this.foe.count(h); cnt[u] = (cnt[u] || 0) + h.w; if (t <= 0) this.H += h.w; h.site.forEach((x, j) => { if (x < 0) return; const site = [...h.site]; site[j] = -1; const t2 = tempi(DF, foe, g.guard(foe, x) >= 0 ? { ...h, site } : { ...h, site, raw: j === 0 ? h.st[0] : h.raw, enr: j === 1 ? h.st[1] : h.enr, res: j === 2 ? h.st[2] : h.res }, R0, p.b); this.M[x] += h.w * Math.max(1, t2 - t) * STEP1; }); }
     this.SB = new Float32Array(64); if (R0.lane) for (let s = 0; s < 64; s++) { const c = P | foe << 3, x = p.b[s]; if (x !== c && !p.u[s] || p.u[s] && x >> 3 !== me) continue; // o kolik pohybů soupeře zdrží, když mu Špión stojí na téhle kostce
       const keep = p.b[s], with_ = p.u[s] ? [...DF, own(foe, s) * 24 + p.u[s] - 1] : DF, less = p.u[s] ? DF : DF.filter((d) => d !== own(foe, s) * 24 + p.o[s]); let x1 = 0; for (const h of top.slice(0, 24)) { p.b[s] = c; const a = tempi(with_, foe, h, R0, p.b); p.b[s] = Q | me << 3; x1 += h.w * Math.min(6, tempi(less, foe, h, R0, p.b) - a); } p.b[s] = keep; this.SB[s] = Math.max(0, x1) * STEP1 * 0.6; }
     this.E = 0; for (const k in cnt) if (cnt[k] > 0) this.E -= cnt[k] * Math.log2(cnt[k]); this.SF = this.siloSteps(p, foe);
@@ -177,7 +180,7 @@ export class Brain {
     if (R0.ramp && g.fuse && p.ph) for (const m of g.chess()) if (!(m >> 12) && p.b[m >> 6 & 63] === (K | foe << 3)) return { m, live: false, score: 0 }; // chytit Vůdce toho, kdo nabil, je vždycky lepší než ustoupit
     if (g.fuse && p.ph) { ver = this.verdict(g); if (g.ready(me) && ver[1] === 'live') return { m: ver[2], live: true, score: 0 }; if (ver[1] === 'flee' && this.escape(p, me, g.loaded(foe)[0]) >= g.fuse.left) return { m: ver[2], live: false, score: 0 }; if (last) { this.plan = ver[1]; if (ver[1] === 'yield') return { yield: true }; if (ver[1] === 'live' || ver[1] === 'dummy') return { m: ver[2], live: ver[1] === 'live', score: 0 }; } }
     for (const m of g.chess()) {
-      const from = m & 63, to = m >> 6 & 63, t = p.b[from] & 7; let ev = 0, X = S; p.make(m);
+      const from = m & 63, to = m >> 6 & 63, t = p.b[from] & 7; let ev = 0, X = S; if (t === C && R0.depot) { X = { ...S, st: [...S.st] }; haul(X, to); } p.make(m);
       if (t === P) { if (!p.ph) ev += 0; else if (inZone(me, to, R0)) ev += 1.5; } else if (t === N && half(me, to) && p.hist[p.hist.length - 1].cap) { const u = p.hist[p.hist.length - 1]; if (!R0.ramp) ev += 70; else if (!u.lost) ev += 18 * st.guard; else { ev += 24 + 45 * this.H + (g.fuse ? 400 : 0); for (let i = 0; i < u.lost.length; i += 2) if (!u.lost[i + 1]) ev += 10; } }
       if (t === K && half(me, from) && half(foe, to)) ev += st.scout * 16 * this.E * Math.max(0, 1 - g.quiet / 70);
       if (from === (this.last >> 6 & 63) && to === (this.last & 63) && t !== P) ev -= 7;
