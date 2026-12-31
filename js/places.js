@@ -1,15 +1,15 @@
 // Místa v krytu. Každé vrátí, co se má promítnout na věci ve scéně, kam poletí kamera a co se s věcmi stane:
 // { els, pins(), cam(), layout(ms), near(zblízka?), leave(ms, kam), stop(), focus }
-import { LESSONS } from './lessons.js?v=15';
-import { BOARD, BREAKERS, notes } from './room.js?v=15';
-import { trans, rot, scale, mul, chain } from './mat.js?v=15';
-import { ring, path } from './ink.js?v=15';
-import { desk } from './desky.js?v=15';
-import { phone } from './radio.js?v=15';
-import { rulebook } from './kniha.js?v=15';
-import { cabinet } from './kartoteka.js?v=15';
-import { part, setPart, lit, clockSet } from './tajemstvi.js?v=15';
-import * as store from './store.js?v=15';
+import { LESSONS } from './lessons.js?v=16';
+import { BOARD, BREAKERS, notes } from './room.js?v=16';
+import { trans, rot, scale, mul, chain } from './mat.js?v=16';
+import { ring, path } from './ink.js?v=16';
+import { desk } from './desky.js?v=16';
+import { phone } from './radio.js?v=16';
+import { rulebook } from './kniha.js?v=16';
+import { cabinet } from './kartoteka.js?v=16';
+import { part, setPart, lit, clockSet } from './tajemstvi.js?v=16';
+import * as store from './store.js?v=16';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -33,11 +33,17 @@ export const places = {
 
   archiv: cabinet,
 
+  // ---------- štola za odsunutou skříní: dál se zatím nedá ----------
+  stola(app) {
+    const t = app.table, a = el('div', 'priste', '<p><span>Pokračování</span> <span>příště</span></p>'), F = t.face.stola; app.say('Pokračování příště');
+    return { els: [a], cam: () => ({ expo: 1.25, ...t.facing(F, t.plan.N ? { fh: 0.8, fw: 0.86 } : { fh: 0.8, fw: 0.86, fov: 1.05, turn: 0.1 }) }), pins: () => [{ el: a, at: () => F.T, w: F.w, h: F.h, W: F.w * 100, H: F.h * 100 }] };
+  },
+
   // ---------- jističe: svislá páčka je zapnuto, šikmá vypnuto; dvířka se zavřou, jakmile hráč odejde ----------
   jistice(app) {
     const t = app.table, a = el('div', 'jistice', '<h2 class="skryt">Jističe</h2>'), K = 150, S = app.sound, LIST = [
       ['Zvuky', S.on, (v) => S.set(v)], ['Hudba', S.music, (v) => S.setMusic(v)], ['Vzduch', S.air, (v) => S.setAir(v)],
-      ['Odhady', store.get('stab', true), (v) => store.set('stab', v)], ['Lustr', lit('lustr'), (v) => { store.set('lustr', v); app.lights(260); }, 'lustr'], ['Zářivky', lit('zarivky'), (v) => { store.set('zarivky', v); app.lights(500); }, 'zarivky']];
+      ['Odhady', store.get('stab', false), (v) => store.set('stab', v)], ['Lustr', lit('lustr'), (v) => { store.set('lustr', v); app.lights(260); }, 'lustr'], ['Zářivky', lit('zarivky'), (v) => { store.set('zarivky', v); app.lights(500); }, 'zarivky']];
     const flick = (i, on, ms) => { const f = t.things['jistic' + i], l = t.things['kontrolka' + i]; if (!f) return; const a0 = f.off ?? (on ? 1 : 0), b0 = on ? 0 : 1; f.off = b0; t.tween(ms || 1, (q) => { f.move = rot(-1.15 * (a0 + (b0 - a0) * q), 0, 0, 1); }).then(() => { l.hide = !!f.off; t.need(); }); };
     const door = (open, ms) => { const d = t.things.dvirka; if (!d) return; const a0 = d.k || 0; d.k = open; t.tween(ms || 1, (q) => { d.move = rot(-2.05 * (a0 + (open - a0) * q), 0, 1, 0); }, undefined, open ? ms * 0.35 : 0); };
     const lying = (i) => mul(t.plan.fuse, chain(trans(BREAKERS.at[i][0] - 0.1, -1.83, 0.02), rot(i === 4 ? 1.35 : 1.8, 0, 0, 1), rot(-0.25, 1, 0, 0)));
@@ -63,4 +69,4 @@ const trained = () => { const d = learned(); return LESSONS.every((l) => d.inclu
 export function setWheel(app) { // kolo od dveří: ztracené, po splnění výcviku visí na nástěnce, pak ho má hráč u sebe, nakonec je na dveřích
   const t = app.table, w = t.things.kolo, c = t.things.cedulka; if (!w) return; const p = part('kolo'), up = !p && trained(); w.hide = p < 2 && !up; w.W = up ? chain(t.face.vycvik.T, trans(0, 0.25, 0.42), scale(1.12)) : null; w.move = null; w.group = up ? 'vycvik' : 'vychod'; c.hide = !up; t.need();
 }
-export function setBreakers(app) { setWheel(app); const t = app.table, S = app.sound; [S.on, S.music, S.air, store.get('stab', true), lit('lustr'), lit('zarivky')].forEach((on, i) => { const f = t.things['jistic' + i], l = t.things['kontrolka' + i]; if (!f) return; f.off = on ? 0 : 1; l.hide = !on; f.W = null; f.hide = i > 3 && part(i > 4 ? 'zarivky' : 'lustr') < 2; f.move = on ? null : rot(-1.15, 0, 0, 1); }); }
+export function setBreakers(app) { setWheel(app); const t = app.table, S = app.sound; [S.on, S.music, S.air, store.get('stab', false), lit('lustr'), lit('zarivky')].forEach((on, i) => { const f = t.things['jistic' + i], l = t.things['kontrolka' + i]; if (!f) return; f.off = on ? 0 : 1; l.hide = !on; f.W = null; f.hide = i > 3 && part(i > 4 ? 'zarivky' : 'lustr') < 2; f.move = on ? null : rot(-1.15, 0, 0, 1); }); }

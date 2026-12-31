@@ -1,23 +1,29 @@
 // Telefon a rádio: sluchátko se zvedne k hráči a všechno ostatní se nastavuje přímo na přístroji.
 // Klávesy volí stranu (obě vyskočené = los), knoflík ladí stanice: přítel (odkaz), kdokoli (ústředna), případně rozehraná partie.
-import { Wire, series } from './online.js?v=15';
-import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=15';
-import { RADIO } from './room.js?v=15';
-import { trans, rot, scale, mul, chain, sub, norm, cross } from './mat.js?v=15';
-import * as store from './store.js?v=15';
+import { Wire, series } from './online.js?v=16';
+import { Matchmaker, newRoomId, ROOM_RE } from './net.js?v=16';
+import { RADIO, CORD } from './room.js?v=16';
+import { trans, rot, scale, mul, chain, sub, norm, cross } from './mat.js?v=16';
+import * as store from './store.js?v=16';
 
 const K = 140, X = (x) => (RADIO.w / 2 + x) * K, Y = (y) => (RADIO.h / 2 - y) * K; // souřadnice přístroje → px listu
-const NAMES = ['západ', 'východ', 'losem', 'strategický', 'náhodný', 'série'], area = ({ x, y, w, h }) => `left:${X(x - w / 2)}px;top:${Y(y + h / 2)}px;width:${w * K}px;height:${h * K}px`;
+const NAMES = ['západ', 'východ', 'losem', 'strategický', 'náhodný'], SERIE = [0, 4, 6], area = ({ x, y, w, h }) => `left:${X(x - w / 2)}px;top:${Y(y + h / 2)}px;width:${w * K}px;height:${h * K}px`;
 const AT = { ticho: -2.42, pritel: -1.5, kdokoli: 0.3, zpatky: 1.9 };
 
 export function phone(app) {
   const t = app.table, th = new Proxy({}, { get: (_, k) => t.things[k] }), el = document.createElement('div'), $ = (q) => el.querySelector(q); el.className = 'radio'; const saved = store.get('sit11');
   let friend = null, other = null, mm = null, side = 'los', mod = false, many = 0, at = 'ticho', dead = false, turned = 0;
   el.innerHTML = `<h2 class="skryt">Na dálku</h2><div class="stupnice" style="${area(RADIO.dial)}"><div class="stanice" role="group" aria-label="Stanice"><button data-a="pozvat" style="left:${50 + AT.pritel / RADIO.dial.w * 100}%">přítel</button><button data-a="kdokoli" style="left:${50 + AT.kdokoli / RADIO.dial.w * 100}%">kdokoli</button>${saved ? `<button data-a="zpatky" style="left:${50 + AT.zpatky / RADIO.dial.w * 100}%">rozehraná</button>` : ''}</div><p class="linka" role="status"></p><div class="odkaz" hidden><input readonly aria-label="Odkaz na partii"><button data-a="kopie">zkopírovat</button></div><p class="za"></p></div>
-    ${RADIO.keys.map((k, i) => `<button class="klavesa" data-s="${i}" aria-pressed="false" aria-label="${['Hrát za Západ', 'Hrát za Východ', 'Stranu určí los', 'Strategický mód, bez házení kostkami', 'Náhodný mód, kostkami se hází', 'Série čtyř nebo šesti partií'][i]}" style="${area({ ...k, w: 0.94, h: 0.86 })}">${NAMES[i]}</button><span class="ryto maly" style="left:${X(k.x)}px;top:${Y(k.y + 0.52)}px">${NAMES[i]}</span>`).join('')}<button class="knoflik" data-a="ladit" aria-label="Ladit stanice: najít soupeře" style="${area({ ...RADIO.knob, w: RADIO.knob.r * 2.3, h: RADIO.knob.r * 2.3 })}">ladění</button><span class="ryto" style="left:${X(RADIO.knob.x)}px;top:${Y(RADIO.knob.y - RADIO.knob.r - 0.27)}px">LADĚNÍ</span>`;
-  const KEYS = [0, 1, 2, 3, 4, 5], down = (i) => (i === 5 ? many > 0 && at !== 'kdokoli' : i > 2 ? mod === (i === 4) : side === (i > 1 ? 'los' : i) && at !== 'kdokoli'); // která klávesa je zamáčknutá
+    ${RADIO.keys.map((k, i) => `<button class="klavesa" data-s="${i}" aria-pressed="false" aria-label="${['Hrát za Západ', 'Hrát za Východ', 'Stranu určí los', 'Strategický mód, bez házení kostkami', 'Náhodný mód, kostkami se hází'][i]}" style="${area({ ...k, w: 0.94, h: 0.86 })}">${NAMES[i]}</button><span class="ryto maly" style="left:${X(k.x)}px;top:${Y(k.y + 0.52)}px">${NAMES[i]}</span>`).join('')}<div class="posuvnik" role="slider" tabindex="0" aria-label="Kolik partií" aria-valuemin="1" aria-valuemax="6" style="${area({ ...RADIO.serie, w: RADIO.serie.w + 0.4, h: 0.86 })}"><i></i></div><span class="ryto maly partii" style="left:${X(RADIO.serie.x)}px;top:${Y(RADIO.serie.y + 0.52)}px">počet partií</span>${RADIO.serie.stops.map((s, i) => `<span class="ryto maly dilek" style="left:${X(RADIO.serie.x + s)}px;top:${Y(RADIO.serie.y - 0.33)}px">${SERIE[i] || 1}</span>`).join('')}<button class="knoflik" data-a="ladit" aria-label="Ladit stanice: najít soupeře" style="${area({ ...RADIO.knob, w: RADIO.knob.r * 2.3, h: RADIO.knob.r * 2.3 })}">ladění</button><span class="ryto" style="left:${X(RADIO.knob.x)}px;top:${Y(RADIO.knob.y - RADIO.knob.r - 0.27)}px">LADĚNÍ</span>`;
+  const KEYS = [0, 1, 2, 3, 4], down = (i) => (i > 2 ? mod === (i === 4) : side === (i > 1 ? 'los' : i) && at !== 'kdokoli'); // která klávesa je zamáčknutá
   const status = (x, calm) => { const l = $('.linka'); l.textContent = x; l.classList.toggle('klid', !!calm); };
-  const word = () => { $('.za').textContent = at === 'kdokoli' ? 'Strany i mód přidělí ústředna.' : `Hrajete za ${side === 'los' ? 'toho, koho určí los' : side === 0 ? 'Západ' : 'Východ'}, ${mod ? 'náhodný' : 'strategický'} mód${many ? `, série ${many} partií` : ''}.`; for (const i of KEYS) { const on = down(i); el.querySelector(`[data-s="${i}"]`).setAttribute('aria-pressed', on); const k = th['klavesa' + i]; if (k && !!k.down !== on) { k.down = on; const a = on ? 0 : -0.15, b = on ? -0.15 : 0; t.tween(130, (q) => { k.move = trans(0, 0, a + (b - a) * q); }); } } };
+  // posuvník: běžec jede za prstem a zapadne na nejbližší dílek; přes ústřednu se hraje vždy jedna partie
+  const bar = $('.posuvnik'), stop = () => RADIO.serie.stops[at === 'kdokoli' ? 0 : SERIE.indexOf(many)]; let ride = RADIO.serie.stops[0], held = false;
+  const slip = (x) => { ride = x; bar.style.setProperty('--x', `${x * K}px`); if (th.posuvnik) { th.posuvnik.move = trans(x - RADIO.serie.stops[0], 0, 0); t.need(); } };
+  slip(ride);
+  const settle = () => { const a = ride, b = stop(); if (a !== b && !held) { if (t.flat) slip(b); else t.tween(130, (q) => { if (!held) slip(a + (b - a) * q); }); } };
+  const count = (n) => { if (n === many || at === 'kdokoli') return; many = n; if (friend) friend.s.serie = series(many); app.sound.play('klavesa'); word(); };
+  const word = () => { const n = at === 'kdokoli' ? 0 : many; bar.setAttribute('aria-valuenow', n || 1); bar.setAttribute('aria-valuetext', n ? `série ${n} partií` : 'jedna partie'); bar.setAttribute('aria-disabled', at === 'kdokoli'); settle(); $('.za').textContent = at === 'kdokoli' ? 'Strany i mód přidělí ústředna.' : `Hrajete za ${side === 'los' ? 'toho, koho určí los' : side === 0 ? 'Západ' : 'Východ'}, ${mod ? 'náhodný' : 'strategický'} mód${many ? `, série ${many} partií` : ''}.`; for (const i of KEYS) { const on = down(i); el.querySelector(`[data-s="${i}"]`).setAttribute('aria-pressed', on); const k = th['klavesa' + i]; if (k && !!k.down !== on) { k.down = on; const a = on ? 0 : -0.15, b = on ? -0.15 : 0; t.tween(130, (q) => { k.move = trans(0, 0, a + (b - a) * q); }); } } };
   const tune = (to) => { // ručička přejede na stanici, knoflík se otočí s ní
     const a = AT[at], b = AT[to], n = th.rafika; at = to; for (const x of el.querySelectorAll('.stanice button')) x.classList.toggle('naladeno', x.dataset.a === { pritel: 'pozvat', kdokoli: 'kdokoli', zpatky: 'zpatky' }[to]); word(); app.sound.play('ladeni'); if (!n) return Promise.resolve(); const r0 = turned; turned += (b - a) * -1.5;
     return t.tween(720, (q, u) => { const x = a + (b - a) * q + Math.sin(u * 19) * 0.1 * (1 - u); n.move = trans(x + 2.3, 0, 0); th.knoflik.move = rot(r0 + (turned - r0) * q, 0, 0, 1); th.stupnice.lit = 1 - 0.45 * Math.abs(Math.sin(u * 23)) * (1 - u); });
@@ -36,25 +42,35 @@ export function phone(app) {
   const resume = async (s) => { tune('zpatky'); status('Vracíte se do rozehrané partie.'); dead = true; friend?.close(); mm?.stop(); const w = new Wire(s); app.play({ mode: 'net', side: s.side, link: w, title: 'Na dálku' }); };
   el.onclick = (e) => {
     const s = e.target.closest('[data-s]'), k = e.target.closest('[data-a]')?.dataset.a; if (dead) return;
-    if (s?.dataset.s === '5') { app.sound.play('klavesa'); if (at === 'kdokoli') return; many = many === 0 ? 4 : many === 4 ? 6 : 0; if (friend) friend.s.serie = series(many); word(); return; } // každý stisk: čtyři, šest, zase jedna partie
     if (s && +s.dataset.s > 2) { app.sound.play('klavesa'); mod = s.dataset.s === '4'; if (friend) friend.s.mod = mod; word(); return; }
     if (s) { app.sound.play('klavesa'); if (at === 'kdokoli') return; side = [0, 1, 'los'][+s.dataset.s]; if (friend) friend.s.side = pick(); word(); return; }
     if (k === 'kopie') { const i = $('.odkaz input'), b = e.target; app.sound.play('klik'); (navigator.clipboard?.writeText(i.value) || Promise.reject()).catch(() => { i.select(); document.execCommand('copy'); }).finally(() => { b.textContent = 'zkopírováno'; setTimeout(() => { b.textContent = 'zkopírovat'; }, 2500); }); return; }
     if (k === 'pozvat') invite(); else if (k === 'kdokoli') anyone(); else if (k === 'zpatky') resume(saved); else if (k === 'ladit') (at === 'pritel' ? anyone : invite)();
   };
+  { const S = RADIO.serie.stops, x = (e) => Math.max(S[0], Math.min(S[2], (e.offsetX - bar.offsetWidth / 2) / K)), near = (v) => S.reduce((b, s, i) => (Math.abs(s - v) < Math.abs(S[b] - v) ? i : b), 0);
+    bar.onpointerdown = (e) => { if (dead || e.button || at === 'kdokoli') return; e.preventDefault(); bar.focus({ preventScroll: true }); bar.setPointerCapture(e.pointerId); held = true; slip(x(e)); count(SERIE[near(ride)]); };
+    bar.onpointermove = (e) => { if (!held) return; slip(x(e)); count(SERIE[near(ride)]); }; bar.onpointerup = bar.onpointercancel = () => { if (held) { held = false; settle(); } };
+    bar.onkeydown = (e) => { const i = SERIE.indexOf(many), n = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: 2 }[e.key]; if (n === undefined || dead) return; e.preventDefault(); if (n >= 0 && n < 3) count(SERIE[n]); }; }
   $('.odkaz input').onfocus = (e) => e.target.select();
   const room = app.room; app.room = null; status('Otočte knoflíkem a nalaďte soupeře.', true); word();
   setTimeout(() => { if (dead || !el.isConnected || !room || !ROOM_RE.test(room)) return; if (saved?.room === room) resume(saved); else { tune('pritel'); status('Volá druhý kryt. Zvedám sluchátko.'); $('.za').textContent = 'Stranu, mód i počet partií určil ten, kdo vás zve.'; friend = make({ room, host: false }); } }, 0);
   const cam = () => ({ expo: t.plan.N ? 1.15 : 1.45, ...t.facing(t.face.spojeni, t.plan.N ? { fw: 0.95, fh: 0.62, sy: Math.min(0.62, 0.89 * t.w / t.h) - 0.92, fov: 0.9, lean: 0.1 } : { fh: 0.86, fw: 0.6, sx: 0.32, sy: -0.02, fov: 0.6 }) });
-  // šňůra se natáhne od telefonu ke sluchátku
-  const cord = () => { const A = t.where('telefon'), B = t.where('sluchatko'), a = [0, 1, 2].map((r) => A[12 + r] - A[r] * 1.05 + A[4 + r] * 0.3 - A[8 + r] * 0.6), b = [0, 1, 2].map((r) => B[12 + r] - B[r] * 1.66 + B[4 + r] * 0.36), d = sub(b, a), L = Math.hypot(...d), y = norm(d), x = norm(cross(y, [0.2, 0.1, 1])), z = cross(x, y); const s = t.plan.ps; return new Float32Array([...x.map((v) => v * s), 0, ...y.map((v) => v * L), 0, ...z.map((v) => v * s), 0, ...a, 1]); };
+  // Šňůra vychází z průchodky na levém boku telefonu, obloukem ho obejde a do sluchátka vchází v ose jeho konce
+  let bow = null; const bend = () => { // body oblouku; všechny články se kreslí ze stejného
+    const A = t.where('telefon'), B = t.where('sluchatko'), at = (M, x, y, z) => [0, 1, 2].map((r) => M[12 + r] + M[r] * x + M[4 + r] * y + M[8 + r] * z), P = [at(A, -1.28, 0.36, -0.35), at(A, -2.2, 0.75, 0.25), at(B, -2.3, 0.1, 0), at(B, -1.66, 0.36, 0)];
+    const L = Array.from({ length: 61 }, (_, i) => { const q = i / 60, p = 1 - q, k = [p * p * p, 3 * p * p * q, 3 * p * q * q, q * q * q]; return [0, 1, 2].map((r) => P.reduce((v, c, n) => v + c[r] * k[n], 0)); });
+    const D = [0]; for (let i = 1; i < 61; i++) D.push(D[i - 1] + Math.hypot(...sub(L[i], L[i - 1]))); let j = 1; // stejně dlouhé články, ať jsou závity všude stejně husté
+    return Array.from({ length: CORD + 1 }, (_, i) => { const w = D[60] * i / CORD; while (j < 60 && D[j] < w) j++; const q = (w - D[j - 1]) / (D[j] - D[j - 1]); return L[j].map((v, r) => L[j - 1][r] + (v - L[j - 1][r]) * q); });
+  };
+  const cord = (i) => () => { if (!i || !bow) bow = bend(); const a = bow[i], d = sub(bow[i + 1], a), s = t.plan.ps, y = norm(d), x = norm(cross(y, [0.2, 0.1, 1])), z = cross(x, y); return new Float32Array([...x.map((v) => v * s), 0, ...d.map((v) => v * 1.02), 0, ...z.map((v) => v * s), 0, ...a, 1]); };
+  const wire = (on) => { for (let i = 0; i < CORD; i++) { th['snura' + i].link = cord(i); th['snura' + i].hide = !on; } };
   return {
     els: [el], focus: el.querySelector('.knoflik'), cam, pins: () => [{ el, at: () => t.face.spojeni.T, w: RADIO.w, h: RADIO.h, W: RADIO.w * K, H: RADIO.h * K }],
-    layout(dur, first) { el.classList.toggle('uzky', !!t.plan.N); if (t.flat) return; if (!first) { th.rafika.move = trans(AT[at] + 2.3, 0, 0); th.knoflik.move = rot(turned, 0, 0, 1); for (const i of KEYS) { const d = down(i); th['klavesa' + i].down = d; th['klavesa' + i].move = d ? trans(0, 0, -0.15) : null; } } // po otočení telefonu je místnost nová
+    layout(dur, first) { el.classList.toggle('uzky', !!t.plan.N); if (t.flat) return; if (!first) { th.rafika.move = trans(AT[at] + 2.3, 0, 0); th.knoflik.move = rot(turned, 0, 0, 1); for (const i of KEYS) { const d = down(i); th['klavesa' + i].down = d; th['klavesa' + i].move = d ? trans(0, 0, -0.15) : null; } slip(stop()); } // po otočení telefonu je místnost nová
       const c = cam(), N = t.plan.N, s = t.plan.ps, low = t.h < 520, len = N ? t.h * 0.43 : t.h * (low ? 0.98 : 0.9), a0 = 0.72; // sluchátko visí svisle u levého okraje: nahoře ucho, dole ústa, rukojeť je zpola mimo obraz
       const hold = t.hold(c, N ? t.w * 0.05 : t.h * 0.035, N ? 92 + len / 2 : t.h * (low ? 0.5 : 0.55), len, 3.8 * s, mul(new Float32Array([0, 1, 0, 0, -Math.cos(a0), 0, -Math.sin(a0), 0, -Math.sin(a0), 0, Math.cos(a0), 0, 0, 0, 0, 1]), scale(s)));
-      th.snura.link = cord; th.snura.hide = false; t.carry('sluchatko', hold, dur, 0.6); const a = th.stupnice.lit; t.tween(dur || 1, (q) => { th.stupnice.lit = a + (1 - a) * q; }); if (dur) app.sound.play('sluchatko'); },
+      wire(true); t.carry('sluchatko', hold, dur, 0.6); const a = th.stupnice.lit; t.tween(dur || 1, (q) => { th.stupnice.lit = a + (1 - a) * q; }); if (dur) app.sound.play('sluchatko'); },
     stop() { if (!dead) { friend?.close(); other?.close(); } dead = true; mm?.stop(); },
-    leave(dur) { if (t.flat) return; t.carry('sluchatko', null, dur * 0.8, 0.4).then(() => { if (app.place !== 'spojeni') th.snura.hide = true; }); app.sound.play('zaveseno', dur / 1400); for (const i of KEYS) { th['klavesa' + i].down = false; th['klavesa' + i].move = null; } th.rafika.move = null; th.stupnice.lit = 0.25; },
+    leave(dur) { if (t.flat) return; t.carry('sluchatko', null, dur * 0.8, 0.4).then(() => { if (app.place !== 'spojeni') wire(false); }); app.sound.play('zaveseno', dur / 1400); for (const i of KEYS) { th['klavesa' + i].down = false; th['klavesa' + i].move = null; } th.rafika.move = null; th.posuvnik.move = null; th.stupnice.lit = 0.25; },
   };
 }

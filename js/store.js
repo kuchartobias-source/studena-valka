@@ -3,5 +3,7 @@ const mem = {}, PRE = 'sv-' + (location.search.match(/[?&]zkouska=(\w+)/)?.[1] |
 export const get = (k, d = null) => { try { const v = localStorage.getItem(PRE + k); return v === null ? mem[k] ?? d : JSON.parse(v); } catch { return mem[k] ?? d; } };
 export const set = (k, v) => { mem[k] = v; try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch { /* plno nebo zakázáno */ } };
 export const del = (k) => { delete mem[k]; try { localStorage.removeItem(PRE + k); } catch { /* nic */ } };
+// Kdo hru zapne poprvé, má zapnuté zvuky a vzduch, vypnutou hudbu a odhady. Kdo už hrál a na jistič nesáhl, tomu zůstane, co měl do verze 15.
+try { if (localStorage.getItem('sv-start') === null) { if (Object.keys(localStorage).some((k) => k.startsWith('sv-'))) for (const [k, v] of [['sv-hudba', 'on'], ['sv-radio', 'off'], [PRE + 'stab', 'true']]) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); localStorage.setItem('sv-start', '16'); } } catch { /* úložiště nejde použít */ }
 for (const k of ['partie2', 'sit2', 'partie3', 'sit3', 'sit4', 'sit5', 'sit6', 'sit7', 'sit8', 'sit9', 'sit10']) del(k); // rozehrané partie podle starých pravidel už dohrát nejdou
 export const archive = { list: () => get('archiv', []), add(g) { const a = [{ ...g, r: g.r || 5 }, ...archive.list().filter((x) => x.id !== g.id)].slice(0, 60); set('archiv', a); }, remove(id) { set('archiv', archive.list().filter((x) => x.id !== id)); } };

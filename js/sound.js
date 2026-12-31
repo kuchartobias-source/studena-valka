@@ -1,8 +1,8 @@
 // Zvuk krytu, celý syntetizovaný: žádné nahrávky. Vypnutý, když je sv-zvuk 'off'.
-import { Music } from './hudba.js?v=15';
+import { Music } from './hudba.js?v=16';
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
-  constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'false'); } catch { this.air = false; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'true'); } catch { this.music = true; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
+  constructor() { let v = null; try { v = localStorage.getItem('sv-zvuk'); } catch { /* nic */ } this.on = v === null ? true : !/off|false/.test(v); try { this.air = !/off|false/.test(localStorage.getItem('sv-radio') ?? 'on'); } catch { this.air = true; } try { this.music = !/off|false/.test(localStorage.getItem('sv-hudba') ?? 'off'); } catch { this.music = false; } document.addEventListener('visibilitychange', () => this.score?.volume(document.hidden ? 0 : this.loud(), 1)); const go = () => { this.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
   unlock() {
     if (this.ctx || !(this.on || this.air || this.music)) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const c = this.ctx = new C({ latencyHint: 'interactive' }), g = this.out = c.createGain(), k = c.createDynamicsCompressor(); g.gain.value = 0.5; g.connect(k).connect(c.destination);
@@ -13,7 +13,7 @@ export class Sound {
   loud() { return this.quiet ? 0.55 : 1; } // při partii hraje hudba tišeji
   tune() { if (!this.ctx) return; if (this.music) (this.score ||= new Music(this.ctx, this.out)).start(this.loud()); else this.score?.stop(); }
   hush(v) { if (this.quiet === v) return; this.quiet = v; if (this.music && !document.hidden) this.score?.volume(this.loud()); }
-  all(on) { let m = this.music; try { if (on) { const p = localStorage.getItem('sv-hudba-pred'); if (p) m = p === 'on'; localStorage.removeItem('sv-hudba-pred'); } else localStorage.setItem('sv-hudba-pred', m ? 'on' : 'off'); } catch { /* nic */ } this.set(on); this.setMusic(on && m); } // tlačítko Zvuk v partii ztiší i hudbu a zpátky vrátí, co hrálo
+  all(on) { const was = (k, v) => { try { const p = localStorage.getItem(k); if (!on) localStorage.setItem(k, v ? 'on' : 'off'); else { localStorage.removeItem(k); if (p) return p === 'on'; } } catch { /* nic */ } return v; }, m = was('sv-hudba-pred', this.music), a = was('sv-radio-pred', this.air); this.set(on); this.setMusic(on && m); this.setAir(on && a); } // tlačítko Zvuk v partii ztiší i hudbu a vzduch a zpátky vrátí, co hrálo
   setMusic(on) { this.music = on; try { localStorage.setItem('sv-hudba', on ? 'on' : 'off'); } catch { /* nic */ } if (on) this.unlock(); this.tune(); }
   set(on) { this.on = on; try { localStorage.setItem('sv-zvuk', on ? 'on' : 'off'); } catch { /* nic */ } if (on) { this.unlock(); this.play('klik'); } }
   setAir(on) { this.air = on; try { localStorage.setItem('sv-radio', on ? 'on' : 'off'); } catch { /* nic */ } if (on) this.unlock(); this.hum(on); }
@@ -38,8 +38,8 @@ export class Sound {
       dvere() { for (const [d, k] of [[0.2, 1], [0.8, 0.6]]) S.tone(66, t + d, 0.6, { a: 0.62 * k, to: 38 }); }, // jen hluboký úder do pancíře
       jistic() { S.hiss(t, 0.02, { f: 2600, a: 0.3, q: 2 }); S.tone(240, t + 0.004, 0.05, { type: 'square', a: 0.08, to: 120 }); S.tone(120, t + 0.01, 0.09, { a: 0.3, to: 70 }); },
       zapadka() { const p = S.ctx.createStereoPanner?.(); if (p) { p.pan.value = 0.85; p.connect(S.out); S.side = p; } S.hiss(t, 0.03, { f: 1800, a: 0.5, q: 2 }); S.tone(210, t, 0.08, { a: 0.4, to: 120, wet: false }); S.hiss(t + 0.13, 0.05, { f: 900, a: 0.55 }); S.tone(96, t + 0.13, 0.2, { a: 0.5, to: 58, wet: false }); S.side = null; }, // něco cvaklo vpravo
-      kolo() { S.tone(58, t, 1.5, { a: 0.5, to: 41, at: 0.35 }); S.tone(66, t + 1.42, 0.5, { a: 0.6, to: 38 }); },
-      skrin() { S.hiss(t, 2.1, { f: 130, to: 190, a: 0.5, at: 0.35, q: 1.1 }); S.tone(43, t, 2.1, { a: 0.34, to: 38, at: 0.4 }); S.tone(74, t + 2.0, 0.3, { a: 0.5, to: 40 }); },
+      kolo() { S.tone(116, t, 1.5, { a: 0.07, to: 88, at: 0.35 }); for (let i = 0; i < 6; i++) S.hiss(t + 0.12 + i * 0.22, 0.06, { f: 900 - i * 40, a: 0.17, q: 2 }); S.tone(150, t + 1.42, 0.3, { a: 0.13, to: 95 }); S.hiss(t + 1.42, 0.05, { f: 800, a: 0.3 }); },
+      skrin() { S.hiss(t, 2.1, { f: 420, to: 560, a: 0.36, at: 0.35, q: 1.1 }); S.tone(92, t, 2.1, { a: 0.05, to: 80, at: 0.4 }); S.tone(130, t + 2.0, 0.22, { a: 0.14, to: 85 }); S.hiss(t + 2.0, 0.05, { f: 700, a: 0.14 }); },
       dvirka() { S.hiss(t, 0.32, { f: 700, to: 1100, a: 0.06, at: 0.1, q: 6 }); S.tone(150, t + 0.36, 0.12, { a: 0.26, to: 90 }); S.hiss(t + 0.36, 0.04, { f: 1500, a: 0.16 }); },
       lampa() { S.tone(1450, t, 0.5, { type: 'triangle', a: 0.05, to: 1380 }); S.hiss(t, 0.02, { f: 2600, a: 0.12 }); for (const d of [0.5, 1.7]) S.hiss(t + d, 0.16, { f: 1500, to: 1900, a: 0.02, at: 0.06, q: 14 }); }, // ťuknutí do plechu a vrznutí závěsu
       krok() { S.hiss(t, 0.5, { f: 260, to: 520, a: 0.05, at: 0.15 }); },

@@ -1,15 +1,15 @@
 // Stůl: trojrozměrná šachovnice s figurami, kostkami a sily. Kreslí se jen tehdy, když se něco mění.
-import * as store from './store.js?v=15';
-import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=15';
-import { Mesh, roundBox } from './shapes.js?v=15';
-import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=15';
-import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=15';
-import * as SH from './shaders.js?v=15';
-import { paintBoard, HALF } from './board.js?v=15';
-import { faceCanvas, FACE_ORDER } from './icons.js?v=15';
-import { cislo } from './stetec.js?v=15';
-import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=15';
-import { signs, label } from './signs.js?v=15';
+import * as store from './store.js?v=16';
+import { ident, mul, trans, rot, scale, chain, perspective, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=16';
+import { Mesh, roundBox } from './shapes.js?v=16';
+import { buildMeshes, M, DIE, HEIGHT } from './pieces.js?v=16';
+import { program, mesh, draw, texture, layers, depthTarget, colorTarget } from './gl.js?v=16';
+import * as SH from './shaders.js?v=16';
+import { paintBoard, HALF } from './board.js?v=16';
+import { faceCanvas, FACE_ORDER } from './icons.js?v=16';
+import { cislo } from './stetec.js?v=16';
+import { build, grain, atlas, plan, RMATS, CAB } from './room.js?v=16';
+import { signs, label } from './signs.js?v=16';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -200,7 +200,7 @@ export class Table {
   }
   hit(px, py) { // věc pod kurzorem
     const [o, d] = this.ray(px, py); let best = null, bt = 1e9;
-    for (const h of this.hits || []) { if (h.to === 'zpatky' && this.things.listek.hide) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const e = !i && h.to === 'archiv' ? this.slid || 0 : 0, t1 = (h.lo[i] + e - o[i]) / d[i], t2 = (h.hi[i] + e - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
+    for (const h of this.hits || []) { if (h.to === 'zpatky' && this.things.listek.hide || h.to === 'stola' && (this.slid || 0) < this.plan.cab.go * 0.99) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const e = !i && h.to === 'archiv' ? this.slid || 0 : 0, t1 = (h.lo[i] + e - o[i]) / d[i], t2 = (h.hi[i] + e - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
     return best;
   }
   glow(group, v) { for (const k in this.things) { const i = this.things[k]; if (i.group) i.glow = i.group === group ? v : 0; } this.need(); }

@@ -1,7 +1,7 @@
 // Co se v krytu skrývá: ztracené jističe, svítící číslo, čas na hodinách a chodba za kartotékou. Nikde ve hře se o tom nemluví.
-import { PEOPLE } from './people.js?v=15';
-import { rot } from './mat.js?v=15';
-import * as store from './store.js?v=15';
+import { PEOPLE } from './people.js?v=16';
+import { rot } from './mat.js?v=16';
+import * as store from './store.js?v=16';
 
 export const FIVE = Object.keys(PEOPLE).filter((k) => !PEOPLE[k].retired);
 // ---------- poražení velitelé (výhrou, nebo mírem): { styl: [lehká, střední, těžká, nejtěžší] }, doplní se i z partií v kartotéce ----------
@@ -27,7 +27,7 @@ export function opened(n) { // otevřená zásuvka číslo n; true = místo spis
 }
 
 // ---------- hodiny na 11:37 odjistí kolo na dveřích; každá otočka posune skříň o čtvrtinu ----------
-export const setLatch = (app, v) => { app.latch = v; store.set('zamek', v); }, setMoved = (app, v) => { app.moved = v; store.set('skrin', v); };
+export const setLatch = (app, v) => { app.latch = v; store.set('zamek', v); }, setMoved = (app, v) => { app.moved = v; store.set('skrin', v); app.signs?.(); };
 const RIGHT = 720 - (11 * 60 + 37); let wait = 0, busy = false;
 export function clockSet(app, v) {
   clearTimeout(wait); if (app.latch || Math.abs(v - RIGHT) > 0.7) return;

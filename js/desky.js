@@ -1,10 +1,10 @@
 // Desky na šachovnici: rozkaz k partii. Velitel se zakroužkuje, čtverečky se zaškrtnou a podpis partii spustí.
-import { PEOPLE } from './people.js?v=15';
-import { SHEET } from './room.js?v=15';
-import { ring, tick, square, line, signature, path, write, wipe } from './ink.js?v=15';
-import * as store from './store.js?v=15';
-import { beaten } from './tajemstvi.js?v=15';
-import { cross } from './kartoteka.js?v=15';
+import { PEOPLE } from './people.js?v=16';
+import { SHEET } from './room.js?v=16';
+import { ring, tick, square, line, signature, path, write, wipe } from './ink.js?v=16';
+import * as store from './store.js?v=16';
+import { beaten } from './tajemstvi.js?v=16';
+import { cross } from './kartoteka.js?v=16';
 
 export const LEVELS = ['Lehká', 'Střední', 'Těžká', 'Nejtěžší'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

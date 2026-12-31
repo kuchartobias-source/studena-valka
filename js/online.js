@@ -1,10 +1,10 @@
 // Hra na dálku. Žádný server partii nesoudí: každý prohlížeč drží svoje tajemství a hlásí za ně pravdu.
 // Aby to šlo ověřit, posílá se předem otisk každého tajného rozhodnutí (rozmístění, směna, obsah sila, klíč) a po partii se vše odkryje.
 // Spolehlivost: každá strana má číslovanou řadu svých zpráv a v pravidelném tepu říká, kolik jich od druhé má; co chybí, pošle se znovu.
-import { Channel, newRoomId, clientId } from './net.js?v=15';
-import { Game, zone, fits } from './game.js?v=15';
-import { LOAD, STRIKE, name } from './pos.js?v=15';
-import * as store from './store.js?v=15';
+import { Channel, newRoomId, clientId } from './net.js?v=16';
+import { Game, zone, fits } from './game.js?v=16';
+import { LOAD, STRIKE, name } from './pos.js?v=16';
+import * as store from './store.js?v=16';
 
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const seal = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 32);

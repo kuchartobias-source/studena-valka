@@ -1,6 +1,6 @@
 // Místnost krytu: stěny, světla, nábytek a věci, které něco dělají. Stejné jednotky jako stůl (1 = pole šachovnice).
-import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=15';
-import { chain, cross, norm, sub } from './mat.js?v=15';
+import { Mesh, lathe, roundBox, cyl, ball, rod, trans, rot, scale, mul } from './shapes.js?v=16';
+import { chain, cross, norm, sub } from './mat.js?v=16';
 
 export const RM = { WALL: 32, WALL2: 33, CEIL: 34, FLOOR: 35, FLOOR2: 36, DECAL: 37, TUBE: 38, BULB: 39, RED: 40, DOOR: 41, IRON: 42, WOOD: 43, ENAMEL: 44, BAKELITE: 45, BRASS: 46, GREEN: 47, PHONE: 48, PAPER: 49, CREAM: 50, GREY: 51, OLIVE: 52, STEEL: 53, RUBBER: 54, CORK: 55, BOARD: 56, KRAFT: 57, DIAL: 58, BLUE: 59, PAPER2: 60, PAPER3: 61, SLATE: 62, KRAFT2: 63, CLOTH: 24, BROWN: 25, GOLD: 26, DARK: 27, EYE: 28, HAMMER: 29, IVORY: 30, ROCK: 31, GRAVEL: 23 };
 export const RMATS = { // barva, drsnost, kov, lak
@@ -35,10 +35,11 @@ function slab(w, h, d, r, m, seg = 7) {
   P.forEach((p, i) => { const q = P[(i + 1) % P.length], v = (a, z) => g.vert([a[0], a[1], z], [a[2], a[3], 0], [0, 0], m); g.quad(v(p, -d / 2), v(q, -d / 2), v(q, d / 2), v(p, d / 2)); });
   return g;
 }
-// Kroucená šňůra délky 1 podél osy y; stůl ji natáhne mezi telefon a sluchátko
-function coil(turns = 24, R = 0.13, r = 0.045, m = RM.PHONE) {
+// Kroucená šňůra: rovné články délky 1 podél osy y, rádio je naskládá za sebe po oblouku mezi telefonem a sluchátkem. a, b = zúžený začátek a konec
+export const CORD = 10;
+function coil(a, b, turns = 4, R = 0.13, r = 0.045, m = RM.PHONE) {
   const g = new Mesh(), n = turns * 14, k = 6; let row = [];
-  for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * 6.2832, c = [Math.cos(a), 0, Math.sin(a)], e = Math.min(1, t * 14, (1 - t) * 14), b = cross(norm([-Math.sin(a) * R * turns * 6.28, 0.5, Math.cos(a) * R * turns * 6.28]), c), now = []; for (let j = 0; j <= k; j++) { const q = j / k * 6.2832, N = [0, 1, 2].map((x) => c[x] * Math.cos(q) + b[x] * Math.sin(q)); now.push(g.vert([c[0] * R * e + N[0] * r, t + N[1] * r * 0.12, c[2] * R * e + N[2] * r], N, [0, 0], m)); } if (i) for (let j = 0; j < k; j++) g.quad(row[j], row[j + 1], now[j + 1], now[j]); row = now; }
+  for (let i = 0; i <= n; i++) { const t = i / n, w = t * turns * 6.2832, c = [Math.cos(w), 0, Math.sin(w)], e = Math.min(1, a ? 0.3 + t : 1, b ? 1.3 - t : 1), B = cross(norm([-Math.sin(w) * R * turns * 6.28, 0.5, Math.cos(w) * R * turns * 6.28]), c), now = []; for (let j = 0; j <= k; j++) { const q = j / k * 6.2832, N = [0, 1, 2].map((x) => c[x] * Math.cos(q) + B[x] * Math.sin(q)); now.push(g.vert([c[0] * R * e + N[0] * r, t + N[1] * r * 0.12, c[2] * R * e + N[2] * r], N, [0, 0], m)); } if (i) for (let j = 0; j < k; j++) g.quad(row[j], row[j + 1], now[j + 1], now[j]); row = now; }
   return g;
 }
 
@@ -49,7 +50,7 @@ export const notes = (N) => { // lístky na nástěnce: střed, rozměr a pooto�
   const B = BOARD(N), w = (B.w - 0.5) / B.cols, h = (B.h - 0.5) / B.rows, R = [-0.03, 0.022, -0.012, 0.034, 0.018, -0.026, 0.03, -0.016, -0.022, 0.028, -0.034, 0.014], L = [];
   for (let i = 0; i < B.cols * B.rows; i++) L.push({ x: -B.w / 2 + 0.25 + w * (i % B.cols + 0.5) + Math.sin(i * 7.1) * 0.05, y: B.h / 2 - 0.25 - h * ((i / B.cols | 0) + 0.5) + Math.cos(i * 4.3) * 0.04, w: w * 0.9, h: h * 0.89, r: R[i % 12] }); return L;
 };
-export const RADIO = { w: 6.4, h: 6, dial: { x: 0, y: 1.36, w: 5.1, h: 2.386 }, keys: [[-2.42, -1.02], [-1.42, -1.02], [-0.42, -1.02], [-2.42, -2.16], [-1.42, -2.16], [-0.42, -2.16]].map(([x, y]) => ({ x, y, w: 0.52, h: 0.34 })), knob: { x: 1.86, y: -1.28, r: 0.84 } };
+export const RADIO = { w: 6.4, h: 6, dial: { x: 0, y: 1.36, w: 5.1, h: 2.386 }, keys: [[-2.42, -1.02], [-1.42, -1.02], [-0.42, -1.02], [-2.42, -2.16], [-1.42, -2.16]].map(([x, y]) => ({ x, y, w: 0.52, h: 0.34 })), serie: { x: -0.13, y: -2.16, w: 1.2, stops: [-0.42, 0, 0.42] }, knob: { x: 1.86, y: -1.28, r: 0.84 } }; // serie = posuvník s počtem partií
 export const BREAKERS = { w: 5.8, h: 4.2, at: [0, 1, 2, 3, 4, 5].map((i) => [(i - 2.5) * 0.93, 0.5]) };
 export function plan(N) {
   return N
@@ -138,7 +139,7 @@ export function build(atlas, P) {
     for (let i = 0; i < 12; i++) { items['zasuvka' + i] = { mesh: 'drawer', T: trans(...CAB.at(i)), local: trans(...CAB.at(i)), rider: 'kartoteka', group: 'archiv' }; items['stitek' + i] = { meshData: one('stitek' + i, 1.12), local: trans(0, 0.68, 0.14), T: trans(0, 0, 0), rider: 'zasuvka' + i, group: 'archiv' }; }
     P.cabBox = boxes.length / 2; occ([C.x, C.y - 1.75 * C.k, C.z], [w / 2 * C.k, 5.2 * C.k, 1.65 * C.k]); hit('archiv', [C.x - w / 2 * C.k, C.y - 7 * C.k, -17], [C.x + w / 2 * C.k, C.y + 3.5 * C.k, C.z + 2 * C.k]);
     P.cabRest = [[C.x, (C.y + 3.45 * C.k - 9) / 2, C.z], [w / 2 * C.k - 0.07, (C.y + 3.45 * C.k + 9) / 2 - 0.07, 1.65 * C.k - 0.07]]; // místo, kde skříň stála, když se číslo malovalo
-    items.tunel = { meshData: cave(S, P), T: trans(0, 0, 0), hide: true }; }
+    items.tunel = { meshData: cave(S, P), T: trans(0, 0, 0), hide: true, group: 'stola' }; { const [w, top] = P.tunnel, x = P.cab.x, y0 = P.lo[1]; hit('stola', [x - w, y0, -17], [x + w, top, -16.6]); face.stola = { T: trans(x, (y0 + top) / 2, -17), w: 2 * w, h: top - y0 }; } }
   // spisy: zadní deska s ouškem, pár křivě založených papírů a z každého čouhá něco jiného; víko je zvlášť, protože se otvírá (hřbet dole)
   { const K = [RM.KRAFT, RM.KRAFT2], tabs = N ? [-0.6, 0.6] : [-0.82, 0, 0.82], out = ['mapa', 'noviny', 'obalka', 'telegram', 'plan', 'obalka'];
     for (let i = 0; i < 6; i++) { const g = new Mesh(), t = tabs[i % tabs.length], o = i % 2 ? -1 : 1, free = N ? -t : t > 0.4 ? -0.55 : t < -0.4 ? 0.6 : 0.78 * o; g.add(slab(2.42, 1.7, 0.03, 0.05, K[i % 2], 3), trans(0, 0, 0)); box(g, N ? 1.14 : 0.78, 0.5, 0.028, K[i % 2], trans(t, 1.0, 0), 0.012);
@@ -176,7 +177,8 @@ export function build(atlas, P) {
     const r = new Mesh(); r.add(roundBox(R.w + 0.34, R.h + 0.34, 2.6, 0.42, { mat: RM.HAMMER, n: 5 }), trans(0, 0, -1.36)); r.add(slab(R.w + 0.02, R.h + 0.02, 0.05, 0.36, RM.GOLD), trans(0, 0, -0.05)); r.add(slab(R.w - 0.08, R.h - 0.08, 0.05, 0.32, RM.IVORY), trans(0, 0, -0.02));
     r.add(slab(R.dial.w + 0.34, R.dial.h + 0.34, 0.12, 0.26, RM.GOLD), trans(R.dial.x, R.dial.y, 0.02)); r.add(slab(R.dial.w + 0.22, R.dial.h + 0.22, 0.12, 0.2, RM.BROWN), trans(R.dial.x, R.dial.y, 0.035));
     for (const k of R.keys) { r.add(slab(k.w + 0.2, k.h + 0.2, 0.04, 0.08, RM.GOLD), trans(k.x, k.y, 0.01)); r.add(slab(k.w + 0.12, k.h + 0.12, 0.05, 0.05, RM.BROWN), trans(k.x, k.y, 0.02)); }
-    r.add(slab(2.96, 0.05, 0.05, 0.02, RM.GOLD, 2), trans(-1.42, -1.42, 0.01));
+    r.add(slab(3.42, 0.05, 0.05, 0.02, RM.GOLD, 2), trans(-1.19, -1.42, 0.01));
+    { const k = R.serie; r.add(slab(k.w + 0.2, 0.36, 0.04, 0.17, RM.GOLD), trans(k.x, k.y, 0.01)); r.add(slab(k.w + 0.12, 0.28, 0.05, 0.13, RM.BROWN), trans(k.x, k.y, 0.02)); for (const s of k.stops) box(r, 0.03, 0.09, 0.03, RM.BROWN, trans(k.x + s, k.y - 0.26, 0.012), 0.008); const q = new Mesh(); q.add(roundBox(0.3, 0.46, 0.3, 0.07, { mat: RM.ENAMEL, n: 3 }), trans(0, 0, 0)); box(q, 0.05, 0.3, 0.03, RM.RED, trans(0, 0, 0.15), 0.01); items.posuvnik = { meshData: q, T: mul(TR, trans(k.x + k.stops[0], k.y, 0.17)), group: 'spojeni' }; }
     r.add(lathe([[0, 0], [0.27, 0, RM.GOLD, 1], [0.27, 0.07], [0.2, 0.1, RM.GOLD, 1], [0.19, 0.05, RM.EYE, 1], [0.1, 0.075], [0, 0.08]], { seg: 32, mat: RM.GOLD }), chain(trans(0.42, -0.6, 0), toZ)); r.add(lathe([[0, 0], [R.knob.r + 0.24, 0, RM.GOLD, 1], [R.knob.r + 0.22, 0.05], [R.knob.r + 0.14, 0.06, RM.BROWN, 1], [0, 0.06]], { seg: 52, mat: RM.GOLD }), chain(trans(R.knob.x, R.knob.y, 0), toZ));
     for (const a of [-1, 1]) for (const b of [-1, 1]) r.add(cyl(0.24, 0.2, { mat: RM.RUBBER, seg: 18 }), trans(a * 2.6, -R.h / 2 - 0.34, b * 0.8 - 1.36)); for (const s of [-1, 1]) box(r, 0.2, 0.22, 0.34, RM.GOLD, trans(s * 1.3, R.h / 2 + 0.24, -1.3), 0.06); r.add(rod([-1.3, R.h / 2 + 0.38, -1.3], [1.3, R.h / 2 + 0.38, -1.3], 0.1, { mat: RM.BROWN, seg: 14 }));
     items.radio = { meshData: r, T: TR, group: 'spojeni' }; items.stupnice = { meshData: one('stupnice', R.dial.w, RM.DIAL), T: mul(TR, trans(R.dial.x, R.dial.y, 0.1)), group: 'spojeni', lit: 0.25 };
@@ -190,7 +192,8 @@ export function build(atlas, P) {
     for (const s of [-1, 1]) for (const z of [-1, 1]) ph.add(loft([[1.3, 0.34, 0.2, -0.4 + z * 0.3], [1.55, 0.3, 0.17, -0.4 + z * 0.33], [1.86, 0.22, 0.13, -0.4 + z * 0.36]], RM.PHONE, 0.7, 20), trans(s * 0.5, 0, 0));
     const hs = new Mesh(), Q = []; for (let i = 0; i <= 30; i++) { const x = (i / 15 - 1) * 1.42, k = Math.abs(x / 1.42), y = 0.66 - 0.22 * k * k, T = norm([1, -0.44 * x / 2.0164, 0]), U = cross(T, [0, 0, 1]), ru = 0.165 + 0.12 * k ** 5, rv = 0.215 + 0.08 * k ** 5; Q.push(Array.from({ length: 28 }, (_, j) => { const t = j / 28 * 6.2832, a = pow(Math.cos(t), 0.8) * ru, b = pow(Math.sin(t), 0.8) * rv; return [x + U[0] * a, y + U[1] * a, b]; })); } hs.add(skin(Q, RM.PHONE));
     for (const s of [-1, 1]) { const C = chain(trans(s * 1.32, 0.08, 0), rot(-s * 0.26, 0, 0, 1)); hs.add(lathe([[0, -0.3], [0.37, -0.3, RM.PHONE, 1], [0.41, -0.4], [0.47, -0.45], [0.55, -0.43], [0.59, -0.35], [0.59, -0.22], [0.55, -0.04], [0.45, 0.16], [0.33, 0.32], [0.24, 0.42], [0, 0.46]], { seg: 44, mat: RM.PHONE }), C); decal(hs, 'mrizka', 0.68, chain(C, trans(0, -0.305, 0), toZ)); }
-    items.telefon = { meshData: ph, T: TP, group: 'spojeni' }; items.sluchatko = { meshData: hs, T: mul(TP, trans(0, 1.02, -0.4)), group: 'spojeni' }; items.snura = { meshData: coil(), T: TP, hide: true };
+    ph.add(lathe([[0, 0], [0.13, 0, RM.PHONE, 1], [0.12, 0.1], [0.075, 0.24], [0, 0.26]], { seg: 20, mat: RM.PHONE }), chain(trans(-1.12, 0.36, -0.35), rot(Math.PI / 2, 0, 0, 1))); // průchodka šňůry na levém boku
+    items.telefon = { meshData: ph, T: TP, group: 'spojeni' }; items.sluchatko = { meshData: hs, T: mul(TP, trans(0, 1.02, -0.4)), group: 'spojeni' }; for (let i = 0; i < CORD; i++) items['snura' + i] = { meshData: coil(!i, i === CORD - 1), T: TP, hide: true };
     { const c = [0, 1, 2].map((r) => T0[12 + r]); if (!N) occ([-17, -3.6, c[2]], [2.2, 2.6, W / 2]); const q = [0, 1, 2].map((r) => TR[12 + r] - T0[8 + r] * 1.3 * P.rs), a = 3.3 * P.rs, b = 3.1 * P.rs, d = 1.3 * P.rs; occ(q, N ? [a, b, d] : [d, b, a]); }
     hitT('spojeni', T0, [-W / 2, -1.4, -2.2], [N ? 2.1 : W / 2, 0.6, 2.3]); hitT('spojeni', TR, [-3.4, -3.2, -2.6], [3.4, 3.4, 0.6]); }
   // ---- jističe: litinová skříň s dvířky, uvnitř řada šesti černých otočných páček; každá je jedno nastavení ----

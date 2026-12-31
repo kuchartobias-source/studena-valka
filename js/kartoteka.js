@@ -1,11 +1,11 @@
 // Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé jsou spisy velitelů, proti kterým už hráč hrál, a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=15';
-import { SIDE } from './hud.js?v=15';
-import { PEOPLE } from './people.js?v=15';
-import { trans, rot, scale, mul, chain } from './mat.js?v=15';
-import { smooth, path } from './ink.js?v=15';
-import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=15';
-import * as store from './store.js?v=15';
+import { TITLE, rounds } from './play.js?v=16';
+import { SIDE } from './hud.js?v=16';
+import { PEOPLE } from './people.js?v=16';
+import { trans, rot, scale, mul, chain } from './mat.js?v=16';
+import { smooth, path } from './ink.js?v=16';
+import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=16';
+import * as store from './store.js?v=16';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');

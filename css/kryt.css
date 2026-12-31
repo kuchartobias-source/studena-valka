@@ -91,7 +91,7 @@ h2:focus { outline: none; }
    Plochy nesou inkoust přesně na tělesech ve scéně (pins.js); rozměry jsou v bodech listu, ne obrazovky. */
 .leti .pribito { will-change: transform; } .pribito { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #misto > * { transition: opacity .28s; } #misto.prilet > :not(.zpet):not(.knihovna) { opacity: 0; pointer-events: none; } #misto.prilet > :not(.zpet) * { pointer-events: none; }
-#misto > :is(.nastenka, .radio, .suplik, .jistice, .knihovna) { pointer-events: none; }
+#misto > :is(.nastenka, .radio, .suplik, .jistice, .knihovna, .priste) { pointer-events: none; }
 .tah { fill: none; stroke: #1e3c7a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; } .tah.psano { stroke-dashoffset: 0; visibility: visible; }
 
 /* tlačítka místnosti: pro klávesnici a čtečku; myš a prst míří rovnou na věci */
@@ -225,3 +225,7 @@ body.plocho { background: radial-gradient(circle at 50% 20%, #3a4d44, #18201c 75
 .plocho .suplik.cte .spis { display: none; }
 .spis > * { opacity: 0; } .plocho .spis > * { opacity: 1; }
 .vzit { border-radius: 50%; } .nastenka.skolem { visibility: hidden; }
+.scena .posuvnik { pointer-events: auto; } .posuvnik { cursor: grab; touch-action: none; border-radius: 26px; } .posuvnik:active { cursor: grabbing; } .posuvnik:hover { box-shadow: 0 0 0 5px #ffe9a033; } .posuvnik[aria-disabled="true"] { cursor: default; } .posuvnik i { display: none; pointer-events: none; } .dilek { pointer-events: none; }
+.plocho .posuvnik { background: linear-gradient(#241d18, #241d18) center / 80% 26px no-repeat; } .plocho .posuvnik i { display: block; position: absolute; left: 50%; top: 22%; bottom: 22%; width: 42px; margin-left: -21px; border-radius: 9px; background: #efe8d3; transform: translateX(var(--x, 0)); } .plocho :is(.dilek, .partii) { display: block; color: #fff; }
+.priste { display: grid; place-content: center; } .priste p { margin: 0 0 4%; color: #efe6cc; font: 600 104px/1.02 var(--pero-pismo); text-align: center; rotate: -4deg; text-shadow: 0 3px 14px #000c; } .priste span { display: block; padding: 0 .12em .1em; animation: priste 1s .75s cubic-bezier(.45, .05, .5, .95) both; } .priste span + span { animation-delay: 1.7s; animation-duration: .7s; } @keyframes priste { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@media (prefers-reduced-motion: reduce) { .priste span { animation: none; } }
