@@ -1,6 +1,6 @@
 // Dedukce: co všechno může soupeř tajit, když vidím jen veřejné tahy a hlášení. Žádné hádání, jen výčet možností s vahami.
-import { C, JOB, LOAD, PASS } from './pos.js?v=13';
-import { Game, zone, wipe, fits, sites, stock, haul, work, buildable } from './game.js?v=13';
+import { C, JOB, LOAD, PASS } from './pos.js?v=14';
+import { Game, zone, wipe, fits, sites, stock, haul, work, buildable } from './game.js?v=14';
 
 // Zvyklosti hráčů: idle = jak uvěřitelný je tah, ve kterém by podle této možnosti nemohlo pracovat nic; bluff = jak ochotně nabije ten, kdo bombu nemá, reply = a jak ochotně tím odpoví; sure = kolikrát častěji je bomba hotová, než by vyšlo z prostého výčtu (změřeno na partiích); prior = jak moc lidé staví tam, kam to mají kostky blízko; shy = jak neradi pracují vedle cizího Špióna
 export const TUNE = { idle: 0.1, waste: 0.1, bluff: 0.15, prior: 0.5, shy: 0.4, reply: 0.3, sure: 7, calm: 0.06, hush: 0.5, build: 6 }; // calm = jak často někdo drží tichou noc, ač by mohl pracovat, hush = totéž vedle cizího Špióna, build = jak spěchá s bombou, když na ni má

@@ -1,9 +1,9 @@
 // Výcvik: dvanáct lekcí přímo na stole, od toho, o co se hraje, až po půlnoc. Každý krok má úkol; když se nepovede, postaví se pozice znovu.
-import { Match } from './play.js?v=13';
-import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=13';
-import { Game, forge } from './game.js?v=13';
-import { Hud } from './hud.js?v=13';
-import * as store from './store.js?v=13';
+import { Match } from './play.js?v=14';
+import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=14';
+import { Game, forge } from './game.js?v=14';
+import { Hud } from './hud.js?v=14';
+import * as store from './store.js?v=14';
 const $ = (s) => document.querySelector(s);
 const TOPS = { t: 0, v: ROLL[FWD], o: ROLL[RIGHT] }; // kostka s daným znakem nahoře
 
@@ -80,12 +80,12 @@ export const LESSONS = [
     { ph: 1, text: 'Bombu nemáte, ale Silo má Vůdce na dosah. Nabít můžete <b>maketu</b>. Díly na ni nepotřebujete a soupeř vidí přesně totéž, co při bombě.', task: 'Nabijte maketu do Sila h4.', ok: (g, m, e) => kind(m) === LOAD && !e.live },
     { text: 'Teď musí soupeř hádat. <b>Ustoupí-li</b>, vyhráli jste 2 : 1, i když v Silu nic nebylo. <b>Zůstane-li</b>, maketa se o půlnoci ukáže a hraje se dál. Body nikdo nedostane, ale soupeř odehrál tři tahy po sobě.', next: true },
     { text: 'Kdy blafovat? Bomba je dvanáct prací a jedna konstrukce, takže <b>před čtrnáctým kolem</b> vám ji nikdo neuvěří. A neblafujte, dokud vám cizí Vůdce počítá uran.', next: true },
-    { text: 'Maketou se dá i <b>odpovědět</b>. Soupeř neví, co ve vašem Silu je, a když nechá klíč být, skončí partie <b>mírem 2 : 2</b>.', next: true }] },
+    { text: 'Maketou se dá i <b>odpovědět</b>. Soupeř neví, co ve vašem Silu je, a když nechá klíč být, skončí partie <b>mírem 1 : 1</b>. Otočí-li, prohráli jste, protože maketu odpálit nejde.', next: true }] },
   { id: 'pulnoc3', name: 'Půlnoc', text: 'Kdy otočit klíčem a kdy ne.', w: 'Kc1 Rh4 a2 b2 c2', b: 'Kd8 Rh5 e7 f7 g7', sites: Z0, armed: ['h4', 'h5'], hot: 'h4', steps: [
-    { text: 'Nabil-li jen jeden, Silo se o půlnoci otevře samo: bomba vyhrává, po maketě se hraje dál. Nabili-li <b>oba</b>, rozhodují klíče: každý tajně zvolí, zda otočí. Nechají-li ho být oba, je mír. Zkuste si tři takové půlnoci.', next: true },
+    { text: 'Nabil-li jen jeden, Silo se o půlnoci otevře samo: bomba vyhrává, po maketě se hraje dál. Nabili-li <b>oba</b>, rozhodují klíče: každý tajně zvolí, zda otočí. Bomba letí, jen když její majitel otočil. Zkuste si tři takové půlnoci.', next: true },
     { key: 'Soupeř nabil už v sedmém kole.', right: 1, good: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder rozhodl a máte 3 : 0.', wrong: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder by vyhrál 3 : 0.' },
-    { key: 'Váš Vůdce je za oponou celou partii. Viděl, jak soupeři čtyři díly rafinovaného uranu naráz zmizely, a žádná raketa to nebyla.', right: 0, good: 'Uran zmizel do bomby a ta by po úderu odpověděla sama. Když neotočí ani on, je mír 2 : 2.', wrong: 'Uran zmizel do bomby a ta po úderu odpoví sama. Byl by to zánik a nikdo by neměl nic.' },
-    { key: 'Váš Vůdce je za oponou od prvních kol. Soupeři viděl přibývat uran jeden po druhém a teď jich má tři. Nikdy žádný nezmizel.', right: 1, good: 'K bombě jsou potřeba čtyři díly a on víc než tři nikdy neměl. Mohl nabít jedině maketu.', wrong: 'K bombě jsou potřeba čtyři díly a on víc než tři nikdy neměl. V Silu tedy byla maketa a úder by vyhrál.' }] },
+    { key: 'Tentokrát je ve vašem Silu jen maketa.', live: false, right: 0, good: 'S maketou se otočit nedá. Soupeř měl bombu, ale zalekl se odpovědi a klíč nechal být: mír 1 : 1. Kdyby otočil, prohráli byste 0 : 3.', wrong: '' },
+    { key: 'Váš Vůdce je za oponou celou partii. Viděl, jak soupeři čtyři díly rafinovaného uranu naráz zmizely, a žádná raketa to nebyla. V jeho Silu je bomba.', any: true, good: 'Otočil i soupeř a je zánik 0 : 0. Kdyby klíč nechal být, vyhráli byste 3 : 0.', wrong: 'Klíč nechal být i soupeř a je mír 1 : 1. Kdyby otočil, prohráli byste 0 : 3. Mír tedy vznikne, jen když si oba věříte.' }] },
 ];
 
 export class Lesson extends Match {
@@ -110,7 +110,7 @@ export class Lesson extends Match {
     if (s.set) { this.l = { ...this.l, sites: undefined, stock: undefined, stock0: undefined, bomb0: undefined, stored1: undefined, armed: undefined, fuse: undefined, hot: undefined, burnt: undefined, empty: undefined, ...s.set }; this.g = this.open0(); this.deal(); this.app.sound.play('tah'); }
     if (s.next || s.setup) { s.before?.(this); this.show_ = s.show || null; this.refresh(); this.app.say(`${s.text.replace(/<[^>]+>/g, '')} ${s.task || ''}`); if (s.setup) { this.hud.note = () => {}; await this.setup(0); this.look = 0; } else await this.pad.ask(); if (this.dead) return; this.hud.job(null); this.show_ = null; this.refresh(); return; }
     if (s.before) s.before(this); const phase = () => { this.g.pos.turn = 0; if (s.ph !== undefined) this.g.pos.ph = s.ph; }; phase(); this.refresh(); this.app.say(`${(s.text || '').replace(/<[^>]+>/g, '')} ${s.task || ''}`); const back = this.snap(); let n = 0;
-    if (s.key) { const t = await this.hud.keys({ live: true, guess: '', from: 'Hlášení štábu', note: s.key }); const ok = t === !!s.right; this.app.sound.play(ok ? 'hlaseni' : 'prohra'); await this.pad.turn(`<p class="${ok ? 'dobre' : 'ukol-t'}">${ok ? 'Správně.' : 'Tentokrát ne.'}</p><p>${ok ? s.good : s.wrong}</p>`, this.k, this.l.steps.length); await this.pad.ask(); return; }
+    if (s.key) { const t = await this.hud.keys({ live: s.live !== false, guess: '', from: 'Hlášení štábu', note: s.key }), yes = s.any ? t : t === !!s.right, ok = s.any || yes; this.app.sound.play(ok ? 'hlaseni' : 'prohra'); await this.pad.turn(`<p class="${ok ? 'dobre' : 'ukol-t'}">${s.any ? 'Tohle nemá správnou odpověď.' : ok ? 'Správně.' : 'Tentokrát ne.'}</p><p>${yes ? s.good : s.wrong}</p>`, this.k, this.l.steps.length); await this.pad.ask(); return; }
     if (s.push) { await new Promise((ok) => this.hud.job([{ ...s.push, go: ok }])); if (this.dead) return; this.hud.job(null); this.app.sound.play('klik'); return; }
     if (s.pick) { while (!this.dead) { const x = await new Promise((ok) => { this.picker = ok; }); this.picker = null; if (s.pick(x)) { this.app.sound.play('hlaseni'); return; } this.flash('Tady to není. Která kostka právě přišla k dámě?', 'pozor'); } return; }
     while (!this.dead) {

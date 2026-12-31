@@ -113,32 +113,36 @@ Hlášení jsou povinná a pravdivá.
 
 **Nabil jen jeden:** silo se otevře. Bomba vyhrává 3 : 0. Byla-li v něm maketa, krize pomine, silo je zase prázdné a hraje se normálně dál. Na tahu je ten, kdo nabíjel.
 
-**Nabili oba:** každý se tajně rozhodne, zda **otočí klíčem**, nebo ho **nechá být**. Pak se odkryje obojí najednou. S maketou není co odpálit, bomba po cizím úderu odpoví sama.
+**Nabili oba:** každý se tajně rozhodne, zda **otočí klíčem**, nebo ho **nechá být**. Pak se odkryje obojí najednou. Bomba letí, jen když její majitel otočil. S maketou není co odpálit, takže s ní klíčem otočit nejde.
 
-| Mám bombu a… | Soupeř má bombu | Soupeř má maketu |
-|---|---|---|
-| **otočím klíčem** | zánik 0 : 0 | vyhrál jsem 3 : 0 |
-| **nechám klíč být** | mír 2 : 2, nebo zánik, když otočí on | mír 2 : 2 |
+| Já a soupeř | Bomba, klíč nechal | Bomba, klíčem otočil | Maketa |
+|---|---|---|---|
+| **Bomba, klíč nechám** | mír 1 : 1 | prohra 0 : 3 | mír 1 : 1 |
+| **Bomba, klíčem otočím** | výhra 3 : 0 | zánik 0 : 0 | výhra 3 : 0 |
+| **Maketa** | mír 1 : 1 | prohra 0 : 3 | mír 1 : 1 |
 
-Neotočí-li nikdo, zůstanou obě sila zavřená a je **mír**. Co v nich bylo, ukáže až odtajnění. Mír tedy klidně mohla uhlídat maketa.
+Neotočí-li nikdo, zůstanou obě sila zavřená a je **mír**. Co v nich bylo, ukáže až odtajnění.
 
 ## 8. Konec partie
 
 | Konec | Body |
 |---|---|
-| Úder na soupeře, který nemohl odpovědět; soupeř se vzdal mimo krizi | 3 : 0 |
-| Soupeř v krizi ustoupil | 2 : 1 |
-| Mír: nabili oba a nikdo neotočil klíčem | 2 : 2 |
+| Úder: soupeř po nabití bomby třikrát neuhnul, nebo o půlnoci otočil klíčem jen jeden | 3 : 0 |
+| Soupeř se vzdal mimo krizi, nebo hlásil nepravdu | 3 : 0 |
+| Soupeř v krizi ustoupil, ať před bombou, nebo před maketou | 2 : 1 |
+| Mír: nabili oba a nikdo neotočil klíčem | 1 : 1 |
 | Dohoda, třikrát stejná pozice nebo 50 kol bez jediné krize | 1 : 1 |
-| Zánik | 0 : 0 |
+| Zánik: otočili oba | 0 : 0 |
 
 - **Proč se ustupuje:** kdo ustoupí, má 1 bod, kdo schytá bombu, nemá nic. Zůstat se vyplatí, jen když si myslíte, že v silu je spíš maketa.
-- **Proč se blafuje:** vyjde-li maketa, máte 2 body. Nevyjde-li, partie běží dál, ale soupeř odehrál tři tahy po sobě a ví, že jste blafovali. A nabije-li soupeř také, maketa ho může od klíče odradit stejně dobře jako bomba.
-- **Proč se neotáčí klíčem:** otočit se vyplatí, jen když si myslíte, že je v soupeřově silu bomba nejvýš jednou ze tří.
+- **Proč se blafuje:** vyjde-li maketa, máte 2 body. Nevyjde-li, partie běží dál, ale soupeř odehrál tři tahy po sobě a ví, že jste blafovali.
+- **Maketa jako štít:** nabije-li soupeř první, můžete mu maketou odpovědět. Vyhrát s ní o půlnoci nejde, ale nechá-li klíč být, je mír.
 - Stejnou pozici určuje jen to, co je vidět. V krizi se o remíze nejedná.
+
+**Série:** hrajte předem domluvený počet partií, třeba čtyři nebo šest. Po každé si vyměňte strany a body sčítejte. Vyhrává, kdo jich má po poslední partii víc. Tajné listy ani obsah sil mezi partiemi neukazujte, odtajněte je až po celé sérii.
 
 ## 9. Hra bez počítače
 
-Každou směnu a každou změnu na tajném listu zapisujte s číslem tahu, i tichou noc. V náhodném módu hází zasaženou kostkou její majitel, soupeř u toho je. Po partii se listy ukážou a nepravdivé hlášení znamená prohru 0 : 3.
+Každou směnu a každou změnu na tajném listu zapisujte s číslem tahu, i tichou noc. V náhodném módu hází zasaženou kostkou její majitel, soupeř u toho je. Po partii, a v sérii až po té poslední, se listy ukážou a nepravdivé hlášení znamená prohru 0 : 3.
 
 Na webu hlídá hlášení počítač. Při hře na dálku smíte partii ukončit výhrou, když se soupeř tři minuty neozve nebo deset minut netáhne.

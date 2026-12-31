@@ -1,9 +1,9 @@
 // Předpis DEFCON: kniha, která přiletí z poličky, otevře se a listuje se v ní opravdovými listy.
 // Text je z PRAVIDLA.md, stránky se zalomí podle velikosti knihy; psací stroj je předpis, pero jsou poznámky předchozí služby.
-import { ICONS } from './icons.js?v=13';
-import { cover } from './signs.js?v=13';
-import { line, path } from './ink.js?v=13';
-import { mul, trans } from './mat.js?v=13';
+import { ICONS } from './icons.js?v=14';
+import { cover } from './signs.js?v=14';
+import { line, path } from './ink.js?v=14';
+import { mul, trans } from './mat.js?v=14';
 
 // ---------- obrázky ----------
 const paths = (n) => ICONS[n].map((d) => `<path d="${d}"/>`).join('');
@@ -21,8 +21,8 @@ const FIG = {
   4: () => svg(330, 154, `${ic('tezba', 14, 6, 46)}${ic('obohaceni', 124, 6, 46)}${ic('vyzkum', 124, 86, 46)}${T(37, 68, 'důl')}${T(147, 68, 'rafinerie')}${T(147, 150, 'stanice')}${arrow(70, 29, 114, 29)}${arrow(178, 33, 208, 55)}${arrow(178, 107, 208, 87)}<g font-size="17" font-weight="700" fill="#a82a19">${T(208, 32, '4×', 'font-weight="700"')}${T(208, 122, '4×', 'font-weight="700"')}</g><path d="M252 108V62C254 24 288 24 290 62V108Z" fill="#c8321f"/><path d="M246 108H296V118H246Z" fill="#6d7872"/>${T(271, 140, 'bomba')}${ic('konstrukce', 214, 54, 33)}`),
   5: () => svg(320, 236, `<g transform="translate(56 4)">${mini((s, x, y, k) => { const f = s & 7, r = s >> 3, q = Math.abs(f - 2) <= 1 && Math.abs(r - 4) <= 1, b = f < 7 && r > 3 && r < 6 && Math.abs(f - 5) === r - 2; return (q ? `<rect x="${x}" y="${y}" width="${k}" height="${k}" fill="#e9b62b" opacity=".6"/>` : '') + (b ? `<circle cx="${x + k / 2}" cy="${y + k / 2}" r="8" fill="none" stroke="#a82a19" stroke-width="3"/>` : '') + (s === 34 ? T(x + k / 2, y + 20, 'Š', 'font-size="21" font-weight="700"') : s === 21 ? T(x + k / 2, y + 20, 'R', 'font-size="21" font-weight="700"') : ''); })}</g><text x="160" y="231" text-anchor="middle">Co slyší Špión a kam dostřelí rampa</text>`),
   6: () => svg(320, 236, `<g transform="translate(56 4)">${mini((s, x, y, k) => (s >> 3 > 2 && (s & 7) < 7 ? `<rect x="${x}" y="${y}" width="${k}" height="${k}" fill="#c8321f" opacity=".38"/>` : '') + (s === 31 ? `<path d="M${x + 5} ${y + 23}V${y + 13}C${x + 6} ${y + 1} ${x + 20} ${y + 1} ${x + 21} ${y + 13}V${y + 23}Z" fill="#1c2421"/>` : s === 59 ? T(x + k / 2, y + 20, 'V', 'font-size="21" font-weight="700"') : ''))}</g><text x="160" y="231" text-anchor="middle">Silo na h4 dostřelí na Vůdce až na d8</text>`),
-  7: () => svg(330, 190, `<g font-size="12.4">${T(192, 16, 'soupeř klíč nechal')}${T(288, 16, 'otočil')}<rect x="140" y="26" width="104" height="70" fill="#2f5d50"/><rect x="248" y="26" width="78" height="70" fill="#8f2013"/><rect x="140" y="100" width="104" height="70" fill="#8f2013"/><rect x="248" y="100" width="78" height="70" fill="#8f2013"/><g fill="#fff">${T(192, 67, 'mír', 'fill="#fff"')}${T(287, 67, 'zánik', 'fill="#fff"')}${T(192, 141, 'zánik', 'fill="#fff"')}${T(287, 141, 'zánik', 'fill="#fff"')}</g><text x="4" y="64">nechám klíč být</text><text x="4" y="140">otočím klíčem</text></g>${T(165, 188, 'Nabili oba a oba mají bombu')}`),
-  8: () => svg(330, 120, `<g font-size="31">${T(44, 56, '3 : 0', 'fill="#1f4138"')}${T(125, 56, '2 : 1', 'fill="#5b6236"')}${T(206, 56, '2 : 2', 'fill="#2b5f8f"')}${T(287, 56, '0 : 0', 'fill="#8f2013"')}</g>${T(44, 84, 'úder')}${T(125, 84, 'ústup')}${T(206, 84, 'mír')}${T(287, 84, 'zánik')}`),
+  7: () => { const C = [['mír', 'prohra', 'mír'], ['výhra', 'zánik', 'výhra'], ['mír', 'prohra', 'mír']], F = { mír: '#2f5d50', výhra: '#2b5f8f', prohra: '#8f2013', zánik: '#26241d' }; return svg(330, 176, `<g font-size="12">${T(153, 14, 'klíč nechal')}${T(224, 14, 'otočil')}${T(293, 14, 'maketa')}${C.map((r, y) => r.map((w, x) => `<rect x="${120 + x * 70}" y="${22 + y * 44}" width="66" height="40" fill="${F[w]}"/>${T(153 + x * 70, 46 + y * 44, w, 'fill="#fff"')}`).join('')).join('')}<text x="4" y="46">klíč nechám</text><text x="4" y="90">otočím</text><text x="4" y="134">mám maketu</text></g>${T(165, 172, 'Nabili oba: vlevo já, nahoře soupeř')}`); },
+  8: () => svg(330, 120, `<g font-size="31">${T(44, 56, '3 : 0', 'fill="#1f4138"')}${T(125, 56, '2 : 1', 'fill="#5b6236"')}${T(206, 56, '1 : 1', 'fill="#2b5f8f"')}${T(287, 56, '0 : 0', 'fill="#8f2013"')}</g>${T(44, 84, 'úder')}${T(125, 84, 'ústup')}${T(206, 84, 'mír')}${T(287, 84, 'zánik')}`),
   9: () => svg(320, 150, `<g transform="rotate(-4 160 75)"><rect x="70" y="8" width="180" height="134" fill="#fffaea" stroke="#1c2421" stroke-width="2"/><g font-family="Courier Prime,monospace" font-size="14" font-weight="400"><text x="84" y="36">4. +1 uran</text><text x="84" y="60">7. rafinováno: 2</text><text x="84" y="84">9. tichá noc</text><text x="84" y="108">14. h4: MAKETA</text></g></g>`),
 };
 // Malý překladač PRAVIDLA.md: jediný zdroj pravidel pro web i pro čtení
@@ -38,7 +38,7 @@ function md(src) {
   return out.join('');
 }
 let book = null;
-const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=13')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
+const chapters = async () => { if (book) return book; const t = await (await fetch('PRAVIDLA.md?v=14')).text(), [intro, ...rest] = t.replace(/\r/g, '').split('\n## '); return (book = [{ n: 0, name: 'O co jde', html: md(intro.split('\n').slice(1).join('\n')) }, ...rest.map((c) => { const [h, ...b] = c.split('\n'), m = h.match(/^(\d+)\. (.*)/); return { n: +m[1], name: m[2], html: md(b.join('\n')) }; })]); };
 
 // ---------- poznámky perem: jen to, co z předpisu plyne ----------
 const NOTE = { 0: 'Tak hlavně neuhnout dřív, než vím, co má on!', 1: 'rohem ano, hranou NE', 2: 'nejdřív kostka, pak figura!!', 3: 'krok = Výzkum, skok = Těžba, úkrok = Rafinace!', 4: 'nabil před čtrnáctým kolem = maketa', 5: 'chycený Vůdce = bomba v tahu!!', 6: 'z rohu se neutíká', 7: 'mám maketu → tvářit se klidně', 8: 'dvakrát ustoupit = pořád dva body', 9: 'propiska zase zmizela' };
