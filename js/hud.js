@@ -1,9 +1,9 @@
 // Pult velitele: všechno kolem desky je nějaká věc. Trezor se zásobami, notýsek rozvědky, fax, budík, monitor, horká linka, bílá vlajka. Kreslí jen to, co mu partie řekne.
-import { svgIcon, JOBS } from './icons.js?v=14';
-import { Blok } from './blok.js?v=14';
-import { name } from './pos.js?v=14';
-import { zone } from './game.js?v=14';
-import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=14';
+import { svgIcon, JOBS } from './icons.js?v=15';
+import { Blok } from './blok.js?v=15';
+import { name } from './pos.js?v=15';
+import { zone } from './game.js?v=15';
+import { VECI, telefon, vlajka, reproduktor, smerovka, fax, cedulka, budik, ruda, barel, slozka, klic, magnetofon } from './veci.js?v=15';
 
 export const SIDE = ['Západ', 'Východ'], SIDE2 = ['Západu', 'Východu'], OBJ = ['důl', 'rafinerie', 'výzkumná stanice'], OBJ4 = ['důl', 'rafinerii', 'výzkumnou stanici'], SIGN = ['Těžba', 'Rafinace', 'Výzkum'];
 export const WORDS = [[0.01, 'jistě maketa'], [0.35, 'spíš maketa'], [0.65, 'nejisté'], [0.985, 'spíš bomba'], [2, 'jistě bomba']];
@@ -80,8 +80,8 @@ export class Hud {
   form(head, text, [yes, no], thing) { const box = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 5L26 4L27 26L3 27Z"/><path class="fajfka" d="M6 14L13 23L29 1"/></svg>'; return this.window(`<div class="listek-s" role="dialog" aria-label="${head}">${thing ? VECI[thing]() : ''}<p class="hlavicka">Kryt č. 11, služební lístek</p><h2>${head}</h2><p>${text}</p><div><button data-v="1">${box}${yes}</button><button data-v="">${box}${no}</button></div></div>`); }
   // Panel s klíčem: nabito mají oba
   keys({ live, guess, from, note }) {
-    const K = this.m.R?.key !== false; // podle starších pravidel odpovídala bomba sama
-    return this.window(`<div class="panel" role="dialog" aria-label="Půlnoc"><i class="sr"></i><i class="sr"></i><i class="sr"></i><i class="sr"></i><h2>Půlnoc</h2><p>V silu máte <b>${live ? 'bombu' : 'jen maketu'}</b>. Nabito má i soupeř.${guess ? ` Štáb odhaduje: <b>${guess}</b>.` : ''}</p>${note ? `<div class="telegram"><b>${from}</b>${note}</div>` : ''}<div class="klice"><button class="klic odpal" data-v="1" ${live ? '' : 'disabled'}>${klic()}<b>Otočit klíčem</b><span>${!live ? 'S maketou není co odpálit.' : K ? 'Neotočí-li soupeř, vyhráli jste 3 : 0. Otočí-li také, je to zánik 0 : 0.' : 'Má-li soupeř maketu, vyhráli jste. Má-li bombu, je to zánik.'}</span></button><button class="klic" data-v="0">${klic()}<b>Nechat klíč být</b><span>${K ? 'Neotočí-li ani soupeř, je mír 1 : 1. Otočí-li, prohráli jste 0 : 3.' : live ? 'Neotočí-li ani on, sila zůstanou zavřená a je mír.' : 'Uvěří-li soupeř, že máte bombu, je mír.'}</span></button></div></div>`).then((x) => x === '1');
+    const K = this.m.R?.key !== false, D = this.m.R?.doom !== false; // podle starších pravidel odpovídala bomba sama a zánik byl 0 : 0
+    return this.window(`<div class="panel" role="dialog" aria-label="Půlnoc"><i class="sr"></i><i class="sr"></i><i class="sr"></i><i class="sr"></i><h2>Půlnoc</h2><p>V silu máte <b>${live ? 'bombu' : 'jen maketu'}</b>. Nabito má i soupeř.${guess ? ` Štáb odhaduje: <b>${guess}</b>.` : ''}</p>${note ? `<div class="telegram"><b>${from}</b>${note}</div>` : ''}<div class="klice"><button class="klic odpal" data-v="1" ${live ? '' : 'disabled'}>${klic()}<b>Otočit klíčem</b><span>${!live ? 'S maketou není co odpálit.' : K ? 'Neotočí-li soupeř, vyhráli jste 3 : 0. Otočí-li také, je to zánik ' + (D ? '−1 : −1.' : '0 : 0.') : 'Má-li soupeř maketu, vyhráli jste. Má-li bombu, je to zánik.'}</span></button><button class="klic" data-v="0">${klic()}<b>Nechat klíč být</b><span>${K ? 'Neotočí-li ani soupeř, je mír 1 : 1. Otočí-li, prohráli jste 0 : 3.' : live ? 'Neotočí-li ani on, sila zůstanou zavřená a je mír.' : 'Uvěří-li soupeř, že máte bombu, je mír.'}</span></button></div></div>`).then((x) => x === '1');
   }
   // Rada při rozmisťování základen
   note(v, site, n) {

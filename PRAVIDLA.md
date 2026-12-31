@@ -118,7 +118,7 @@ Hlášení jsou povinná a pravdivá.
 | Já a soupeř | Bomba, klíč nechal | Bomba, klíčem otočil | Maketa |
 |---|---|---|---|
 | **Bomba, klíč nechám** | mír 1 : 1 | prohra 0 : 3 | mír 1 : 1 |
-| **Bomba, klíčem otočím** | výhra 3 : 0 | zánik 0 : 0 | výhra 3 : 0 |
+| **Bomba, klíčem otočím** | výhra 3 : 0 | zánik −1 : −1 | výhra 3 : 0 |
 | **Maketa** | mír 1 : 1 | prohra 0 : 3 | mír 1 : 1 |
 
 Neotočí-li nikdo, zůstanou obě sila zavřená a je **mír**. Co v nich bylo, ukáže až odtajnění.
@@ -132,11 +132,12 @@ Neotočí-li nikdo, zůstanou obě sila zavřená a je **mír**. Co v nich bylo,
 | Soupeř v krizi ustoupil, ať před bombou, nebo před maketou | 2 : 1 |
 | Mír: nabili oba a nikdo neotočil klíčem | 1 : 1 |
 | Dohoda, třikrát stejná pozice nebo 50 kol bez jediné krize | 1 : 1 |
-| Zánik: otočili oba | 0 : 0 |
+| Zánik: otočili oba | −1 : −1 |
 
 - **Proč se ustupuje:** kdo ustoupí, má 1 bod, kdo schytá bombu, nemá nic. Zůstat se vyplatí, jen když si myslíte, že v silu je spíš maketa.
 - **Proč se blafuje:** vyjde-li maketa, máte 2 body. Nevyjde-li, partie běží dál, ale soupeř odehrál tři tahy po sobě a ví, že jste blafovali.
 - **Maketa jako štít:** nabije-li soupeř první, můžete mu maketou odpovědět. Vyhrát s ní o půlnoci nejde, ale nechá-li klíč být, je mír.
+- **Proč nechat klíč být:** otočíte-li a soupeř také, máte −1, tedy míň než za prohru. Otočit se vyplatí, jen když si myslíte, že soupeř klíč spíš nechá být nebo má maketu.
 - Stejnou pozici určuje jen to, co je vidět. V krizi se o remíze nejedná.
 
 **Série:** hrajte předem domluvený počet partií, třeba čtyři nebo šest. Po každé si vyměňte strany a body sčítejte. Vyhrává, kdo jich má po poslední partii víc. Tajné listy ani obsah sil mezi partiemi neukazujte, odtajněte je až po celé sérii.

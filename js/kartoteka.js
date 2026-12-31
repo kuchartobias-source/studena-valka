@@ -1,11 +1,11 @@
 // Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé jsou spisy velitelů, proti kterým už hráč hrál, a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=14';
-import { SIDE } from './hud.js?v=14';
-import { PEOPLE } from './people.js?v=14';
-import { trans, rot, scale, mul, chain } from './mat.js?v=14';
-import { smooth, path } from './ink.js?v=14';
-import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=14';
-import * as store from './store.js?v=14';
+import { TITLE, rounds } from './play.js?v=15';
+import { SIDE } from './hud.js?v=15';
+import { PEOPLE } from './people.js?v=15';
+import { trans, rot, scale, mul, chain } from './mat.js?v=15';
+import { smooth, path } from './ink.js?v=15';
+import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=15';
+import * as store from './store.js?v=15';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -15,7 +15,7 @@ const many = (n) => (n ? `${n} ${n === 1 ? 'partie' : n < 5 ? 'partie' : 'parti�
 export function cabinet(app) {
   const t = app.table, S = app.sound, wrap = el('div', 'suplik', '<h2 class="skryt">Kartotéka</h2><p class="skryt" role="status"></p>'), WHO = [...FIVE.filter(met), null]; let no = t.plan.open ?? 5, cards = [], pulled = null, prize = null, busy = false;
   const name = () => 'zasuvka' + no, mine = (k) => store.archive.list().filter((g) => (k ? g.mode === 'ai' && g.style === k : !(g.mode === 'ai' && FIVE.includes(g.style))));
-  const short = (g) => { const [a, b] = g.over.score; if (a === b) return a ? (g.over.kind === 'mir' ? 'mír' : 'remíza') : 'zánik'; const w = a > b ? 0 : 1; return g.mode === 'hot' ? `vyhrál ${SIDE[w]}` : w === g.side ? 'výhra' : 'prohra'; };
+  const short = (g) => { const [a, b] = g.over.score; if (a === b) return { mir: 'mír', zanik: 'zánik' }[g.over.kind] || 'remíza'; const w = a > b ? 0 : 1; return g.mode === 'hot' ? `vyhrál ${SIDE[w]}` : w === g.side ? 'výhra' : 'prohra'; };
   const slide = (k, out, ms) => { const i = t.things[k]; if (!i) return Promise.resolve(); const a = i.out || 0, b = out ? 2.72 : 0; i.out = b; return t.tween(ms || 1, (q) => { const v = a + (b - a) * q; i.move = v ? trans(0, 0, v) : null; }); };
   const clear = () => { for (const c of cards) { delete t.things[c.key]; delete t.things[c.lid]; c.b.remove(); c.card?.remove(); } delete t.things.nalez; prize?.remove(); prize = pulled = null; cards = []; wrap.classList.remove('cte'); };
   const tags = () => t.labels(Object.fromEntries(WHO.map((k, i) => ['jmeno' + i, [k ? PEOPLE[k].name : 'Ostatní partie', many(mine(k).length)]]))); // jméno je napsané přímo na složce

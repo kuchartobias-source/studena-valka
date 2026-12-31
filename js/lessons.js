@@ -1,9 +1,9 @@
 // Výcvik: dvanáct lekcí přímo na stole, od toho, o co se hraje, až po půlnoc. Každý krok má úkol; když se nepovede, postaví se pozice znovu.
-import { Match } from './play.js?v=14';
-import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=14';
-import { Game, forge } from './game.js?v=14';
-import { Hud } from './hud.js?v=14';
-import * as store from './store.js?v=14';
+import { Match } from './play.js?v=15';
+import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=15';
+import { Game, forge } from './game.js?v=15';
+import { Hud } from './hud.js?v=15';
+import * as store from './store.js?v=15';
 const $ = (s) => document.querySelector(s);
 const TOPS = { t: 0, v: ROLL[FWD], o: ROLL[RIGHT] }; // kostka s daným znakem nahoře
 
@@ -85,7 +85,7 @@ export const LESSONS = [
     { text: 'Nabil-li jen jeden, Silo se o půlnoci otevře samo: bomba vyhrává, po maketě se hraje dál. Nabili-li <b>oba</b>, rozhodují klíče: každý tajně zvolí, zda otočí. Bomba letí, jen když její majitel otočil. Zkuste si tři takové půlnoci.', next: true },
     { key: 'Soupeř nabil už v sedmém kole.', right: 1, good: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder rozhodl a máte 3 : 0.', wrong: 'Bomba je dvanáct prací, takže v sedmém kole mohl nabít jedině maketu. Úder by vyhrál 3 : 0.' },
     { key: 'Tentokrát je ve vašem Silu jen maketa.', live: false, right: 0, good: 'S maketou se otočit nedá. Soupeř měl bombu, ale zalekl se odpovědi a klíč nechal být: mír 1 : 1. Kdyby otočil, prohráli byste 0 : 3.', wrong: '' },
-    { key: 'Váš Vůdce je za oponou celou partii. Viděl, jak soupeři čtyři díly rafinovaného uranu naráz zmizely, a žádná raketa to nebyla. V jeho Silu je bomba.', any: true, good: 'Otočil i soupeř a je zánik 0 : 0. Kdyby klíč nechal být, vyhráli byste 3 : 0.', wrong: 'Klíč nechal být i soupeř a je mír 1 : 1. Kdyby otočil, prohráli byste 0 : 3. Mír tedy vznikne, jen když si oba věříte.' }] },
+    { key: 'Váš Vůdce je za oponou celou partii. Viděl, jak soupeři čtyři díly rafinovaného uranu naráz zmizely, a žádná raketa to nebyla. V jeho Silu je bomba.', any: true, good: 'Otočil i soupeř a je zánik −1 : −1, tedy hůř než prohra. Kdyby klíč nechal být, vyhráli byste 3 : 0.', wrong: 'Klíč nechal být i soupeř a je mír 1 : 1. Kdyby otočil, prohráli byste 0 : 3. I to je ale pro vás lepší než zánik −1 : −1.' }] },
 ];
 
 export class Lesson extends Match {

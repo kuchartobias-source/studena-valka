@@ -1,8 +1,8 @@
 // Počítačový velitel. Vidí jen to, co by viděl člověk na jeho místě: desku, veřejná hlášení a vlastní tajný list.
 // Oceňuje postavení (zbrojení, sila, Špióni, rakety, hlídky, Vůdce) a k němu úsudek o soupeři (belief.js); zkouší všechny své pohyby.
-import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=14';
-import { RULES, zone, inZone, near, work, fits, stock, haul, begin } from './game.js?v=14';
-import { Belief, TUNE } from './belief.js?v=14';
+import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=15';
+import { RULES, zone, inZone, near, work, fits, stock, haul, begin } from './game.js?v=15';
+import { Belief, TUNE } from './belief.js?v=15';
 
 // ---------- vzdálenost kostky k práci ----------
 const ST = 64 * 24;
@@ -89,10 +89,12 @@ export class Brain {
     for (const s of g.freeSites(this.side)) { const site = [...S.site]; site[j] = s; const v = -tempi(D, this.side, { ...S, site }, this.R) * 10 - col[(s ^ s >> 3) & 1] * 8 - (g.spyNear(this.side ^ 1, s) ? 14 : 0) + this.rnd() * 14; if (v > best) { best = v; at = s; } }
     return at;
   }
-  // Půlnoc, nabili oba: otočit klíčem? Podle bodů se to vyplatí vždycky (3 místo 1, když soupeř neotočí, jinak tak jako tak 0). Klíč tedy nechává jen povaha: st.mir = jak často.
-  midnight(g) { this.sync(g.log); if (!g.live(this.side)) return false; const q = this.q = this.foe.pLive(); if (this.R.key) return this.rnd() >= (this.st.mir || 0); return (1 - q) * 3 + this.st.risk * 0.5 > 2 * (1 - q * this.turns(this.me.pLive())) + (this.rnd() - 0.5) * 0.02 * this.noise; }
-  both() { const a = 1 - (this.st.mir || 0); return 0.25 * (1 + 2 * a); } // co čekám, když mají bombu oba: soupeř otočí asi třikrát ze čtyř
-  fires() { return 3 - 2 * (this.st.mir || 0); } // a když má soupeř maketu
+  // Půlnoc, nabili oba: otočit klíčem? Neotočí-li soupeř, získám 3 místo 1, otočí-li, ztratím -1 místo 0. Vyplatí se to, dokud otočí s pravděpodobností pod 2/3.
+  // V rovnováze tedy otáčím ve 2/3 : q případů (q = jak moc věřím, že má bombu); povaha to posune, jen hazardér otočí vždycky. Do r < 11 byl zánik 0 : 0 a klíč nechávala jen povaha.
+  rate(q) { const m = this.st.mir || 0; if (!this.R.doom) return 1 - m; return m || this.st === EVEN ? Math.max(0.1, Math.min(1, Math.min(1, 2 / (3 * q + 1e-9)) - (m ? (m - 0.15) * 0.6 : 0))) : 1; }
+  midnight(g) { this.sync(g.log); if (!g.live(this.side)) return false; const q = this.q = this.foe.pLive(); if (this.R.key) return this.rnd() < this.rate(q); return (1 - q) * 3 + this.st.risk * 0.5 > 2 * (1 - q * this.turns(this.me.pLive())) + (this.rnd() - 0.5) * 0.02 * this.noise; }
+  both() { if (this.R.doom) return 1 / 3; const a = 1 - (this.st.mir || 0); return 0.25 * (1 + 2 * a); } // co čekám, když mají bombu oba: soupeř otočí asi třikrát ze čtyř
+  fires(q) { return 1 + 2 * this.rate(q); } // a když má soupeř maketu
   turns(q) { return sig((0.37 - q) / 0.07); } // jak pravděpodobně otočí ten, kdo má bombu a mému silu věří na q
 
   // ---------- postavení z mého pohledu ----------
@@ -173,7 +175,7 @@ export class Brain {
   // Krize: soupeř nabil a já mám několik tahů po sobě. Poslední pohyb rozhodne: věřím, nevěřím, odpovím, nebo ustoupím.
   verdict(g) {
     const q = this.foe.pLive(), hot = g.ready(this.side), can = g.orders().filter((m) => (m >> 12 & 15) === LOAD)[0], jit = () => (this.rnd() - 0.5) * 0.02 * this.noise, s0 = g.loaded(this.side ^ 1)[0], e = s0 === undefined ? 99 : this.escape(g.pos, this.side, s0), L = [[(1 - q) * (this.R.open ? Math.min(2.1, this.v0(this.T1) + 0.15) : 2) + this.st.nerv + jit(), 'stay'], [1 + jit(), 'yield']]; if (e <= g.fuse.left && e > 0) L.push([1.3 + jit(), 'flee', mv(g.pos.k[this.side], this.way)]);
-    if (can !== undefined && this.R.key) { if (hot) L.push([(1 - q) * this.fires() + q * this.both() + jit(), 'live', can]); L.push([1 - q * 0.75 - 0.1 + this.st.bluff * 0.6 + jit(), 'dummy', can]); }
+    if (can !== undefined && this.R.key) { if (hot) L.push([(1 - q) * this.fires(q) + q * this.both() + jit(), 'live', can]); L.push([1 - q * (this.R.doom ? 2 / 3 : 0.75) - 0.1 + this.st.bluff * 0.6 + jit(), 'dummy', can]); }
     else if (can !== undefined) { const h = this.me.pHot(), r = h / (h + (1 - h) * TUNE.reply + 1e-9), tp = this.turns(r); if (hot) L.push([Math.max((1 - q) * 3, 2 * (1 - q * tp)) + 0.3, 'live', can]); L.push([2 * (1 - q * tp) - 0.1 + this.st.bluff * 0.6 + jit(), 'dummy', can]); } return L.sort((a, b) => b[0] - a[0])[0];
   }
 

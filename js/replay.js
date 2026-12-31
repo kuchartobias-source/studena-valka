@@ -1,8 +1,8 @@
 // Odtajněná partie: krok za krokem, s oběma trezory otevřenými.
-import { Match } from './play.js?v=14';
-import { Game, stock } from './game.js?v=14';
-import { Hud } from './hud.js?v=14';
-import { mv, PASS } from './pos.js?v=14';
+import { Match } from './play.js?v=15';
+import { Game, stock } from './game.js?v=15';
+import { Hud } from './hud.js?v=15';
+import { mv, PASS } from './pos.js?v=15';
 const HOLD = mv(0, 0, PASS);
 const $ = (s) => document.querySelector(s);
 

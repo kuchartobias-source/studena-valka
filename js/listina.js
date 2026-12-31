@@ -1,7 +1,7 @@
 // Konec partie: na stole leží listina, kterou už druhá strana podepsala. Můj podpis vrací hráče do krytu, příloha přehraje odtajněný záznam, razítko si vynutí odvetu.
-import { signature, path, line, write } from './ink.js?v=14';
-import { zasobnik } from './veci.js?v=14';
-const SIDE = ['Západ', 'Východ'], GEN = ['Západu', 'Východu'], wait = (ms) => new Promise((r) => setTimeout(r, ms)), half = (v) => String(v).replace('.5', '½');
+import { signature, path, line, write } from './ink.js?v=15';
+import { zasobnik } from './veci.js?v=15';
+const SIDE = ['Západ', 'Východ'], GEN = ['Západu', 'Východu'], wait = (ms) => new Promise((r) => setTimeout(r, ms)), half = (v) => String(v).replace('.5', '½').replace('-', '−');
 const sign = (side) => `<svg viewBox="0 0 300 108" class="rukou" aria-hidden="true">${signature(side).map((d) => path(d, 'podpisovy psano')).join('')}</svg>`;
 const znak = '<svg class="znak" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="30" cy="30" r="27" stroke-width="2.4"/><circle cx="30" cy="30" r="22.500" stroke-width="1"/></g><g fill="currentColor"><path d="M30 12L34 24H47L36.500 31.500L40.500 44L30 36.500L19.500 44L23.500 31.500L13 24H26Z"/></g></svg>';
 const TEXT = {

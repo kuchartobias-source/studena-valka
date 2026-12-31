@@ -1,5 +1,5 @@
 // Věci kolem stolu, nakreslené: telefon, vlajka, obálka, guma, spínač, budík, reproduktor… Nic na pultu není jen tlačítko.
-import { ICONS } from './icons.js?v=14';
+import { ICONS } from './icons.js?v=15';
 const svg = (w, h, body, cls = '') => `<svg class="vec ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
 const ik = (n, x, y, s, c = '#1c2421') => `<g transform="translate(${x} ${y}) scale(${s / 100})" fill="${c}" fill-rule="evenodd">${ICONS[n].map((d) => `<path d="${d}"/>`).join('')}</g>`;
 const screw = (x, y, a = 30) => `<g transform="translate(${x} ${y}) rotate(${a})"><circle r="3.4" fill="#8f9a93"/><circle r="3.4" fill="none" stroke="#2b3530" stroke-width=".8"/><path d="M-2.4 0H2.4" stroke="#2b3530" stroke-width="1.2"/></g>`;

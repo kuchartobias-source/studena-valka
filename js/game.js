@@ -1,6 +1,6 @@
 // Pravidla hry DEFCON nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, ARM, LANE, name } from './pos.js?v=14';
+import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, ARM, LANE, name } from './pos.js?v=15';
 
 export const RULES = {
   enr: 4,      // kolik rafinovaného uranu potřebuje hlavice
@@ -17,11 +17,12 @@ export const RULES = {
   depot: true, // místo Civilní obrany je Skladiště: co do sebe převezme, je v bezpečí; spáleniště nejsou
   build: true, // bomba nevznikne sama, staví se jako jedna ze směn (3), a směnu si majitel po obou pohybech vždy volí sám, i tichou noc (−1)
   key: true,   // vyletí jen bomba, ke které majitel otočil klíčem; sama neodpoví a mír je 1 : 1
+  doom: true,  // zánik je horší než prohra: -1 : -1
   dice: false, // náhodný mód: zasaženou kostkou se hodí
   mix: null,   // a na začátku se hodilo všemi kostkami: polohy kostek Západu a–g, pak Východu a–g
   co: true,    // místo druhého sila stojí Civilní obrana (partie zapsané do konce roku 2026 měly sila dvě)
 };
-export const old = (n, r, mix = null) => ({ ...RULES, depot: r > 8, build: r > 8, dice: r === 8 || r > 8 && !!mix, mix: r > 8 ? mix : null, enr: n, res: n, co: r > 4, forge: r > 5, lane: r > 6, open: r > 6, ramp: r > 7, key: r > 9 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, r < 7 = šachové rozestavění, odhalená maketa prohrává, r < 8 = chycený Špión z partie mizí a na vlastní kostku nesmí nikdo, r < 9 = Civilní obrana, spáleniště a bomba, která vznikne sama, r < 10 = mír 2 : 2 a bomba, která po cizím úderu odpoví sama, mix = hody ze začátku partie v náhodném módu, n = 3 je zrušená krátká partie
+export const old = (n, r, mix = null) => ({ ...RULES, depot: r > 8, build: r > 8, dice: r === 8 || r > 8 && !!mix, mix: r > 8 ? mix : null, enr: n, res: n, co: r > 4, forge: r > 5, lane: r > 6, open: r > 6, ramp: r > 7, key: r > 9, doom: r > 10 }); // pravidla, podle kterých se hrála uložená partie: r < 5 = dvě sila, r < 6 = hotová bomba nemá vlastní místo, r < 7 = šachové rozestavění, odhalená maketa prohrává, r < 8 = chycený Špión z partie mizí a na vlastní kostku nesmí nikdo, r < 9 = Civilní obrana, spáleniště a bomba, která vznikne sama, r < 10 = mír 2 : 2 a bomba, která po cizím úderu odpoví sama, r < 11 = zánik 0 : 0, mix = hody ze začátku partie v náhodném módu, n = 3 je zrušená krátká partie
 export const roll14 = (rnd = Math.random) => Array.from({ length: 14 }, () => Math.floor(rnd() * 24)); // hod všemi kostkami
 export const begin = (R0) => { const p = Pos.start(R0.lane, R0.ramp); if (R0.mix) for (let f = 0; f < 7; f++) { p.o[8 + f] = R0.mix[f]; p.o[48 + f] = R0.mix[7 + f]; } return p; }; // postavení na začátku partie
 // Pásmo strany: dvě řady před pěšci až k oponě uprostřed desky
@@ -47,8 +48,8 @@ export const work = (S, j, R0) => { // práce na objektu j; vrací, zda vůbec n
 export const forge = (S, R0) => { if (R0.forge && !R0.build) while (S.enr >= R0.enr && S.res >= R0.res) { S.enr -= R0.enr; S.bomb = (S.bomb || 0) + 1; } return S; }; // je-li z čeho, bomba se hned postaví a uran z rafinerie zmizí
 export const stock = (S, R0) => S.enr + (S.bomb || 0) * R0.enr; // všechen rafinovaný uran ve skladu, i ten v hotových bombách
 export const wipe = (S, j) => { const n = S.st[j]; if (j === 0) S.raw = n; else if (j === 1) S.enr = n; else S.res = n; }; // zůstane jen to, co je ve Skladišti
-// Body vítěze a druhé strany. Ustoupit nebo být přistižen s maketou stojí míň než schytat hlavici, proto se vyplatí blafovat i věřit. Mír měl do pravidel r < 10 body 2 : 2.
-export const SCORE = { uder: [3, 0], vzdal: [3, 0], cas: [3, 0], podvod: [3, 0], ustup: [2, 1], maketa: [2, 1], mir: [1, 1], opakovani: [1, 1], dohoda: [1, 1], klid: [1, 1], zanik: [0, 0] };
+// Body vítěze a druhé strany. Ustoupit nebo být přistižen s maketou stojí míň než schytat hlavici, proto se vyplatí blafovat i věřit. Mír měl do pravidel r < 10 body 2 : 2, zánik do pravidel r < 11 body 0 : 0. Od té doby je horší než prohra, takže o půlnoci má i držitel bomby důvod nechat klíč být.
+export const SCORE = { uder: [3, 0], vzdal: [3, 0], cas: [3, 0], podvod: [3, 0], ustup: [2, 1], maketa: [2, 1], mir: [1, 1], opakovani: [1, 1], dohoda: [1, 1], klid: [1, 1], zanik: [-1, -1] };
 
 export class Game {
   constructor(sites = [null, null], rules = RULES) {
@@ -132,7 +133,7 @@ export class Game {
     if (this.over) return; const k = this.pos.look(), n = (this.seen.get(k) || 0) + 1; if (this.fuse) return; this.seen.set(k, n);
     if (n >= 3) this.end('opakovani'); else if (this.quiet >= this.R.quiet) this.end('klid');
   }
-  end(kind, by = 0) { const v = kind === 'mir' && !this.R.key ? [2, 2] : SCORE[kind]; this.over = { kind, by, score: by ? [v[1], v[0]] : [...v] }; }
+  end(kind, by = 0) { const v = kind === 'mir' && !this.R.key ? [2, 2] : kind === 'zanik' && !this.R.doom ? [0, 0] : SCORE[kind]; this.over = { kind, by, score: by ? [v[1], v[0]] : [...v] }; }
 }
 export const notate = (g, m) => { // krátký zápis pro výpisy
   const k = m >> 12 & 15, f = m & 63, t = m >> 6 & 63, p = g.pos.b[f] & 7;
