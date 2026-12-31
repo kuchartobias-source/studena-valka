@@ -1,6 +1,6 @@
 // Pravidla hry DEFCON nad šachovou pozicí: tajné objekty, zásoby, sila, hodiny, půlnoc a konce partie.
 // Každá strana má svůj tajný list (sec). Kdo ho nezná, má místo něj null a hlášení soupeře dostane zvenku (given).
-import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, ARM, LANE, name } from './pos.js?v=16';
+import { Pos, P, B, R, Q, K, C, JOB, KJ, RAY, mv, half, LOOK, STRIKE, LOAD, TURN, PASS, ARM, LANE, name } from './pos.js?v=17';
 
 export const RULES = {
   enr: 4,      // kolik rafinovaného uranu potřebuje hlavice

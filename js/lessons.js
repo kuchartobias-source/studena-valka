@@ -1,9 +1,9 @@
 // Výcvik: dvanáct lekcí přímo na stole, od toho, o co se hraje, až po půlnoc. Každý krok má úkol; když se nepovede, postaví se pozice znovu.
-import { Match } from './play.js?v=16';
-import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=16';
-import { Game, forge } from './game.js?v=16';
-import { Hud } from './hud.js?v=16';
-import * as store from './store.js?v=16';
+import { Match } from './play.js?v=17';
+import { Pos, ROLL, FWD, RIGHT, JOB, sq, LOAD, TURN, ARM, B, R, C } from './pos.js?v=17';
+import { Game, forge } from './game.js?v=17';
+import { Hud } from './hud.js?v=17';
+import * as store from './store.js?v=17';
 const $ = (s) => document.querySelector(s);
 const TOPS = { t: 0, v: ROLL[FWD], o: ROLL[RIGHT] }; // kostka s daným znakem nahoře
 

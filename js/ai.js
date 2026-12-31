@@ -1,8 +1,8 @@
 // Počítačový velitel. Vidí jen to, co by viděl člověk na jeho místě: desku, veřejná hlášení a vlastní tajný list.
 // Oceňuje postavení (zbrojení, sila, Špióni, rakety, hlídky, Vůdce) a k němu úsudek o soupeři (belief.js); zkouší všechny své pohyby.
-import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=16';
-import { RULES, zone, inZone, near, work, fits, stock, haul, begin } from './game.js?v=16';
-import { Belief, TUNE } from './belief.js?v=16';
+import { P, N, B, R, Q, K, C, JOB, KJ, NJ, RAY, ROLL, ROLL2, SPIN, STEP, RIGHT, LEFT, STRIKE, LOAD, TURN, PASS, ARM, LANE, Pos, mv, half } from './pos.js?v=17';
+import { RULES, zone, inZone, near, work, fits, stock, haul, begin } from './game.js?v=17';
+import { Belief, TUNE } from './belief.js?v=17';
 
 // ---------- vzdálenost kostky k práci ----------
 const ST = 64 * 24;

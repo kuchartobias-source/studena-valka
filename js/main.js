@@ -1,19 +1,21 @@
 // Vchod do krytu: jedna místnost, na věci v ní se kliká. Kamera k nim doletí a stránka na ně promítne to, co se dá psát a mačkat.
-import { Table } from './table.js?v=16';
-import { FONTS, INFO } from './signs.js?v=16';
-import * as store from './store.js?v=16';
-import { Sound } from './sound.js?v=16';
-import { Match } from './play.js?v=16';
-import { places, setBreakers } from './places.js?v=16';
-import { Replay } from './replay.js?v=16';
-import { Lesson, LESSONS } from './lessons.js?v=16';
-import { Pins } from './pins.js?v=16';
-import { frames } from './ink.js?v=16';
-import { trans, rot } from './mat.js?v=16';
-import { lit, part, wheel, mount } from './tajemstvi.js?v=16';
-import { listen as word, knock } from './klicnik.js?v=16';
+import { Table } from './table.js?v=17';
+import { FONTS, INFO } from './signs.js?v=17';
+import * as store from './store.js?v=17';
+import { Sound } from './sound.js?v=17';
+import { Match } from './play.js?v=17';
+import { places, setBreakers } from './places.js?v=17';
+import { Replay } from './replay.js?v=17';
+import { Lesson, LESSONS } from './lessons.js?v=17';
+import { Pins } from './pins.js?v=17';
+import { frames } from './ink.js?v=17';
+import { trans, rot } from './mat.js?v=17';
+import { lit, part, wheel, mount } from './tajemstvi.js?v=17';
+import { listen as word, knock } from './klicnik.js?v=17';
+import { Pocket } from './kapsa.js?v=17';
+import { warm } from './kniha.js?v=17';
 
-import { smerovka } from './veci.js?v=16';
+import { smerovka } from './veci.js?v=17';
 export const $ = (s, r = document) => r.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const app = { table: null, match: null, sound: new Sound(), reduced, place: 'kryt', go, home, say: (t) => { $('#hlasatel').textContent = t; } };
@@ -86,15 +88,15 @@ const route = () => { const h = location.hash.replace(/^#\/?/, '').replace(/^(vz
 
 async function boot() {
   frames(); INFO.lessons = LESSONS.map((l) => l.name);
-  await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(f, 'Aěščř'))), new Promise((r) => setTimeout(r, 1800))]).catch(() => {});
-  let cv = $('#stul');
-  try { if (/[?&]plocho/.test(location.search)) throw new Error('vyžádáno'); app.table = new Table(cv, { reduced }); app.table.furnish(tall()); } catch (e) { console.warn('Bez 3D:', e.message); const c = cv.cloneNode(); cv.replaceWith(c); cv = c; // plátno, které už jednou dostalo WebGL, obyčejné kreslení odmítne
-    const { Flat } = await import('./flat.js?v=16'); app.table = new Flat(c, { reduced }); document.body.classList.add('plocho'); }
-  pins = new Pins(app.table); signs(); setBreakers(app); if (!app.table.flat) { app.table.minutes = store.get('cas', 499); app.table.slide1((app.moved = store.get('skrin', 0)) / 4); } app.latch = store.get('zamek', false); app.signs = signs; signs(); app.go = go; app.stage_ = () => stage; word(app); app.lights(); flicker(); listen(cv); app.place = null;
+  const all = Promise.allSettled(FONTS.map((f) => document.fonts.load(f, 'Aěščř'))), fonts = Promise.race([all, new Promise((r) => setTimeout(r, 1800, null))]); // na pomalé síti se dýl nečeká, popisky se pak přemalují
+  let cv = $('#stul'); // než dorazí písmo, karta už překládá, jak se má kreslit
+  try { if (/[?&]plocho/.test(location.search)) throw new Error('vyžádáno'); const t = new Table(cv, { reduced, wait: true }); await fonts; t.furnish(tall()); app.table = t; } catch (e) { console.warn('Bez 3D:', e.message); const c = cv.cloneNode(); cv.replaceWith(c); cv = c; // plátno, které už jednou dostalo WebGL, obyčejné kreslení odmítne
+    await fonts; const { Flat } = await import('./flat.js?v=17'); app.table = new Flat(c, { reduced }); document.body.classList.add('plocho'); }
+  app.pocket = new Pocket(app); pins = new Pins(app.table); signs(); setBreakers(app); if (!app.table.flat) { app.table.minutes = store.get('cas', 499); app.table.slide1((app.moved = store.get('skrin', 0)) / 4); } app.latch = store.get('zamek', false); app.signs = signs; signs(); app.go = go; app.stage_ = () => stage; word(app); app.lights(); flicker(); listen(cv); app.place = null;
   let r = 0; addEventListener('resize', () => { cancelAnimationFrame(r); r = requestAnimationFrame(() => { const t = app.table, P = app.place; t.resize(); if (!t.flat && tall() !== !!t.plan.N) { t.furnish(tall()); setBreakers(app); t.slide1((app.moved || 0) / 4); t.numEye = room().eye; if (P === 'hra') for (const k of ['desky', 'pero', 'listek']) t.things[k].hide = true; else if (stage?.near) stage.near(true); } if (P === 'hra') { app.match?.layout(); return; } stage?.layout?.(0); t.fly(fly(), 0); if (stage) app.pin(); else { ticket(); pins.draw(); spotSigns(); } }); });
   $('#pokracovat').onclick = () => act('zpatky');
   addEventListener('popstate', route); addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage && $('#okno').hidden) { if (!stage.miss?.()) home(); } });
-  route(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('nacitam')));
+  route(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('nacitam'))); if (!await fonts) all.then(() => app.table.repaint()); setTimeout(() => warm().catch(() => {}), 1500); // text předpisů se načte dopředu, ať kniha při otevření nezdržuje let kamery
 }
 addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.body.classList.add('klavesy'); }, true); addEventListener('pointerdown', () => document.body.classList.remove('klavesy'), true); // žlutý okraj vidí jen ten, kdo chodí klávesnicí
 boot();

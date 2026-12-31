@@ -99,20 +99,5 @@ export function paintBoard(size = 2048, font = '"Barlow Condensed", Bahnschrift,
     const x = X(Math.floor(r() * 9) - 4) + (r() - 0.5) * k * 0.1, y = X(Math.floor(r() * 9) - 4) + (r() - 0.5) * k * 0.1, R = k * (0.008 + r() * 0.022);
     both((q) => { q.fillStyle = q === h ? 'rgb(96,130,0)' : 'rgba(38,46,41,.75)'; q.beginPath(); for (let j = 0; j < 7; j++) { const t = j / 7 * 6.28, R2 = R * (0.6 + r() * 0.7); q.lineTo(x + Math.cos(t) * R2, y + Math.sin(t) * R2); } q.fill(); });
   }
-  return { color: C, normal: normals(H, 2.2) };
-}
-
-// Z výškového plátna spočítá mapu normál: RG = sklon, B = drsnost, A = kov (menší než půl = kov)
-export function normals(H, k) {
-  const S = H.width, d = H.getContext('2d').getImageData(0, 0, S, S).data, o = new Uint8Array(S * S * 4);
-  for (let y = 0; y < S; y++) {
-    const ym = (y ? y - 1 : 0) * S, yp = (y < S - 1 ? y + 1 : y) * S, yo = (S - 1 - y) * S; // řádky zdola nahoru jako ve WebGL
-    for (let x = 0; x < S; x++) {
-      const xm = x ? x - 1 : 0, xp = x < S - 1 ? x + 1 : x, i = (y * S + x) * 4, j = (yo + x) * 4;
-      const dx = (d[(y * S + xm) * 4] - d[(y * S + xp) * 4]) / 255 * k, dy = (d[(yp + x) * 4] - d[(ym + x) * 4]) / 255 * k;
-      const l = 1 / Math.sqrt(dx * dx + dy * dy + 1);
-      o[j] = (dx * l * 0.5 + 0.5) * 255; o[j + 1] = (dy * l * 0.5 + 0.5) * 255; o[j + 2] = d[i + 1]; o[j + 3] = 255 - d[i + 2];
-    }
-  }
-  return { data: o, size: S };
+  return { color: C, height: H }; // z výšky spočítá sklon grafická karta (table.js)
 }

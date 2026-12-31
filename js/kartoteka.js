@@ -1,11 +1,11 @@
 // Kartotéka: vysune se zásuvka, na kterou hráč klikl. V každé jsou spisy velitelů, proti kterým už hráč hrál, a jeden s ostatními partiemi.
-import { TITLE, rounds } from './play.js?v=16';
-import { SIDE } from './hud.js?v=16';
-import { PEOPLE } from './people.js?v=16';
-import { trans, rot, scale, mul, chain } from './mat.js?v=16';
-import { smooth, path } from './ink.js?v=16';
-import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=16';
-import * as store from './store.js?v=16';
+import { TITLE, rounds } from './play.js?v=17';
+import { SIDE } from './hud.js?v=17';
+import { PEOPLE } from './people.js?v=17';
+import { trans, rot, scale, mul, chain } from './mat.js?v=17';
+import { smooth, path } from './ink.js?v=17';
+import { FIVE, beaten, met, opened, setPart } from './tajemstvi.js?v=17';
+import * as store from './store.js?v=17';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -23,7 +23,7 @@ export function cabinet(app) {
     clear(); const N = !!t.plan.N; wrap.classList.toggle('uzky', N); const gift = opened(no + 1); wrap.querySelector('p').textContent = `Zásuvka číslo ${no + 1}.`;
     if (gift) { // spisy jsou pryč, na dně leží jistič
       if (!t.flat) t.things.nalez = { mesh: 'jistic', T: trans(0, 0, 0), local: chain(trans(0.3, -1.0, -1.25), rot(-Math.PI / 2, 1, 0, 0), rot(0.8, 0, 0, 1)), rider: name(), glow: 0 };
-      prize = el('button', 'nalez', '<span class="skryt">Vzít jistič</span>'); prize.onclick = async () => { prize.disabled = true; setPart('lustr', 1); S.play('jistic'); app.say('Máte jistič.'); const n = t.things.nalez; if (n) { n.W = t.where('nalez'); n.rider = null; await t.carry('nalez', t.hold(cam(), t.w / 2, t.h * 0.5, t.h * 0.34, 1, rot(0.5, 0, 1, 0)), 620, 0.4); if (t.things.nalez !== n) return; await t.carry('nalez', t.hold(cam(), t.w * 0.6, t.h * 1.5, t.h * 0.5, 1, rot(0.9, 0, 1, 0)), 420); delete t.things.nalez; t.need(); } prize?.remove(); prize = null; app.pin(); }; wrap.append(prize); return;
+      prize = el('button', 'nalez', '<span class="skryt">Vzít jistič</span>'); prize.onclick = async () => { prize.disabled = true; if (!t.flat) app.pocket.away.add('lustr'); setPart('lustr', 1); S.play('jistic'); app.say('Máte jistič.'); const n = t.things.nalez; if (n) { n.W = t.where('nalez'); n.rider = null; await t.carry('nalez', t.hold(cam(), t.w / 2, t.h * 0.5, t.h * 0.34, 1, rot(0.5, 0, 1, 0)), 620, 0.4); if (t.things.nalez === n) await app.pocket.take('lustr', 'nalez'); else { app.pocket.away.delete('lustr'); app.pocket.draw(); return; } delete t.things.nalez; t.need(); } prize?.remove(); prize = null; app.pin(); }; wrap.append(prize); return;
     }
     if (!t.flat) tags(); WHO.forEach((k, i) => { const cols = N ? [-0.6, 0.6] : [-0.82, 0, 0.82], G = mine(k), b = el('button', 'spis', `<b>${k ? PEOPLE[k].name : 'Ostatní partie'}</b><span>${many(G.length)}</span>`), c = { k, b, key: 'spis' + i, lid: 'viko' + i, page: 0, local: chain(trans(0, -0.2, -0.5 - i * 0.37), rot(-0.3, 1, 0, 0)), tab: trans(cols[i % cols.length], 1.045, 0.02), w: N ? 1.12 : 0.76, z: N ? 150 : 230 }; b.onclick = () => pull(c); const shine = (v) => () => { const f = t.things?.[c.key]; if (f) { f.glow = pulled ? 0 : v; t.need(); } }; b.onpointerenter = b.onfocus = shine(0.16); b.onpointerleave = b.onblur = shine(0); wrap.append(b);
       if (!t.flat) { t.things[c.key] = { mesh: 'slozka' + i, T: c.local, local: c.local, rider: name(), glow: 0 }; t.things[c.lid] = { mesh: 'viko', T: trans(0, 0, 0), local: trans(0, -0.83, 0.115), rider: c.key, glow: 0 }; } cards.push(c); });
